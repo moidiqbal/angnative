@@ -15,6 +15,91 @@ use std::collections::HashMap;
 /** A capability identifier, e.g. "camera", "geolocation", "offline-sync". */
 pub type CapabilityId = String;
 
+/**
+ * Contract-level hardware capability tokens.
+ *
+ * These are ids for declaration/resolution/degradation in the Rust+TS contract
+ * layer only. They do NOT mean a camera, biometric, location or push API is
+ * implemented on any device; platform implementations require their own
+ * device evidence.
+ */
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum CapabilityToken {
+    Camera,
+    Biometrics,
+    Geolocation,
+    PushNotifications,
+}
+
+impl CapabilityToken {
+    pub const ALL: [Self; 4] = [
+        Self::Camera,
+        Self::Biometrics,
+        Self::Geolocation,
+        Self::PushNotifications,
+    ];
+
+    /** Stable wire id; must match the TS token list and fixture property keys. */
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Camera => "camera",
+            Self::Biometrics => "biometrics",
+            Self::Geolocation => "geolocation",
+            Self::PushNotifications => "push-notifications",
+        }
+    }
+
+    /** Fixture property key used to record a diagnosed capability. */
+    pub fn property_key(self) -> String {
+        format!("capability:{}", self.as_str())
+    }
+
+    /** Contract-only fallback id; not a device-backed implementation. */
+    pub fn fallback_id(self) -> &'static str {
+        match self {
+            Self::Camera => "image-picker",
+            Self::Biometrics => "pin-code",
+            Self::Geolocation => "network-location",
+            Self::PushNotifications => "polling",
+        }
+    }
+
+    /** Data-only declaration; platforms/OS are metadata, not runtime gating. */
+    pub fn declaration(self) -> CapabilityDeclaration {
+        CapabilityDeclaration {
+            id: self.as_str().to_string(),
+            version: "1.0".to_string(),
+            description: format!(
+                "Contract-level {} capability token (no device API claim)",
+                self.as_str()
+            ),
+            platforms: vec!["android".to_string(), "ios".to_string()],
+            min_os_version: None,
+        }
+    }
+
+    fn fallback_declaration(self) -> CapabilityDeclaration {
+        CapabilityDeclaration {
+            id: self.fallback_id().to_string(),
+            version: "1.0".to_string(),
+            description: format!(
+                "Contract-level fallback '{}' for '{}' (no device API claim)",
+                self.fallback_id(),
+                self.as_str()
+            ),
+            platforms: vec!["android".to_string(), "ios".to_string()],
+            min_os_version: None,
+        }
+    }
+}
+
+impl From<CapabilityToken> for CapabilityId {
+    fn from(token: CapabilityToken) -> Self {
+        token.as_str().to_string()
+    }
+}
+
 /** A capability declaration from a plugin (data only). */
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CapabilityDeclaration {
@@ -89,6 +174,27 @@ impl CapabilityResolver {
     /** Register a fallback: if `primary` is unavailable, try `fallback`. */
     pub fn add_fallback(&mut self, primary: CapabilityId, fallback: CapabilityId) {
         self.fallbacks.entry(primary).or_default().push(fallback);
+    }
+
+    /** Declare one typed hardware capability token (contract data only). */
+    pub fn declare_token(&mut self, token: CapabilityToken) {
+        self.declare(token.declaration());
+    }
+
+    /** Declare all four hardware capability tokens. */
+    pub fn declare_standard_hardware_capabilities(&mut self) {
+        for token in CapabilityToken::ALL {
+            self.declare_token(token);
+        }
+    }
+
+    /**
+     * Declare a contract-level fallback for a hardware token and wire the
+     * resolver edge. The fallback is also a stub, never a device API claim.
+     */
+    pub fn declare_hardware_fallback(&mut self, token: CapabilityToken) {
+        self.declare(token.fallback_declaration());
+        self.add_fallback(token.as_str().to_string(), token.fallback_id().to_string());
     }
 
     /** Resolve a capability, following the fallback chain.
@@ -252,5 +358,60 @@ mod tests {
         assert_eq!(caps.len(), 2);
         assert!(caps.contains(&"camera"));
         assert!(caps.contains(&"geolocation"));
+    }
+
+    #[test]
+    fn hardware_tokens_have_stable_wire_ids() {
+        assert_eq!(CapabilityToken::Camera.as_str(), "camera");
+        assert_eq!(CapabilityToken::Biometrics.as_str(), "biometrics");
+        assert_eq!(CapabilityToken::Geolocation.as_str(), "geolocation");
+        assert_eq!(CapabilityToken::PushNotifications.as_str(), "push-notifications");
+        assert_eq!(
+            serde_json::to_string(&CapabilityToken::PushNotifications).unwrap(),
+            "\"push-notifications\""
+        );
+        assert_eq!(CapabilityToken::Camera.property_key(), "capability:camera");
+    }
+
+    #[test]
+    fn standard_hardware_capabilities_resolve_available() {
+        let mut resolver = CapabilityResolver::new();
+        resolver.declare_standard_hardware_capabilities();
+        for token in CapabilityToken::ALL {
+            assert_eq!(
+                resolver.resolve(token.as_str()).unwrap(),
+                CapabilityStatus::Available,
+                "{} should resolve",
+                token.as_str()
+            );
+        }
+        assert_eq!(resolver.declared_capabilities().len(), 4);
+        assert!(resolver.diagnostics().is_empty());
+    }
+
+    #[test]
+    fn hardware_capability_degradation_is_diagnosed() {
+        for token in CapabilityToken::ALL {
+            let mut resolver = CapabilityResolver::new();
+            // Primary is absent; only the contract fallback is declared.
+            resolver.declare_hardware_fallback(token);
+            assert_eq!(
+                resolver.resolve(token.as_str()).unwrap(),
+                CapabilityStatus::Degraded
+            );
+            let diag = &resolver.diagnostics()[0];
+            assert_eq!(diag.capability_id, token.as_str());
+            assert_eq!(diag.suggested_fallback.as_deref(), Some(token.fallback_id()));
+        }
+    }
+
+    #[test]
+    fn undeclared_hardware_token_is_never_silent() {
+        for token in CapabilityToken::ALL {
+            let mut resolver = CapabilityResolver::new();
+            let diag = resolver.resolve(token.as_str()).unwrap_err();
+            assert_eq!(diag.capability_id, token.as_str());
+            assert!(diag.suggested_fallback.is_none());
+        }
     }
 }

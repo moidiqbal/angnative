@@ -325,3 +325,43 @@ fn in_memory_backend_preserves_historical_behaviour() {
     assert_eq!(queue.entity_version("n-1"), 1);
     assert_eq!(op, "op-1");
 }
+
+// ---------------------------------------------------------------------------
+// Phase 0.6.3 — hardware capability tokens: Rust/TS/fixture lockstep.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn hardware_capability_tokens_match_shared_fixtures() {
+    use angnative_services_core::{
+        CapabilityResolver, CapabilityStatus, CapabilityToken,
+    };
+    use std::path::Path;
+
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages/testing/fixtures");
+    let manifest: Vec<String> = serde_json::from_str(
+        &std::fs::read_to_string(fixtures.join("manifest.json")).unwrap(),
+    ).unwrap();
+
+    let mut resolver = CapabilityResolver::new();
+    resolver.declare_standard_hardware_capabilities();
+
+    for token in CapabilityToken::ALL {
+        let name = format!("capability-{}", token.as_str());
+        assert!(manifest.contains(&name), "manifest missing {}", name);
+        let fixture: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(fixtures.join(format!("{}.json", name))).unwrap(),
+        ).unwrap();
+        let key = token.property_key();
+        assert_eq!(fixture["name"], json!(name));
+        assert!(fixture["commands"].as_array().unwrap().iter().any(|cmd| {
+            cmd["kind"] == json!("SetProperty")
+                && cmd["key"] == json!(key)
+                && cmd["value"] == json!(true)
+        }), "fixture {} must record {}", name, key);
+        assert_eq!(fixture["expect"]["capability"]["key"], json!(key));
+        assert_eq!(
+            resolver.resolve(token.as_str()).unwrap(),
+            CapabilityStatus::Available,
+        );
+    }
+}

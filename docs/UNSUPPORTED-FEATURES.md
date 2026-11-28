@@ -46,6 +46,7 @@ deferred in this tree; evidence paths below are in this tree unless noted.
 | Feature | Status | Reason / next step |
 |---|---|---|
 | Durable offline-sync queue | Implemented & verified (Rust unit + integration tests) | `StorageBackend` trait with `MemoryBackend` (default) and `FileKvBackend` (versioned JSON, temp-file + fsync + atomic rename). `OfflineSyncQueue::with_backend()` reloads committed state; reopen round-trip and interrupted-temp-file tests pass in `cargo test -p angnative-services-core`. Durability is claimed only for filesystems honouring rename/fsync semantics; no SQLite, encryption, cloud sync or schema migration is claimed. Evidence: `docs/evidence/PHASE-0.6.2-DURABLE-STORAGE.md`. |
+| Camera / Biometrics / Geolocation / Push Notifications capability tokens | Contract layer implemented & verified (Rust + JS tests) | Typed `CapabilityToken` ids (`camera`, `biometrics`, `geolocation`, `push-notifications`) with resolver declarations, explicit contract fallbacks (`image-picker`, `pin-code`, `network-location`, `polling`) and four shared diagnostics fixtures. **No device camera, biometric, location or push API is implemented**, and no Android/iOS plugin surface is claimed; `HostCapabilities.kt` remains a fetch/timer host-task bridge only. Evidence: `docs/evidence/PHASE-0.6.3-CAPABILITY-PLUGINS.md`. |
 
 ## Web adapter (`@angnative/web`)
 

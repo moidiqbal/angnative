@@ -24,8 +24,8 @@ pub mod storage;
 pub mod sync;
 
 pub use capability::{
-    Capability, CapabilityDeclaration, CapabilityRegistry, CapabilityResolver,
-    CapabilityStatus, DegradationDiagnostic,
+    Capability, CapabilityDeclaration, CapabilityId, CapabilityRegistry, CapabilityResolver,
+    CapabilityStatus, CapabilityToken, DegradationDiagnostic,
 };
 pub use diagnostics::{
     DiagnosticsChannel, DiagnosticsEvent, DiagnosticsLevel, PerformanceDiagnostics,

@@ -96,7 +96,7 @@ The Rust engine serves as the single source of truth for the UI shadow tree and 
 4. **`angnative-host-engine`**:
    - Embeds QuickJS for standalone JavaScript execution loops and zoneless event dispatching.
 5. **`angnative-services-core`**:
-   - Capability-aware degradation: detects platform features (biometrics, crypto, haptics) and provides standard fallbacks if a platform lacks support.
+   - Capability-aware degradation: typed contract tokens (`camera`, `biometrics`, `geolocation`, `push-notifications`) with resolver declarations, fallback chains and diagnostics. **Contract boundary:** this is declaration/resolution data only — no device feature detection, no camera/biometric/location/push plugin and no crypto/haptics runtime claim. Evidence: `docs/evidence/PHASE-0.6.3-CAPABILITY-PLUGINS.md`.
 
 ### 3.3 Android Platform Shell (`platforms/android`)
 - **Native Views**: Maps `<na-view>` to `ViewGroup` / `FrameLayout`, `<na-text>` to `TextView`, `<na-button>` to `MaterialButton`.
