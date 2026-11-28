@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "build": "pnpm run build:packages",
-    "build:packages": "pnpm -r --filter \"!@angnative/native-ui-core\" build",
+    "build:packages": "pnpm --filter @angnative/contract build && pnpm --filter @angnative/core build && pnpm --filter @angnative/common build && pnpm --filter @angnative/platform build && pnpm --filter @angnative/testing build && pnpm --filter @angnative/web build && pnpm --filter @angnative/cli build",
     "test": "vitest run",
     "lint": "pnpm --recursive run lint",
     "check:toolchain": "node scripts/check-toolchain.mjs",

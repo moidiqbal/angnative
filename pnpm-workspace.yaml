@@ -2,3 +2,7 @@
 packages:
   - 'packages/*'
   - 'apps/*'
+allowBuilds:
+  # esbuild's postinstall selects the platform binary; without it, AOT/bundle
+  # scripts fail on a fresh checkout. Approved explicitly (pnpm 10+ policy).
+  esbuild: true
