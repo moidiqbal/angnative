@@ -1,0 +1,7 @@
+# xtool config — build the canonical AngNative shell into an .app from Linux/Windows.
+# See docs/IOS-BUILD.md ("Deploy to a physical iPhone with xtool") and scripts/deploy-ios.sh.
+version: 1
+bundleID: com.angnative.app
+product: AngNativeXtoolApp
+infoPath: Info.plist
+minIOSVersion: "17.0"

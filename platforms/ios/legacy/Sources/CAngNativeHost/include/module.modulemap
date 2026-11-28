@@ -1,0 +1,4 @@
+module CAngNativeHost [system] {
+    header "angnative_host_ffi.h"
+    export *
+}
