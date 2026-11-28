@@ -162,6 +162,16 @@ iOS (requires a Mac):
 ./scripts/run-ios-simulator.sh                     # install + launch the demo, save a screenshot
 ```
 
+iOS physical device via xtool (Linux/Windows/macOS with an Apple SDK — **untested path**):
+```bash
+./scripts/setup-ios-native.sh   # usbmuxd, Swift 6.4+, xtool, Rust iOS target
+xtool setup                     # register the Xcode/iOS SDK
+./scripts/deploy-ios.sh         # build + stage Rust staticlib, then `xtool dev`
+```
+This deploys the same canonical shell as the Mac build (no stub FFI). See
+[`docs/IOS-BUILD.md`](docs/IOS-BUILD.md) for the on-device verification checklist;
+iOS is **not** claimed as device-verified until those checks pass.
+
 ---
 
 ## 🍎 Help us finish iOS — sponsors / Mac needed

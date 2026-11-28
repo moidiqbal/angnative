@@ -17,6 +17,9 @@ ONGOING / IMPORTANT — kya abhi karna hai (priority order)
                docs/assets/ios-simulator-demo.png, nodeCount=7
                (docs/evidence/IOS-SIMULATOR.md)
      Remaining: physical iPhone run (signing), macOS CI job, Angular bundle as demo UI
+     Note    : xtool/Linux path added on top of this shell (AngNativeXtoolApp
+               product, deploy-ios.sh, legacy/ prototype) — UNVERIFIED; the
+               Simulator proof above belongs to Ammar's canonical Mac path.
 
 [P0/P1] Native JS runtime wiring — flagship device-verified; generic shell device-verified
      Status  : runtime bridge implemented; real AOT bundles boot in QuickJS and

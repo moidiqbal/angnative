@@ -11,6 +11,9 @@ let package = Package(
         .library(name: "AngNativeHost", targets: ["AngNativeHost"]),
         .library(name: "AngNativeApp", targets: ["AngNativeApp"]),
         .executable(name: "AngNativeDemo", targets: ["AngNativeDemo"]),
+        // xtool packages a library product into an .app; it needs its own @main
+        // in a target separate from AngNativeDemo to avoid duplicate mains.
+        .library(name: "AngNativeXtoolApp", targets: ["AngNativeXtoolApp"]),
     ],
     dependencies: [],
     targets: [
@@ -37,6 +40,13 @@ let package = Package(
             name: "AngNativeDemo",
             dependencies: ["AngNativeApp"],
             path: "Sources/AngNativeDemo"
+        ),
+        // Physical-device deployment from Linux/Windows via `xtool dev`.
+        // This target is iOS-only; macOS SwiftPM builds/tests skip its @main.
+        .target(
+            name: "AngNativeXtoolApp",
+            dependencies: ["AngNativeApp"],
+            path: "Sources/AngNativeXtoolApp"
         ),
         .testTarget(
             name: "AngNativeTests",

@@ -14,13 +14,20 @@ platforms/ios/
 │   ├── AngNativeApp/
 │   │   ├── UIViewFactory.swift       # UIKit view factory (UIButton, UILabel, etc.)
 │   │   └── DemoViewController.swift  # Demo counter component
-│   └── AngNativeDemo/
-│       └── main.swift                # App entry point (SwiftUI wrapper)
+│   ├── AngNativeDemo/
+│   │   └── main.swift                # App entry point (SwiftUI wrapper)
+│   └── AngNativeXtoolApp/
+│       └── XtoolApp.swift            # iOS-only @main for `xtool dev`
 ├── Tests/
 │   └── AngNativeTests/
 │       └── AngNativeTests.swift      # Unit tests
-└── Resources/
+└── legacy/                           # pre-v0.4.0 prototype, NOT compiled
 ```
+
+`AngNativeDemo` and `AngNativeXtoolApp` deliberately live in separate targets:
+SwiftPM/Xcode uses the executable's `@main`, while xtool packages a **library**
+product and needs its own `@main`. Putting both in one target produces duplicate
+`main` symbols.
 
 ## Element → iOS View Mapping
 
@@ -104,6 +111,38 @@ xcodebuild -scheme AngNativeDemo -destination 'platform=iOS,name=<device-name>' 
 3. Drag the built `.ipa` into Sideloadly
 4. Enter Apple ID and click Start
 5. Trust the developer certificate on iPhone: Settings → General → VPN & Device Management
+
+### Option 3: xtool from Linux/Windows (physical iPhone)
+
+The `AngNativeXtoolApp` library product targets the **same canonical sources**
+as the Mac path (no stub FFI). `xtool.yml` points at that product and
+`Info.plist` only overrides metadata xtool does not generate itself. The
+canonical Mac/Simulator path is verified separately (8 XCTests — see
+`docs/evidence/IOS-SIMULATOR.md`); the xtool path below remains unverified.
+
+```bash
+./scripts/setup-ios-native.sh   # usbmuxd, Swift 6.4+, xtool, Rust iOS target
+xtool setup                     # register the Apple-provided Xcode/iOS SDK
+./scripts/deploy-ios.sh         # build + stage Rust staticlib, then `xtool dev`
+```
+
+Deployment script details:
+
+- Builds `angnative-runtime-bridge` for `aarch64-apple-ios` and stages
+  `libangnative_runtime_bridge.a` + the C header into `Sources/AngNativeHost/`.
+- Refuses to link the stale `libangnative_host_ffi.a`.
+- Exports `LIBRARY_PATH` so the linker finds the staged archive without adding
+  `unsafeFlags` to `Package.swift` (unsafe flags break xtool's generated
+  builder package).
+- `--skip-rust` reuses an archive already staged (e.g. one built on a Mac with
+  `./scripts/build-ios-native.sh device`).
+- Extra arguments are passed straight to `xtool dev` (e.g. `-c release`).
+
+Caveats: on Linux the Rust device cross-build needs the Apple SDK/compiler
+helpers from `xtool setup`; if that build fails, stage the archive on a Mac and
+use `--skip-rust`. Free Apple IDs sign for 7 days. None of this has been
+executed here — treat it as an unverified path until the on-device checklist
+below passes.
 
 ## Threading model
 
