@@ -131,8 +131,10 @@ describe('Node-only native component harness', () => {
     h.destroy();
     expect(h.instance.destroyed).toBe(true);
     expect(h.batchJson.length).toBeGreaterThanOrEqual(initialBatches);
-    // Known limitation: the renderer's destroyNode is a no-op, so Angular
-    // component teardown does not currently emit RemoveChild/RemoveNode.
+    // Scope note: the renderer does map destroyNode to destroyNativeNode
+    // (RemoveChild/RemoveNode), but Angular's ComponentRef.destroy() path in
+    // this harness does not invoke it for the host tree. Assert lifecycle
+    // teardown here, not removal ops from the renderer.
     expect(h.result.nodes.size).toBeGreaterThan(0);
   });
 

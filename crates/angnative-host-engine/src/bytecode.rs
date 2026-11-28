@@ -20,8 +20,10 @@ pub const MAGIC: &[u8; 9] = b"ANGNQJSB2";
 pub const LEGACY_MAGIC: &[u8; 9] = b"ANGNQJSB1";
 /// Size of each little-endian `u32` length field.
 pub const LENGTH_FIELD_LEN: usize = 4;
-/// Fixed header size: magic (9) + payload length (4) + fingerprint length (4).
-pub const HEADER_LEN: usize = 9 + LENGTH_FIELD_LEN + LENGTH_FIELD_LEN;
+/// Magic length derived from the constant so a format change cannot desync slices.
+pub const MAGIC_LEN: usize = MAGIC.len();
+/// Fixed header size: magic + payload length + fingerprint length.
+pub const HEADER_LEN: usize = MAGIC_LEN + LENGTH_FIELD_LEN + LENGTH_FIELD_LEN;
 /// Maximum accepted bytecode payload. AOT bundles are far below this bound.
 pub const MAX_PAYLOAD_BYTES: usize = 64 * 1024 * 1024;
 /// Maximum accepted UTF-8 fingerprint length (guards absurd declared sizes).
@@ -97,16 +99,19 @@ pub fn decode(bytes: &[u8]) -> Result<&[u8], EngineError> {
             "artifact is shorter than {HEADER_LEN} byte header"
         )));
     }
-    if &bytes[..9] != MAGIC {
-        if &bytes[..9] == LEGACY_MAGIC {
+    if &bytes[..MAGIC_LEN] != MAGIC {
+        if &bytes[..MAGIC_LEN] == LEGACY_MAGIC {
             return Err(bytecode_error(
                 "magic mismatch: legacy ANGNQJSB1 container has no fingerprint; regenerate it with `pnpm run bundle:bytecode`",
             ));
         }
         return Err(bytecode_error("magic mismatch"));
     }
-    let declared = u32::from_le_bytes(bytes[9..13].try_into().unwrap()) as usize;
-    let fingerprint_declared = u32::from_le_bytes(bytes[13..17].try_into().unwrap()) as usize;
+    let payload_start = MAGIC_LEN;
+    let fingerprint_start = payload_start + LENGTH_FIELD_LEN;
+    let fingerprint_end = fingerprint_start + LENGTH_FIELD_LEN;
+    let declared = u32::from_le_bytes(bytes[payload_start..fingerprint_start].try_into().unwrap()) as usize;
+    let fingerprint_declared = u32::from_le_bytes(bytes[fingerprint_start..fingerprint_end].try_into().unwrap()) as usize;
     if declared == 0 {
         return Err(bytecode_error("payload is empty"));
     }
@@ -274,10 +279,13 @@ mod tests {
     fn encode_decode_round_trip() {
         let payload = b"raw-bytecode";
         let artifact = encode(payload).unwrap();
-        assert_eq!(&artifact[..9], MAGIC);
-        assert_eq!(&artifact[9..13], &(payload.len() as u32).to_le_bytes());
+        assert_eq!(&artifact[..MAGIC_LEN], MAGIC);
         assert_eq!(
-            &artifact[13..17],
+            &artifact[MAGIC_LEN..MAGIC_LEN + LENGTH_FIELD_LEN],
+            &(payload.len() as u32).to_le_bytes()
+        );
+        assert_eq!(
+            &artifact[MAGIC_LEN + LENGTH_FIELD_LEN..MAGIC_LEN + 2 * LENGTH_FIELD_LEN],
             &(valid_fingerprint().len() as u32).to_le_bytes()
         );
         assert_eq!(

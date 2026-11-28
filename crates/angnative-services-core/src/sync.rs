@@ -102,7 +102,8 @@ pub struct OfflineSyncQueue {
     resolved_conflicts: Vec<SyncConflict>,
     max_retries: u32,
     backend: Box<dyn StorageBackend>,
-    last_storage_error: Option<String>,
+    load_error: Option<String>,
+    save_error: Option<String>,
 }
 
 impl Default for OfflineSyncQueue {
@@ -121,7 +122,8 @@ impl OfflineSyncQueue {
             resolved_conflicts: Vec::new(),
             max_retries: 5,
             backend: Box::new(MemoryBackend::default()),
-            last_storage_error: None,
+            load_error: None,
+            save_error: None,
         }
     }
 
@@ -136,14 +138,18 @@ impl OfflineSyncQueue {
         match queue.backend.load() {
             Ok(Some(state)) => queue.restore(state),
             Ok(None) => {}
-            Err(err) => queue.last_storage_error = Some(err),
+            Err(err) => queue.load_error = Some(err),
         }
         queue
     }
 
-    /** Last persistence error, if any (load or save). */
+    /**
+     * Last persistence error, if any. A load failure stays visible until a
+     * later successful `with_backend()` reload; save errors are replaced by
+     * the next attempted save.
+     */
     pub fn storage_error(&self) -> Option<&str> {
-        self.last_storage_error.as_deref()
+        self.load_error.as_deref().or(self.save_error.as_deref())
     }
 
     fn restore(&mut self, state: PersistedState) {
@@ -170,10 +176,7 @@ impl OfflineSyncQueue {
 
     fn persist(&mut self) {
         let state = self.snapshot();
-        self.last_storage_error = match self.backend.save(&state) {
-            Ok(()) => None,
-            Err(err) => Some(err),
-        };
+        self.save_error = self.backend.save(&state).err();
     }
 
     /** Enqueue a new operation. Returns the assigned operation ID. */
@@ -274,7 +277,7 @@ impl OfflineSyncQueue {
             self.persist();
             Some(conflict)
         } else {
-            self.persist();
+            // No state changed — avoid unnecessary I/O on the no-conflict path.
             None
         }
     }

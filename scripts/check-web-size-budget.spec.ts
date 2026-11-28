@@ -69,6 +69,18 @@ describe('web size budget — helpers', () => {
     expect(found).toContain('@angular/compiler');
   });
 
+  it('findForbidden matches exact package specifiers, not substrings', () => {
+    const found = findForbidden(
+      metafile({
+        'node_modules/.pnpm/@angular+compiler-cli@22.3.0/node_modules/@angular/compiler-cli/bundles/src/bin/ngc.js': {
+          bytes: 1,
+        },
+      }),
+      ['@angular/compiler', 'zone.js']
+    );
+    expect(found).toEqual([]);
+  });
+
   it('findPartialDeclarations detects unlinked Angular output', () => {
     expect(findPartialDeclarations('ɵɵngDeclareComponent({})')).toEqual([
       'ɵɵngDeclare',

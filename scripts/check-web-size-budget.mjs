@@ -67,10 +67,28 @@ export function gzipSize(filePath) {
   });
 }
 
-/** Scan metafile inputs for forbidden packages. */
+/** Extract exact package specifiers from a metafile input path. */
+export function packageSpecifiers(inputPath) {
+  const parts = String(inputPath).replace(/\\/g, '/').split('/');
+  const specs = new Set();
+  for (let i = 0; i < parts.length - 1; i += 1) {
+    if (parts[i] !== 'node_modules') continue;
+    const name = parts[i + 1];
+    if (name.startsWith('@') && i + 2 < parts.length) {
+      specs.add(`${name}/${parts[i + 2]}`);
+    } else {
+      specs.add(name);
+    }
+  }
+  return specs;
+}
+
+/** Scan metafile inputs for forbidden packages using exact specifier matches. */
 export function findForbidden(metafile, forbidden) {
-  const inputPaths = Object.keys(metafile?.inputs || {});
-  return forbidden.filter((fp) => inputPaths.some((p) => p.includes(fp)));
+  const specs = new Set(
+    Object.keys(metafile?.inputs || {}).flatMap((p) => [...packageSpecifiers(p)]),
+  );
+  return forbidden.filter((fp) => specs.has(fp));
 }
 
 /** Detect Angular partial-compilation declarations in the shipped bundle. */
@@ -137,9 +155,10 @@ export async function runWebSizeGate(options = {}) {
     });
   }
   if (forbiddenFound.length > 0) {
-    const badInputs = Object.keys(metafile?.inputs || {}).filter((input) =>
-      forbiddenFound.some((fp) => input.includes(fp))
-    );
+    const badInputs = Object.keys(metafile?.inputs || {}).filter((input) => {
+      const specs = packageSpecifiers(input);
+      return forbiddenFound.some((fp) => specs.has(fp));
+    });
     errors.push({
       code: 'FORBIDDEN_PACKAGE',
       message: `web bundle contains forbidden packages: ${forbiddenFound.join(', ')}`,

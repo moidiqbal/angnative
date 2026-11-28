@@ -331,6 +331,26 @@ fn in_memory_backend_preserves_historical_behaviour() {
 // ---------------------------------------------------------------------------
 
 #[test]
+fn load_error_is_not_hidden_by_later_saves() {
+    use angnative_services_core::storage::{PersistedState, StorageBackend};
+
+    struct FailingLoad;
+    impl StorageBackend for FailingLoad {
+        fn load(&mut self) -> Result<Option<PersistedState>, String> {
+            Err("load failed".to_string())
+        }
+        fn save(&mut self, _state: &PersistedState) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
+    let mut queue = OfflineSyncQueue::with_backend(Box::new(FailingLoad));
+    assert_eq!(queue.storage_error(), Some("load failed"));
+    queue.enqueue("note", "n-1", SyncOpType::Create, json!({"ok": true}));
+    assert_eq!(queue.storage_error(), Some("load failed"));
+}
+
+#[test]
 fn hardware_capability_tokens_match_shared_fixtures() {
     use angnative_services_core::{
         CapabilityResolver, CapabilityStatus, CapabilityToken,

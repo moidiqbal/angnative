@@ -45,17 +45,15 @@ function assertNoUnexpected(
   expected: readonly string[],
   context: string,
 ): void {
-  const missing = expected.filter((kind) => !actual.includes(kind));
-  const extra = actual.filter((kind) => !expected.includes(kind));
-  if (missing.length > 0 || extra.length > 0) {
-    const detail = [
-      `Harness mutation mismatch (${context})`,
+  const same = actual.length === expected.length
+    && actual.every((kind, index) => kind === expected[index]);
+  if (!same) {
+    throw new Error([
+      `Harness mutation mismatch (${context}) — exact order and duplicates matter`,
       `  expected: [${expected.join(', ')}]`,
       `  actual:   [${actual.join(', ')}]`,
-      missing.length ? `  missing:  [${missing.join(', ')}]` : null,
-      extra.length ? `  unexpected: [${extra.join(', ')}]` : null,
-    ].filter(Boolean).join('\n');
-    throw new Error(detail);
+      '  unexpected mutation sequence',
+    ].join('\n'));
   }
 }
 

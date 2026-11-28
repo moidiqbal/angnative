@@ -50,9 +50,12 @@ Negative test: `expectMutations(['RemoveNode'])` and
 list; the matching positive assertion does not. This proves the assertion has
 teeth rather than merely recording output.
 
-Known limitation recorded in the spec: the core renderer's `destroyNode()` is a
-no-op, so Angular component teardown does **not** emit `RemoveChild` /
-`RemoveNode` today. Fixture 5 asserts lifecycle teardown, not removal ops.
+Scope note recorded in the spec: the core renderer **does** map `destroyNode()`
+to `destroyNativeNode()` (which emits `RemoveChild` / `RemoveNode`), but
+Angular's `ComponentRef.destroy()` path as exercised by this harness does not
+invoke it for the host tree. Fixture 5 therefore asserts lifecycle teardown
+(`ngOnDestroy`), not removal ops from the renderer. This is not a renderer
+no-op.
 
 ## Gate commands and observed output
 

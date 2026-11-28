@@ -8,8 +8,9 @@
  * crash before the rename leaves the previous committed snapshot intact.
  *
  * Scope: this is a local KV backend, not SQLite, cloud sync, schema migration
- * or encryption. Durability claims apply only to filesystems that honour
- * rename/fsync semantics (not asserted for arbitrary networked filesystems).
+ * or encryption. Crash-safety tests are Unix-only; on other platforms the
+ * atomic rename keeps a readable previous snapshot, but power-loss durability
+ * is not claimed. No claim is made for networked filesystems.
  */
 
 use crate::sync::{QueuedOperation, SyncConflict, SyncResult};
@@ -128,6 +129,12 @@ impl StorageBackend for FileKvBackend {
     }
 
     fn save(&mut self, state: &PersistedState) -> Result<(), String> {
+        if state.version != STATE_VERSION {
+            return Err(format!(
+                "refusing to persist unsupported sync state version {} (expected {})",
+                state.version, STATE_VERSION
+            ));
+        }
         fs::create_dir_all(&self.dir).map_err(|e| e.to_string())?;
         let bytes = serde_json::to_vec(state).map_err(|e| e.to_string())?;
         let tmp = self.tmp_path();
@@ -169,6 +176,20 @@ mod tests {
         assert_eq!(backend.load().unwrap(), None);
         backend.save(&state).unwrap();
         assert_eq!(backend.load().unwrap(), Some(state));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn save_rejects_unsupported_version() {
+        let dir = std::env::temp_dir().join(format!(
+            "angnative-storage-version-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let mut backend = FileKvBackend::new(&dir);
+        let mut state = PersistedState::empty();
+        state.version = STATE_VERSION + 1;
+        assert!(backend.save(&state).is_err());
         let _ = fs::remove_dir_all(&dir);
     }
 
