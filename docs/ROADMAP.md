@@ -45,7 +45,7 @@
 - [x] Implement dev server and doctor commands (`angnative doctor`).
 - [x] Implement native desktop shell via `winit` and `wgpu` (`angnative-desktop`) — 11 tests pass; `cargo run` opens a live window titled "AngNative Desktop" (a WGSL dynamic-index validation panic was found during the first live run and fixed).
 - [ ] Cross-platform Hot Module Replacement (HMR) daemon.
-- [ ] Standalone component testing harness in Node.js without device emulator.
+- [x] Standalone component testing harness in Node.js without device emulator (Phase 0.6.1; `docs/evidence/PHASE-0.6.1-COMPONENT-HARNESS.md`).
 
 ---
 
@@ -82,7 +82,7 @@
 ---
 
 ## Phase 0.6: Developer and system capabilities 🟡 (added 2026-11-28)
-- [ ] **0.6.1** Node-only standalone component harness in `packages/testing` (3–5 fixtures, public runner API, negative test).
+- [x] **0.6.1** Node-only standalone component harness in `packages/testing` (5 fixtures, public runner API, negative test). Evidence: `docs/evidence/PHASE-0.6.1-COMPONENT-HARNESS.md` (local commit only, not merged).
 - [ ] **0.6.2** Durable SQLite/KV backend for `angnative-services-core` sync queue with restart/crash-safe round-trip tests.
 - [ ] **0.6.3** Capability tokens + resolver + degradation tests for Camera, Biometrics, Geolocation and Push; no unverified device-API claim.
 - [ ] **0.6.4** Standing quality/docs agent: architecture-drift review, known nit fixes and tracker consistency after each sub-phase.
