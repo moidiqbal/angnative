@@ -44,7 +44,7 @@ implemented and verified; see the verification summary and `docs/evidence/WEB-SI
 
 ---
 
-## 2. iOS shell — CODE COMPLETE, MAC TEST PENDING ⚠️
+## 2. iOS shell — SIMULATOR VERIFIED ✅, DEVICE PENDING ⚠️
 
 **Files** (`platforms/ios/`): `Package.swift`, `Sources/AngNativeHost/SwiftFFI.swift`,
 `Sources/AngNativeApp/{UIViewFactory,DemoViewController}.swift`,
@@ -61,12 +61,17 @@ QuickJS; the old host-only archive is not linked.
 across 2 Android shells, 22 Swift bindings (13 runtime bridge), 31 header
 declarations and the unified staticlib wiring.
 
-**Honest status:** no Mac here → Swift compile, `swift test`, Simulator/device
-run and the runtime-bridge smoke test are **NOT performed**. First action on the
-Mac: `python scripts/check-ffi-declarations.py`, then
-`./scripts/build-ios-native.sh simulator` and
-`cd platforms/ios && swift test -Xlinker -L../../platforms/ios/Sources/AngNativeHost`.
-See `docs/IOS-BUILD.md` for the full runtime-bridge smoke checklist.
+**Verified on a Mac (2026-11-28, Xcode 27.2, iPhone 17 Pro simulator, iOS 26.4):**
+`./scripts/build-ios-native.sh simulator --test` → 8 XCTests passed, including
+`testRuntimeBridgeBootsAngularBundleIntoUIKit`: the AOT counter bundle boots in
+QuickJS, 13 nodes become 13 UIKit views, and a native click reaches the Angular
+listener (`Count: 0 -> Count: -1`, `even -> odd`). `./scripts/run-ios-simulator.sh`
+installs and launches the demo (`nodeCount=7`, `docs/assets/ios-simulator-demo.png`).
+`./scripts/build-ios-native.sh device` compiles unsigned for arm64 iOS.
+**Not verified:** physical iPhone, a real UIKit touch, and the Angular bundle as
+the demo app's UI. Evidence and the fixes needed: `docs/evidence/IOS-SIMULATOR.md`.
+Note: `swift build`/`swift test` cannot build this package (they target macOS,
+which has no UIKit); use the scripts, which drive `xcodebuild`.
 
 ---
 
@@ -160,7 +165,7 @@ cargo test --workspace   # 192 pass, 0 failed, 19 ignored; includes host-engine 
 | Desktop window | ✅ verified |
 | Web adapter (browser) | ✅ verified — AOT/JIT-free bundle (`app.js` 354,434 bytes, SHA-256 `10484DA45E50703278DF2BF178327EB5ED24257F9D3B5A9BA39D52EE2FB35E57`), Playwright click and request check; evidence `docs/evidence/WEB-AOT-MIGRATION.md` |
 | Web size-budget gate | ✅ `pnpm check:web-size`: 112,263 B gzip / 128,000 B budget, 15,737 B headroom, exit 0 on the fresh reconciled `release/v0.4.0` tree; 9 negative/positive tests; CI `size` job wired; evidence `docs/evidence/RELEASE-0.4.0-FRESH-CHECKOUT.md`, `docs/evidence/WEB-SIZE-BUDGET.md` and `docs/evidence/REAL-TIME-EASING.md` §5 |
-| iOS shell | ⚠️ Swift runtime-bridge bindings + unified staticlib wiring statically verified; Swift compile / Simulator / device run NOT verified (no Mac/Xcode here). Runbook in `docs/IOS-BUILD.md`. |
+| iOS shell | ✅ Simulator: build + 8 XCTests (incl. Angular bundle → UIKit, click round trip) + demo launch/screenshot, `docs/evidence/IOS-SIMULATOR.md`. ⚠️ physical iPhone NOT verified. |
 | Native event bridge + runtime bridge | ✅ `angnative-runtime-bridge` owns Host + QuickJS; one delivery per event (canonical JS thread-local path + legacy FFI fallback); 19 ignored tests are present; the Angular acceptance set (bootstrap + click round trip + forms/ngModel/router/animations load + animations engine/timed easing/http/router app/i18n + AOT bytecode + MarketPulse) passes once `dist/aot` bundles exist, plus 1 third-party RxJS spot-check via `pnpm bundle:third-party`; shipping shell tap verified on emulator and OnePlus (`docs/EVENT-BRIDGE.md`) |
 | Real-time easing scheduler (priority #4) | ✅ Reconciled into `release/v0.4.0` (not pushed to `master`): recognized non-linear easing names use `na_nowMs()` + rAF host frames; linear/empty easing keeps deterministic `0 → 0.5 → 1`; no JNI/FFI/protocol/platform additions. Verified by 5 fake-clock unit tests, a timed renderer test, ignored AOT acceptance test, `pnpm test` 22 files / 287 tests, integrated tree `cargo test --workspace` 192 pass / 0 failed / 19 ignored, FFI check 40 JNI / 22 Swift / 31 headers, web gate 112,263 B gzip / 128,000 B. Evidence: `docs/evidence/REAL-TIME-EASING.md`. |
 | QuickJS bytecode loader (priority #5) | ✅ Reconciled into `release/v0.4.0` from `feat/quickjs-bytecode-loader` (not pushed to `master`). 2026-11-28 review fixes integrated and verified on the combined tree: (a) CI builds `compile:aot:marketpulse` + `bundle:marketpulse` before the ignored tests, (b) a still-pending module-eval promise returns `EngineError::Bytecode` instead of false success, (c) container upgraded to `ANGNQJSB2` with producer fingerprint (`qjsbc-v2/rquickjs-0.14.0/quickjs-ng-0.16.2/<target>`; legacy `ANGNQJSB1` rejected with regenerate message). Regenerated AOT artifact `dist/aot/animations-app-bundle.qjsbc` is 1,404,074 B with SHA-256 `FA53851E9F63515CDD1C10B586FD2ECE373A0E75DE1C961B8FC1CE67A8030154`. Gates: 45 host-engine tests, 12 bridge tests / 19 ignored, 19/19 ignored suite (fresh v2 artifact), workspace 192 pass / 0 failed / 19 ignored, `pnpm test` 22 files / 287 tests, web gate 112,263 B gzip / 128,000 B, FFI 40 JNI / 22 Swift / 31 headers unchanged. GitHub Actions itself not executed; CI replay was local Windows/Node v26.13.1. No C ABI/JNI/Swift/header, startup-speed, checksum/signature/authenticity, ES-module-loader or platform-shell claim. Evidence: `docs/evidence/QUICKJS-BYTECODE-LOADER.md`. |
