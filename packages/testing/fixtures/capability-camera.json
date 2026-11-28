@@ -1,0 +1,12 @@
+{
+  "name": "capability-camera",
+  "description": "Camera capability token is recorded as a diagnosed node property. Contract-level only: no device camera API is claimed.",
+  "commands": [
+    { "kind": "CreateNode", "id": 1, "nodeType": "Custom" },
+    { "kind": "SetProperty", "id": 1, "key": "capability:camera", "value": true }
+  ],
+  "expect": {
+    "nodes": { "1": { "properties": { "capability:camera": true } } },
+    "capability": { "nodeId": 1, "key": "capability:camera", "value": true, "diagnosed": true }
+  }
+}

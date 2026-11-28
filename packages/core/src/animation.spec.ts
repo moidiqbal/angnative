@@ -48,6 +48,29 @@ describe('createNativeAnimationPlayer — host-clock easing', () => {
     }
   });
 
+  it('replaces finished on replay and rejects it on cancel (WAAPI-like)', async () => {
+    const player = createNativeAnimationPlayer(
+      1,
+      [{ offset: 0, opacity: 0 }, { offset: 1, opacity: 1 }],
+      { duration: 100, easing: 'ease-in' },
+      () => {},
+    );
+    const first = player.finished;
+    player.finish();
+    await expect(first).resolves.toBeUndefined();
+
+    player.play(); // timed branch: no finish until frames are flushed
+    const second = player.finished;
+    expect(second).not.toBe(first);
+    player.cancel();
+    await expect(second).rejects.toMatchObject({ name: 'AbortError' });
+
+    const third = player.finished;
+    expect(third).not.toBe(second);
+    player.finish();
+    await expect(third).resolves.toBeUndefined();
+  });
+
   it('applies ease-in opacity frames from the host clock', () => {
     const styles: Array<[string, string]> = [];
     let finished = 0;

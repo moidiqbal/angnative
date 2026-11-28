@@ -45,14 +45,14 @@
 - [x] Implement dev server and doctor commands (`angnative doctor`).
 - [x] Implement native desktop shell via `winit` and `wgpu` (`angnative-desktop`) — 11 tests pass; `cargo run` opens a live window titled "AngNative Desktop" (a WGSL dynamic-index validation panic was found during the first live run and fixed).
 - [ ] Cross-platform Hot Module Replacement (HMR) daemon.
-- [ ] Standalone component testing harness in Node.js without device emulator.
+- [x] Standalone component testing harness in Node.js without device emulator (Phase 0.6.1; `docs/evidence/PHASE-0.6.1-COMPONENT-HARNESS.md`).
 
 ---
 
 ## Phase 4: Enterprise Services & Ecosystem 🟢
 - [x] Offline data sync engine (`angnative-services-core`: queue, conflict detection/resolution, capability resolver).
-- [ ] Durable SQLite/KV storage backend (current queue is in-memory).
-- [ ] Hardware capability plugins (Camera, Biometrics, Geolocation, Push Notifications).
+- [x] Durable KV storage backend for the sync queue (0.6.2, std-only file backend; no new Cargo dependency).
+- [ ] Hardware capability **plugins** (Camera, Biometrics, Geolocation, Push Notifications) — contract tokens + resolver entries landed in 0.6.3; no device-backed implementation.
 - [ ] High-level Material 3 & Cupertino component design system.
 - [ ] Production showcase and public documentation portal.
 
@@ -82,8 +82,8 @@
 ---
 
 ## Phase 0.6: Developer and system capabilities 🟡 (added 2026-11-28)
-- [ ] **0.6.1** Node-only standalone component harness in `packages/testing` (3–5 fixtures, public runner API, negative test).
-- [ ] **0.6.2** Durable SQLite/KV backend for `angnative-services-core` sync queue with restart/crash-safe round-trip tests.
-- [ ] **0.6.3** Capability tokens + resolver + degradation tests for Camera, Biometrics, Geolocation and Push; no unverified device-API claim.
-- [ ] **0.6.4** Standing quality/docs agent: architecture-drift review, known nit fixes and tracker consistency after each sub-phase.
+- [x] **0.6.1** Node-only standalone component harness in `packages/testing` (5 fixtures, public runner API, negative test). Evidence: `docs/evidence/PHASE-0.6.1-COMPONENT-HARNESS.md` (local commit only, not merged).
+- [x] **0.6.2** Durable KV backend for `angnative-services-core` sync queue with restart/crash-safe round-trip tests (std-only `FileKvBackend`, no new Cargo dep). Evidence: `docs/evidence/PHASE-0.6.2-DURABLE-STORAGE.md` (local commit only, not merged).
+- [x] **0.6.3** Capability tokens + resolver + degradation tests for Camera, Biometrics, Geolocation and Push (contract layer only, no device-API claim). Evidence: `docs/evidence/PHASE-0.6.3-CAPABILITY-PLUGINS.md` (local commit only, not merged).
+- [x] **0.6.4** Standing quality/docs agent: architecture-drift review, known nit fixes and tracker consistency (on-demand agent session, not a daemon). Evidence: `docs/evidence/PHASE-0.6.4-QUALITY-DOCS.md` (local commit only, not merged).
 - Design: `docs/plans/2026-11-28-phase-0.6-developer-and-system-capabilities-design.md`.

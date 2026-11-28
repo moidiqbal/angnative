@@ -41,6 +41,13 @@ deferred in this tree; evidence paths below are in this tree unless noted.
 | MarketPulse WebSocket / SSE stream | WebSocket `matches` implemented & verified on device; SSE not implemented | The Kotlin RFC 6455 client connects to Coinbase Exchange `matches` over TLS with the exact string-array subscription above. No `EventSource` / `text/event-stream` path exists, and no SSE claim is made. The physical retained log shows a real match-derived bar (`bars=1 state=live`). No real-time guarantee is made. Evidence: `docs/evidence/ANDROID-MARKETPULSE.md` section 11. |
 | MarketPulse real-time easing fidelity | Host-clock easing implemented and verified (scope-limited); no 60 FPS/platform claim | MarketPulse's deterministic linear animation is unchanged (`0 → 0.5 → 1`, `start,done`). The shared native player now supports named non-linear easing via `na_nowMs()` + rAF; the AOT eased-fade fixture and ignored test verify intermediate native opacity values at controlled frames. No 60 FPS, vsync, GPU or device timing guarantee is claimed, and the socket-only market feed is unchanged. Evidence: `docs/evidence/REAL-TIME-EASING.md`. |
 
+## Services (`angnative-services-core`)
+
+| Feature | Status | Reason / next step |
+|---|---|---|
+| Durable offline-sync queue | Implemented & verified (Rust unit + integration tests) | `StorageBackend` trait with `MemoryBackend` (default) and `FileKvBackend` (versioned JSON, temp-file + fsync + atomic rename). `OfflineSyncQueue::with_backend()` reloads committed state; reopen round-trip and interrupted-temp-file tests pass in `cargo test -p angnative-services-core`. Durability is claimed only for filesystems honouring rename/fsync semantics; no SQLite, encryption, cloud sync or schema migration is claimed. Evidence: `docs/evidence/PHASE-0.6.2-DURABLE-STORAGE.md`. |
+| Camera / Biometrics / Geolocation / Push Notifications capability tokens | Contract layer implemented & verified (Rust + JS tests) | Typed `CapabilityToken` ids (`camera`, `biometrics`, `geolocation`, `push-notifications`) with resolver declarations, explicit contract fallbacks (`image-picker`, `pin-code`, `network-location`, `polling`) and four shared diagnostics fixtures. **No device camera, biometric, location or push API is implemented**, and no Android/iOS plugin surface is claimed; `HostCapabilities.kt` remains a fetch/timer host-task bridge only. Evidence: `docs/evidence/PHASE-0.6.3-CAPABILITY-PLUGINS.md`. |
+
 ## Web adapter (`@angnative/web`)
 
 | Feature | Status | Reason |

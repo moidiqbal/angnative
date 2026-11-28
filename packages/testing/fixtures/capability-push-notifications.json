@@ -1,0 +1,12 @@
+{
+  "name": "capability-push-notifications",
+  "description": "Push Notifications capability token is recorded as a diagnosed node property. Contract-level only: no device push API is claimed.",
+  "commands": [
+    { "kind": "CreateNode", "id": 1, "nodeType": "Custom" },
+    { "kind": "SetProperty", "id": 1, "key": "capability:push-notifications", "value": true }
+  ],
+  "expect": {
+    "nodes": { "1": { "properties": { "capability:push-notifications": true } } },
+    "capability": { "nodeId": 1, "key": "capability:push-notifications", "value": true, "diagnosed": true }
+  }
+}

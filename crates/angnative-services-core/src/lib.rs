@@ -9,6 +9,7 @@
  * Modules:
  *   - capability  — CapabilityRegistry interface + resolver + fallback chain
  *   - sync        — Offline-sync queue (durable, conflict-aware, no lost acknowledged op)
+ *   - storage     — Pluggable persistence trait + in-memory and file KV backends
  *   - crypto      — Crypto + secure storage (behind `crypto` feature)
  *   - serialization — Serialization helpers
  *   - diagnostics — Performance diagnostics channel
@@ -19,11 +20,12 @@ pub mod crypto;
 pub mod capability;
 pub mod diagnostics;
 pub mod serialization;
+pub mod storage;
 pub mod sync;
 
 pub use capability::{
-    Capability, CapabilityDeclaration, CapabilityRegistry, CapabilityResolver,
-    CapabilityStatus, DegradationDiagnostic,
+    Capability, CapabilityDeclaration, CapabilityId, CapabilityRegistry, CapabilityResolver,
+    CapabilityStatus, CapabilityToken, DegradationDiagnostic,
 };
 pub use diagnostics::{
     DiagnosticsChannel, DiagnosticsEvent, DiagnosticsLevel, PerformanceDiagnostics,
@@ -32,6 +34,7 @@ pub use serialization::{
     deserialize, deserialize_json, serialize, serialize_json, DeserializeError, SerializeError,
     SerializationFormat,
 };
+pub use storage::{FileKvBackend, MemoryBackend, PersistedState, StorageBackend};
 pub use sync::{
     OfflineSyncQueue, QueuedOperation, SyncConflict, SyncDirection, SyncResult, SyncStatus,
 };

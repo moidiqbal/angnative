@@ -37,7 +37,7 @@ Full evidence: [`docs/releases/v0.4.0.md`](docs/releases/v0.4.0.md) · [`docs/ev
 | Component | Status | Proof |
 |---|---|---|
 | Rust host crates + engine | ✅ | `cargo test --workspace` → **192 passed / 19 ignored**; ignored runtime-bridge suite → **19 passed** |
-| Angular renderer / contract / testing | ✅ | `pnpm test` → **287 passed** (22 files) |
+| Angular renderer / contract / testing | ✅ | `pnpm test` → **287 passed** (22 files) at v0.4.0; local Phase 0.6 branches: **343 passed** (24 files) |
 | Production AOT (`ngc` + esbuild) | ✅ | `pnpm run compile:aot`, `angnative build`; Ivy `ɵɵdefineComponent` verified in `dist/aot/` |
 | Android shell (10 APKs) | ✅ | built, installed and launched on emulator **and OnePlus Open (Android 16)**; `WebViews: 0` on every app |
 | MarketPulse socket-only demo | ✅ | Coinbase `matches` → match-derived 30m OHLC + volume; physical `bars=0 → bars=1 state=live`, painted `Custom:na-candlestick`, ABI pass and 11-app sustained repeat 33/33 valid. No real-time guarantee; see [`docs/evidence/ANDROID-MARKETPULSE.md`](docs/evidence/ANDROID-MARKETPULSE.md) section 11 |
@@ -145,7 +145,7 @@ pnpm run compile:aot            # real Angular ngc, Ivy verified
 node packages/cli/dist/cli.js build
 cargo build --workspace
 cargo test --workspace          # 192 passed / 0 failed / 19 ignored
-pnpm test                       # 287 tests (22 files)
+pnpm test                       # v0.4.0: 287 tests (22 files); local 0.6 branch: 343 (24 files)
 node scripts/check-size-budget.mjs
 ```
 

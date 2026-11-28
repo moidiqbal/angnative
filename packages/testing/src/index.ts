@@ -12,6 +12,20 @@
  */
 
 export { FakeBackend, type FakeBackendResult, type NodeSnapshot } from './fake-backend';
+// Phase 0.6.3 — contract-level hardware capability token ids.
+export {
+  HARDWARE_CAPABILITY_TOKENS,
+  HARDWARE_CAPABILITY_FALLBACKS,
+  capabilityPropertyKey,
+  capabilityFixtureName,
+  type HardwareCapabilityToken,
+} from './capability-tokens';
+// Phase 0.6.1 — Node-only standalone component harness (test-only API).
+export {
+  mountNativeComponent,
+  NativeComponentHarness,
+  type NativeComponentHarnessOptions,
+} from './component-harness';
 export {
   loadManifest,
   loadFixture,

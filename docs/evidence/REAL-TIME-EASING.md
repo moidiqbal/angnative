@@ -8,11 +8,13 @@
 ## Claim under test
 
 Angular animations can opt into a **host-clock easing scheduler**: a recognized
-non-linear easing name (`ease`, `ease-in`, `ease-out`, `ease-in-out`) drives
+non-linear easing name (`smoothstep`, `ease-in`, `ease-out`, `ease-in-out`) drives
 intermediate native `SetStyle` mutations from a dedicated monotonic clock via
 `requestAnimationFrame`. Linear/empty easing keeps the historical deterministic
-`0 → 0.5 → 1` samples. No 60 FPS, vsync, GPU, JNI/FFI, protocol, or platform
-claim is made.
+`0 → 0.5 → 1` samples. The former `ease` alias was a smoothstep curve, not CSS
+`ease` (cubic-bezier); it is now named `smoothstep`, and CSS `ease` is not
+implemented (it falls back to linear). No 60 FPS, vsync, GPU, JNI/FFI,
+protocol, or platform claim is made.
 
 ---
 

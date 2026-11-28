@@ -1,0 +1,12 @@
+{
+  "name": "capability-geolocation",
+  "description": "Geolocation capability token is recorded as a diagnosed node property. Contract-level only: no device location API is claimed.",
+  "commands": [
+    { "kind": "CreateNode", "id": 1, "nodeType": "Custom" },
+    { "kind": "SetProperty", "id": 1, "key": "capability:geolocation", "value": true }
+  ],
+  "expect": {
+    "nodes": { "1": { "properties": { "capability:geolocation": true } } },
+    "capability": { "nodeId": 1, "key": "capability:geolocation", "value": true, "diagnosed": true }
+  }
+}

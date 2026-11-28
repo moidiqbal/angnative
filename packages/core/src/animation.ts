@@ -51,7 +51,9 @@ const SAMPLE_OFFSETS: readonly number[] = [0, 0.5, 1];
 type EasingFunction = (t: number) => number;
 const EASING_FUNCTIONS: Record<string, EasingFunction> = {
   linear: (t) => t,
-  ease: (t) => t * t * (3 - 2 * t),
+  // Smoothstep is not CSS `ease` (a cubic-bezier); keeping the old `ease` key
+  // was misleading. CSS `ease` is not implemented and falls back to linear.
+  smoothstep: (t) => t * t * (3 - 2 * t),
   'ease-in': (t) => t * t,
   'ease-out': (t) => t * (2 - t),
   'ease-in-out': (t) => (t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2),
@@ -206,9 +208,26 @@ export function createNativeAnimationPlayer(
   let startedAt = 0;
   let pausedElapsed = 0;
   let resolveFinished: (() => void) | undefined;
-  const finished = new Promise<void>((resolve) => {
-    resolveFinished = resolve;
-  });
+  let rejectFinished: ((reason: unknown) => void) | undefined;
+
+  /** WAAPI-like semantics: a new `finished` promise is created on replay. */
+  function createFinishedPromise(): Promise<void> {
+    const promise = new Promise<void>((resolve, reject) => {
+      resolveFinished = resolve;
+      rejectFinished = reject;
+    });
+    // Avoid unhandled-rejection noise for callers that only listen to finish;
+    // awaiting consumers still receive the rejection.
+    void promise.catch(() => {});
+    return promise;
+  }
+
+  let finishedPromise = createFinishedPromise();
+
+  function resetFinished(): void {
+    finishedPromise = createFinishedPromise();
+    finishFired = false;
+  }
 
   function applySample(sample: Sample): void {
     for (const [property, value] of Object.entries(sample.styles)) {
@@ -297,12 +316,17 @@ export function createNativeAnimationPlayer(
   const player: NativeAnimationPlayer = {
     playState: 'idle',
     currentTime,
-    finished,
+    // Placeholder; Object.defineProperty below makes this a live getter so
+    // replay can replace the promise (WAAPI semantics).
+    finished: finishedPromise,
     play(): NativeAnimationPlayer {
       const resuming = playState === 'paused';
       const resumeFrom = resuming ? pausedElapsed : 0;
       if (!resuming) pausedElapsed = 0;
-      finishFired = false;
+      // WAAPI replaces `finished` only when leaving idle/finished; resuming a
+      // paused animation keeps the pending promise.
+      if (playState === 'idle' || playState === 'finished') resetFinished();
+      else finishFired = false;
       playState = 'running';
       if (timed) {
         cancelFrame();
@@ -335,10 +359,13 @@ export function createNativeAnimationPlayer(
     },
     cancel(): void {
       if (timed) cancelFrame();
+      const abort = new Error('The user aborted a request.');
+      abort.name = 'AbortError';
+      rejectFinished?.(abort);
+      resetFinished();
       playState = 'idle';
       currentTime = 0;
       pausedElapsed = 0;
-      finishFired = false;
     },
     addEventListener(type: string, listener: () => void): void {
       if (type === 'finish' && !listeners.includes(listener)) listeners.push(listener);
@@ -349,6 +376,12 @@ export function createNativeAnimationPlayer(
       if (index >= 0) listeners.splice(index, 1);
     },
   };
+
+  Object.defineProperty(player, 'finished', {
+    get: () => finishedPromise,
+    enumerable: true,
+    configurable: true,
+  });
 
   Object.defineProperty(player, 'playState', {
     get: () => playState,

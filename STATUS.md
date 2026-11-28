@@ -4,6 +4,17 @@
 **Repo / worktree:** upstream `moidiqbal/angnative`; release worktree `C:\Users\Moid Iqbal\.local\share\opencode\worktree\73380c\phase-0.5-release` (fresh proof at `...\phase-0.5-fresh`)
 **Branch:** `release/v0.4.0` @ `29af248` (merge of `feat/quickjs-bytecode-loader` @ `2677230` and pushed `master` @ `dea0beb`). Priorities #4 and #5, HMR, ANB1, zero-copy JNI and the fresh-checkout CI fixes are all present in this reconciled tree. `master` is intentionally **not** updated by this release work. Fresh-checkout evidence: `docs/evidence/RELEASE-0.4.0-FRESH-CHECKOUT.md`.
 
+**Local Phase 0.6 branches (not merged into `master`):** stacked worktrees
+`feat/phase-0.6.1-component-harness` → `0.6.2-durable-storage` →
+`0.6.3-capability-plugins` → `0.6.4-quality-docs` on top of `master` @ `d50b823`.
+Gates on the 0.6.4 tip: `pnpm test` **343 passed / 24 files**;
+`cargo test --workspace` **204 passed / 0 failed / 19 ignored**; ignored
+runtime-bridge suite **19 passed**. iOS/Mac work is excluded (Ammar's scope).
+Evidence: `docs/evidence/PHASE-0.6.1-COMPONENT-HARNESS.md`,
+`PHASE-0.6.2-DURABLE-STORAGE.md`, `PHASE-0.6.3-CAPABILITY-PLUGINS.md`,
+`PHASE-0.6.4-QUALITY-DOCS.md`. Historical v0.4.0 numbers below remain the
+release snapshot, not the current local-branch totals.
+
 > This file exists because an older status list claimed that `@angnative/web`,
 > the iOS shell and the Windows desktop app "were not created". That list is
 > outdated. Below is the verified state with commands anyone can re-run.
@@ -25,7 +36,7 @@ Get-ChildItem packages\web\src -File          # shows all files above
 pnpm compile:aot:web                          # Ivy definitions verified
 pnpm bundle:aot:web                           # JIT packages absent from metafile
 pnpm --filter @angnative/web test             # 2 files / 6 tests passed
-pnpm test                                     # 22 files / 287 tests passed
+pnpm test                                     # v0.4.0: 22 files / 287 tests; local 0.6 branch: 24 files / 343 tests
 ```
 
 Browser verification (Playwright/Chromium) — no console or page errors:
@@ -157,7 +168,7 @@ cargo test --workspace   # 192 pass, 0 failed, 19 ignored; includes host-engine 
 | Item | Status |
 |---|---|
 | Rust core (all workspace crates incl. host-engine + runtime-bridge + desktop) | ✅ **192 passed / 0 failed / 19 ignored** on the fresh reconciled `release/v0.4.0` tree (with Git `patch.exe` on PATH — see note above); all 19 ignored acceptance tests also passed with a freshly generated v2 `dist/aot` bytecode artifact, including the AOT bytecode load-and-mutate and MarketPulse bundle tests (evidence `docs/evidence/RELEASE-0.4.0-FRESH-CHECKOUT.md` and `docs/evidence/QUICKJS-BYTECODE-LOADER.md`) |
-| JS/TS (22 spec files) | ✅ 287 tests pass |
+| JS/TS (22 spec files at v0.4.0; 24 on local 0.6 branches) | ✅ 287 tests at v0.4.0; 343 on local 0.6 branches |
 | Android JNI + emulator/physical run | ✅ verified: wrong-thread JNI instrumentation passed 2/2 and full Android suite passed 4/4 on Android 14 emulator and OnePlus Open (Android 16, arm64-v8a); real tap reached a live Angular listener on both |
 | Generic `platforms/android` AOT shell | ✅ build + device verified: two staged AOT assets (`market-pulse-bundle.js` 1,180,071 bytes), runtime-bridge JNI, UI from native ops, physical socket boot `nodes=213`, no WebView node in UI dumps, `Custom:na-candlestick` bounds `[168,826][1064,1134]` with painted red candle pixels, post-change ABI instrumentation passed on OnePlus, FFI checker covers both shells (40 JNI / 22 Swift / 31 headers). The final socket APK passed the generic nine-test suite on both the API 34 emulator (`OK (9 tests)`, 4.77 s) and physical OnePlus `b6640c8f` (`OK (9 tests)`, 1.89 s, exit 0). Evidence: `docs/evidence/ANDROID-MARKETPULSE.md` section 11, `docs/evidence/FINAL-SOCKET-9TEST-EMULATOR.md`, and `docs/evidence/FINAL-SOCKET-9TEST-ONEPLUS.md`. |
 | MarketPulse combined crypto demo | ✅ **socket-only active build** installed/launched on physical OnePlus `b6640c8f`; APK SHA-256 `EDD184C13205029483389F2B20FA2BCB3EFDB6C5D4BEB3E107C32A17EEB387B7`, length 33,149,157 bytes. Coinbase Exchange WebSocket `matches` only: no REST bootstrap/history/OHLC/volume; startup `bars=0 state=connecting`, first live match `bars=1 state=live`, price `BTC/USD 60700.26`, `fresh · live`, `Custom:na-candlestick` painted, deterministic animation samples `0 → 0.5 → 1`. Real RxJS `interval(30000)` + host-backed async fetch/timer capabilities; one refresh in flight. Historical CoinGecko/Signals evidence is retained separately. ✅ final socket APK also passed the physical OnePlus generic nine-test rerun (`OK (9 tests)`, 1.89 s); ⚠️ no real-time guarantee, no fabricated history/volume, no iOS/Mac claim. Artifacts: `dist/showcases/market-pulse/`, `docs/assets/market-pulse-socket-oneplus.{log,xml,png}`, `docs/assets/market-pulse-final-socket-9test-oneplus.log`. Evidence: `docs/evidence/ANDROID-MARKETPULSE.md` section 11, `docs/evidence/FINAL-SOCKET-9TEST-EMULATOR.md`, and `docs/evidence/FINAL-SOCKET-9TEST-ONEPLUS.md`. |

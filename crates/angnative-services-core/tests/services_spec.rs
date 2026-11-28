@@ -216,3 +216,172 @@ fn crypto_with_diagnostics_and_sync() {
     assert_eq!(queue.len(), 1);
     assert_eq!(channel.len(), 1);
 }
+
+// ---------------------------------------------------------------------------
+// Phase 0.6.2 — durable storage backend (new tests; existing ones unchanged).
+// ---------------------------------------------------------------------------
+
+fn temp_store_dir(label: &str) -> std::path::PathBuf {
+    std::env::temp_dir().join(format!(
+        "angnative-sync-{}-{}-{}",
+        label,
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ))
+}
+
+#[test]
+fn durable_backend_reopen_round_trip() {
+    use angnative_services_core::storage::FileKvBackend;
+    use angnative_services_core::sync::SyncResult;
+
+    let dir = temp_store_dir("reopen");
+    let mut queue = OfflineSyncQueue::with_backend(Box::new(FileKvBackend::new(&dir)));
+    assert!(queue.storage_error().is_none());
+
+    let op1 = queue.enqueue("note", "n-1", SyncOpType::Create, json!({"title": "first"}));
+    let op2 = queue.enqueue("note", "n-2", SyncOpType::Update, json!({"title": "second"}));
+    queue.acknowledge(&op1).unwrap();
+    // Conflict detection attaches to pending ops, so use n-2 (n-1 is already
+    // acknowledged).
+    let conflict = queue.detect_conflict("n-2", 2, json!({"title": "remote"}));
+    assert!(conflict.is_some());
+    queue.resolve_conflict("n-2", SyncConflictResolution::RemoteWins).unwrap();
+    queue.record_sync_result(SyncResult {
+        direction: SyncDirection::Push,
+        operations_processed: 2,
+        operations_succeeded: 1,
+        operations_failed: 0,
+        conflicts_detected: 1,
+        conflicts_resolved: 1,
+        duration_ms: 3,
+    });
+    queue.set_max_retries(9);
+    drop(queue);
+
+    // "Restart": reopen over the same directory with a fresh backend instance.
+    let reopened = OfflineSyncQueue::with_backend(Box::new(FileKvBackend::new(&dir)));
+    assert!(reopened.storage_error().is_none());
+    assert_eq!(reopened.len(), 2);
+    assert_eq!(reopened.acknowledged_operations().len(), 1);
+    assert_eq!(reopened.acknowledged_operations()[0].id, op1);
+    assert_eq!(reopened.pending_operations().len(), 1);
+    assert_eq!(reopened.pending_operations()[0].id, op2);
+    assert_eq!(reopened.entity_version("n-1"), 1);
+    assert_eq!(reopened.entity_version("n-2"), 2);
+    assert_eq!(reopened.resolved_conflicts().len(), 1);
+    assert_eq!(reopened.sync_results().len(), 1);
+    assert_eq!(reopened.sync_results()[0].operations_succeeded, 1);
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn interrupted_write_keeps_last_committed_state() {
+    use angnative_services_core::storage::{FileKvBackend, PersistedState};
+
+    let dir = temp_store_dir("crash");
+    let mut queue = OfflineSyncQueue::with_backend(Box::new(FileKvBackend::new(&dir)));
+    let op = queue.enqueue("note", "n-1", SyncOpType::Create, json!({"title": "committed"}));
+    queue.acknowledge(&op).unwrap();
+    drop(queue);
+
+    // Simulate a process dying while writing state.json.tmp: the committed
+    // state.json must still load, and the torn temp file must be ignored.
+    FileKvBackend::new(&dir)
+        .simulate_interrupted_write(b"{\"version\":1,\"operations\":")
+        .unwrap();
+
+    let bytes = std::fs::read(dir.join("state.json")).unwrap();
+    let committed: PersistedState = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(committed.operations.len(), 1);
+
+    let reopened = OfflineSyncQueue::with_backend(Box::new(FileKvBackend::new(&dir)));
+    assert!(reopened.storage_error().is_none());
+    assert_eq!(reopened.acknowledged_operations().len(), 1);
+    assert_eq!(reopened.acknowledged_operations()[0].payload, json!({"title": "committed"}));
+
+    // A later commit replaces the stale temp and remains readable.
+    let mut again = OfflineSyncQueue::with_backend(Box::new(FileKvBackend::new(&dir)));
+    again.enqueue("note", "n-2", SyncOpType::Create, json!({"title": "after-crash"}));
+    assert!(again.storage_error().is_none());
+    assert!(!dir.join("state.json.tmp").exists());
+    assert_eq!(again.len(), 2);
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn in_memory_backend_preserves_historical_behaviour() {
+    use angnative_services_core::storage::MemoryBackend;
+
+    let mut queue = OfflineSyncQueue::with_backend(Box::new(MemoryBackend::default()));
+    let op = queue.enqueue("note", "n-1", SyncOpType::Create, json!({"ok": true}));
+    assert!(queue.storage_error().is_none());
+    assert_eq!(queue.pending_operations().len(), 1);
+    assert_eq!(queue.entity_version("n-1"), 1);
+    assert_eq!(op, "op-1");
+}
+
+// ---------------------------------------------------------------------------
+// Phase 0.6.3 — hardware capability tokens: Rust/TS/fixture lockstep.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn load_error_is_not_hidden_by_later_saves() {
+    use angnative_services_core::storage::{PersistedState, StorageBackend};
+
+    struct FailingLoad;
+    impl StorageBackend for FailingLoad {
+        fn load(&mut self) -> Result<Option<PersistedState>, String> {
+            Err("load failed".to_string())
+        }
+        fn save(&mut self, _state: &PersistedState) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
+    let mut queue = OfflineSyncQueue::with_backend(Box::new(FailingLoad));
+    assert_eq!(queue.storage_error(), Some("load failed"));
+    queue.enqueue("note", "n-1", SyncOpType::Create, json!({"ok": true}));
+    assert_eq!(queue.storage_error(), Some("load failed"));
+}
+
+#[test]
+fn hardware_capability_tokens_match_shared_fixtures() {
+    use angnative_services_core::{
+        CapabilityResolver, CapabilityStatus, CapabilityToken,
+    };
+    use std::path::Path;
+
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages/testing/fixtures");
+    let manifest: Vec<String> = serde_json::from_str(
+        &std::fs::read_to_string(fixtures.join("manifest.json")).unwrap(),
+    ).unwrap();
+
+    let mut resolver = CapabilityResolver::new();
+    resolver.declare_standard_hardware_capabilities();
+
+    for token in CapabilityToken::ALL {
+        let name = format!("capability-{}", token.as_str());
+        assert!(manifest.contains(&name), "manifest missing {}", name);
+        let fixture: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(fixtures.join(format!("{}.json", name))).unwrap(),
+        ).unwrap();
+        let key = token.property_key();
+        assert_eq!(fixture["name"], json!(name));
+        assert!(fixture["commands"].as_array().unwrap().iter().any(|cmd| {
+            cmd["kind"] == json!("SetProperty")
+                && cmd["key"] == json!(key)
+                && cmd["value"] == json!(true)
+        }), "fixture {} must record {}", name, key);
+        assert_eq!(fixture["expect"]["capability"]["key"], json!(key));
+        assert_eq!(
+            resolver.resolve(token.as_str()).unwrap(),
+            CapabilityStatus::Available,
+        );
+    }
+}

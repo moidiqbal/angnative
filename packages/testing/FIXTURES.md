@@ -69,3 +69,25 @@ add an unasserted key to `expect`.
    generic comparator (it has dedicated hard-coded tests for those scenarios),
    and has no equivalent of `unknownStyleThrows` / `unknownKeyThrows` or
    `missingFieldThrows` — see the hand-off notes for T4–T5.
+
+## Component fixtures (Phase 0.6.1)
+
+The JSON fixtures above describe **wire commands**. To assert what a standalone
+Angular component actually emits, use the Node-only harness in
+`src/component-harness.ts` instead:
+
+```ts
+const h = mountNativeComponent(MyComponent);
+h.instance.label = 'updated';
+h.detectChanges();
+h.expectMutations(['CreateNode', /* ... */ 'SetTextContent']);
+h.destroy();
+```
+
+`src/component-harness.spec.ts` holds five component fixtures (text, prop,
+child insertion, native event dispatch, teardown) plus a negative assertion
+test. They run in `pnpm test` and `pnpm --filter @angnative/testing test` with no
+emulator, browser, WebView or QuickJS. Import the harness **before**
+`@angnative/common` in specs that run under the package-local Vitest config.
+Details and limitations:
+`docs/evidence/PHASE-0.6.1-COMPONENT-HARNESS.md`.
