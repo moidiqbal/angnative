@@ -116,6 +116,60 @@ UIKit). The UIKit tree therefore exists as soon as `processBatch` returns.
 Dispatching from a background queue is rejected by the C ABI with
 `UInt32.max`; iOS has no UI-thread marshalling layer.
 
+## Static FFI check (any OS)
+
+```bash
+python3 scripts/check-ffi-declarations.py
+# FFI declaration check OK: 40 JNI methods across 2 Android shells,
+# 22 Swift bindings (13 runtime bridge), 31 header declarations;
+# iOS unified staticlib wiring OK
+```
+
+That check proves the Swift symbols/signatures exist in the shared C header and
+that `Package.swift` / `build-ios-native.sh` link the unified staticlib. It does
+**not** prove the package compiles or runs; use the Mac steps above for that.
+
+## Runtime bridge smoke check (Mac, main thread only)
+
+Generate the bundle, build, and run the XCTest suite in the Simulator (from the
+repo root):
+
+```bash
+pnpm run build:packages
+pnpm compile:aot && pnpm bundle:quickjs
+bash scripts/build-ios-native.sh simulator --test
+```
+
+For a manual check, add a temporary XCTest (do not commit it). XCTest methods
+run on the main thread. `hostHandle()` returns a borrowed C handle, so use the
+`angnative_host_*` C functions on it. In the counter bundle an `<na-button>`
+carries its label in `text_content` itself (it has no child text node), so the
+labelled node *is* the button:
+
+```swift
+let bridge = try NativeRuntimeBridge()
+let host = try bridge.hostHandle()          // borrowed; never destroy it
+let source = try String(
+    contentsOfFile: "/absolute/path/to/dist/aot/quickjs-bundle.js",
+    encoding: .utf8
+)
+XCTAssertEqual(try bridge.loadScript(source), 0)
+XCTAssertGreaterThan(angnative_host_node_count(host), 0)
+// Pick the <na-button> whose text_content is "+", "−" or "reset" from the
+// angnative_host_snapshot(host) JSON; in the counter bundle "−" is node 10.
+let result = bridge.dispatchEvent(
+    nodeId: buttonId,
+    eventName: "press",
+    payloadJson: "{\"source\":\"native\"}"
+)
+XCTAssertFalse(result.rejectedForWrongThread)
+XCTAssertEqual(result.listenersInvoked, 1)  // and "Count: …" text changes
+bridge.destroy()                            // same (main/owner) thread
+```
+
+Do not dispatch from a background queue: the C ABI rejects wrong-thread calls
+with `UInt32.max`, and iOS has no UI-thread marshalling layer.
+
 ## Status (2026-11-28) — verified on a Mac
 
 Evidence: [`docs/evidence/IOS-SIMULATOR.md`](evidence/IOS-SIMULATOR.md).
