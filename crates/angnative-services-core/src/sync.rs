@@ -7,6 +7,7 @@
  * tracking.
  */
 
+use crate::storage::{MemoryBackend, PersistedState, StorageBackend};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 
@@ -85,7 +86,14 @@ pub struct SyncResult {
     pub duration_ms: u64,
 }
 
-/** The offline-sync queue. Durable and conflict-aware. */
+/**
+ * The offline-sync queue. Durable and conflict-aware.
+ *
+ * The in-memory collections are a mirror of the committed state held by
+ * `backend`. Mutating methods persist first-class snapshots through the
+ * backend; failures are recorded (not panicked) via `storage_error()` so the
+ * historical return signatures remain source-compatible.
+ */
 pub struct OfflineSyncQueue {
     operations: BTreeMap<String, QueuedOperation>,
     next_id: u64,
@@ -93,6 +101,8 @@ pub struct OfflineSyncQueue {
     sync_results: Vec<SyncResult>,
     resolved_conflicts: Vec<SyncConflict>,
     max_retries: u32,
+    backend: Box<dyn StorageBackend>,
+    last_storage_error: Option<String>,
 }
 
 impl Default for OfflineSyncQueue {
@@ -110,7 +120,60 @@ impl OfflineSyncQueue {
             sync_results: Vec::new(),
             resolved_conflicts: Vec::new(),
             max_retries: 5,
+            backend: Box::new(MemoryBackend::default()),
+            last_storage_error: None,
         }
+    }
+
+    /**
+     * Open a queue over a pluggable backend. A committed snapshot is loaded
+     * into the in-memory mirror; a backend that fails to load is reported via
+     * `storage_error()` and the queue starts empty rather than panicking.
+     */
+    pub fn with_backend(backend: Box<dyn StorageBackend>) -> Self {
+        let mut queue = Self::new();
+        queue.backend = backend;
+        match queue.backend.load() {
+            Ok(Some(state)) => queue.restore(state),
+            Ok(None) => {}
+            Err(err) => queue.last_storage_error = Some(err),
+        }
+        queue
+    }
+
+    /** Last persistence error, if any (load or save). */
+    pub fn storage_error(&self) -> Option<&str> {
+        self.last_storage_error.as_deref()
+    }
+
+    fn restore(&mut self, state: PersistedState) {
+        self.operations = state.operations;
+        self.next_id = state.next_id;
+        self.entity_versions = state.entity_versions.into_iter().collect();
+        self.sync_results = state.sync_results;
+        self.resolved_conflicts = state.resolved_conflicts;
+        self.max_retries = state.max_retries;
+    }
+
+    fn snapshot(&self) -> PersistedState {
+        PersistedState {
+            version: crate::storage::STATE_VERSION,
+            operations: self.operations.clone(),
+            next_id: self.next_id,
+            entity_versions: self.entity_versions.iter()
+                .map(|(k, v)| (k.clone(), *v)).collect(),
+            sync_results: self.sync_results.clone(),
+            resolved_conflicts: self.resolved_conflicts.clone(),
+            max_retries: self.max_retries,
+        }
+    }
+
+    fn persist(&mut self) {
+        let state = self.snapshot();
+        self.last_storage_error = match self.backend.save(&state) {
+            Ok(()) => None,
+            Err(err) => Some(err),
+        };
     }
 
     /** Enqueue a new operation. Returns the assigned operation ID. */
@@ -142,6 +205,7 @@ impl OfflineSyncQueue {
         };
 
         self.operations.insert(id.clone(), op_entry);
+        self.persist();
         id
     }
 
@@ -153,6 +217,7 @@ impl OfflineSyncQueue {
             .ok_or_else(|| format!("Operation {} not found", op_id))?;
         op.status = SyncStatus::Acknowledged;
         op.acknowledged_at = Some(current_timestamp_ms());
+        self.persist();
         Ok(())
     }
 
@@ -168,6 +233,7 @@ impl OfflineSyncQueue {
         } else {
             op.status = SyncStatus::Pending; // will be retried
         }
+        self.persist();
         Ok(())
     }
 
@@ -205,8 +271,10 @@ impl OfflineSyncQueue {
                 }
             }
 
+            self.persist();
             Some(conflict)
         } else {
+            self.persist();
             None
         }
     }
@@ -255,6 +323,7 @@ impl OfflineSyncQueue {
             }
         }
 
+        self.persist();
         Ok(())
     }
 
@@ -277,6 +346,7 @@ impl OfflineSyncQueue {
     /** Record a sync result. */
     pub fn record_sync_result(&mut self, result: SyncResult) {
         self.sync_results.push(result);
+        self.persist();
     }
 
     /** Get all sync results. */
@@ -297,6 +367,7 @@ impl OfflineSyncQueue {
     /** Set the max retry count before an operation is marked Failed. */
     pub fn set_max_retries(&mut self, max: u32) {
         self.max_retries = max;
+        self.persist();
     }
 
     /** Number of operations in the queue. */
