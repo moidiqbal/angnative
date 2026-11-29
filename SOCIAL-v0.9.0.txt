@@ -1,0 +1,98 @@
+================================================================================
+ANGNATIVE v0.9.0 — READY-TO-POST SOCIAL DRAFTS (human posts externally)
+Release: https://github.com/moidiqbal/angnative/releases/tag/v0.9.0
+Repo:    https://github.com/moidiqbal/angnative
+Rule: no speed/GPU/"faster than X" claim; no device claim beyond retained evidence.
+================================================================================
+
+--------------------------------------------------------------------------------
+1) LINKEDIN — main announcement
+--------------------------------------------------------------------------------
+
+🚀 AngNative v0.9.0 — truth, reconnect and the last primitive contract.
+
+This release closes Phase 0.9. It is developer tooling and evidence work, not a
+new performance claim.
+
+• Tracker pass: tasklist, ROADMAP, STATUS and the compatibility register now say
+  what is actually verified. Older v0.4.0/v0.5.0 gate numbers are labelled
+  historical snapshots, not current truth.
+• HMR daemon seams: the dev server replays an immutable bundle to reconnecting
+  clients (Last-Event-ID), the CLI prints the adb reverse command for the bound
+  port, and the Android subscriber retries with capped back-off. The verified
+  named-event → owner-thread hmrReload path is unchanged.
+• na-rich-text joined the contract wave: Custom:na-rich-text, an HTML-free
+  attr:document payload, Angular API and shared fixture. Spannable rendering
+  stays showcase-local — no Tiptap/CKEditor compatibility claim.
+• Docs portal now has 43 curated, honesty-labelled entries.
+
+Gates (local replay): 417 JS tests / 30 files, 210 Rust passed /
+19 ignored, 16 Kotlin unit tests, web bundle 113,698 B / 128,000 B.
+
+Honest limits: hosted CI not run. The OnePlus used for the earlier HMR device
+proof was detached this time, so no new device, TalkBack or foldable claim.
+iOS verification remains Ammar's scope. No 60 FPS, GPU or speed-superiority
+claim.
+
+MIT licensed. Release + evidence:
+🔗 https://github.com/moidiqbal/angnative/releases/tag/v0.9.0
+
+#Angular #RustLang #OpenSource #Android #MobileDevelopment #DeveloperTools
+
+--------------------------------------------------------------------------------
+2) X / TWITTER — 5-tweet thread
+--------------------------------------------------------------------------------
+
+1/5 AngNative v0.9.0 is out. Phase 0.9 was a truth + tooling pass: tracker
+accuracy, reconnect-aware HMR, and the last showcase primitive contract. No new
+speed or device claim. 🧵
+
+2/5 HMR: dev server replays missed versions via Last-Event-ID; CLI prints the
+adb reverse command for the actually bound port; Android subscriber retries with
+capped back-off. The named-event → owner-thread hmrReload path stays unchanged.
+
+3/5 na-rich-text joins na-data-grid, na-chart and na-calendar as a contract +
+Angular API + shared fixture. attr:document is HTML-free JSON. Spannable
+rendering is still showcase-local — promotion alone is not a rendering claim.
+
+4/5 Gates: 417 JS tests, 210 Rust passed / 19 ignored, 16 Kotlin tests, web
+113,698 B / 128 KB, 43-entry curated docs portal. All local replays, not hosted
+CI.
+
+5/5 Honest gap: the OnePlus used for the earlier device HMR proof was detached,
+so no new device/a11y/foldable claim. iOS stays Ammar's scope. No "faster than"
+claim. Release: https://github.com/moidiqbal/angnative/releases/tag/v0.9.0
+
+--------------------------------------------------------------------------------
+3) HACKER NEWS — Show HN (short)
+--------------------------------------------------------------------------------
+
+Title: Show HN: AngNative v0.9.0 – honest tracker pass, reconnect-aware HMR, native Angular contracts
+
+Body:
+AngNative runs Angular components through a custom Renderer2, a Rust host engine
+and Taffy layout, rendering real native widgets with no WebView in native mode.
+
+v0.9.0 is a tooling/evidence release:
+- HMR dev server replays missed versions to reconnecting clients; Android
+  subscriber retries with back-off.
+- na-rich-text promoted to a contract/API level (attr:document), joining
+  na-data-grid, na-chart and na-calendar. Promotion does not claim rendering.
+- Docs portal with 43 labelled current/historical/phase-evidence entries.
+
+Gates: 417 JS tests, 210 Rust passed / 19 ignored, 16 Kotlin unit tests, web
+bundle 113,698 B / 128,000 B. Local replay only.
+
+Limits: no hosted CI run here, no new device evidence in this release (the test
+device was detached), no iOS claim, no performance-superiority claim.
+
+Repo + release: https://github.com/moidiqbal/angnative/releases/tag/v0.9.0
+
+--------------------------------------------------------------------------------
+NOTE (do not post — internal only)
+--------------------------------------------------------------------------------
+
+• LinkedIn/X/HN posting cannot be automated here (no credentials); a human must
+  post these drafts.
+• GitHub release creation/tag IS executed and recorded in docs/releases/v0.9.0.md.
+• Do not resurrect stale v0.4.0 numbers or claim a device rerun in Phase 0.9.
