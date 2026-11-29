@@ -1,0 +1,59 @@
+================================================================================
+ANGNATIVE v0.4.0 — READY-TO-POST LINKEDIN TEXT
+Release: https://github.com/moidiqbal/angnative/releases/tag/v0.4.0
+Repo:    https://github.com/moidiqbal/angnative
+================================================================================
+
+--------------------------------------------------------------------------------
+LINKEDIN — main announcement post (ready to paste)
+--------------------------------------------------------------------------------
+
+🚀 AngNative v0.4.0 — is release nayi feature ka nahi, release-engineering ka hai.
+
+Do alag development lines ko reconcile kiya gaya: ek taraf same-realm HMR, ANB1 binary mutations aur borrowed direct-ByteBuffer JNI; doosri taraf QuickJS bytecode v2 aur host-clock easing. Kisi bhi taraf ka kaam drop nahi hua. Angular 22.3.0 + Taffy 0.16.0 wali master line bhi preserved hai.
+
+Jo actually verify kiya (har command ka output repo me hai):
+
+• Fresh checkout se poora gate replay — frozen install → build:packages → real ngc AOT/bundles → tests → size aur FFI checks. Sab exit 0.
+• pnpm test: 287 tests / 22 files pass.
+• cargo test --workspace: 192 passed / 19 ignored; ignored runtime-bridge suite: 19 passed.
+• Web demo bundle: 112,263 B gzip against 128,000 B budget; forbidden packages 0 B.
+• QuickJS bytecode v2 (ANGNQJSB2 container + producer fingerprint) aur pending-module promise ko false success na bolne ka fix — Rust/runtime scope.
+• Host-clock easing, same-realm HMR aur ANB1 binary mutations with JSON fallback.
+• 37 retained command logs with exact outputs.
+
+Honest limits bhi clearly likh rahe hain (chhupaane ka koi fayda nahi):
+
+• Ye local replay hai — hosted GitHub Actions runner par nahi chalaya.
+• iOS/Mac verification pending hai (Ammar iska kaam kar rahe hain). swift build, swift test, Simulator ya device ka koi claim nahi.
+• Is release commit ke liye Android device rerun nahi hua; purane emulator/OnePlus results historical evidence hain.
+• MarketPulse abhi bhi socket-only hai (Coinbase "matches" feed) — koi real-time guarantee nahi.
+• Koi "faster than NativeScript", 60 FPS, GPU, startup-speed ya cross-engine claim nahi.
+
+MIT licensed. Release notes, evidence aur pura comparison neeche:
+
+🔗 Release: https://github.com/moidiqbal/angnative/releases/tag/v0.4.0
+🔗 Repo: https://github.com/moidiqbal/angnative
+
+#Angular #RustLang #QuickJS #OpenSource #Android #MobileDevelopment #DeveloperTools #ReleaseEngineering
+
+--------------------------------------------------------------------------------
+PEHLA COMMENT (post ke turant baad, links ke saath)
+--------------------------------------------------------------------------------
+
+Evidence / reading order:
+• Release notes: https://github.com/moidiqbal/angnative/blob/master/docs/releases/v0.4.0.md
+• Fresh-checkout proof: https://github.com/moidiqbal/angnative/blob/master/docs/evidence/RELEASE-0.4.0-FRESH-CHECKOUT.md
+• Bytecode v2: https://github.com/moidiqbal/angnative/blob/master/docs/evidence/QUICKJS-BYTECODE-LOADER.md
+• Host-clock easing: https://github.com/moidiqbal/angnative/blob/master/docs/evidence/REAL-TIME-EASING.md
+• Unsupported / not-yet-tested register: https://github.com/moidiqbal/angnative/blob/master/docs/UNSUPPORTED-FEATURES.md
+
+Agar aap Mac/Xcode time ya sponsor de sakte hain to iOS verification me madad karein — usi evidence bar ke saath.
+
+--------------------------------------------------------------------------------
+NOTE (post me mat lagana — sirf tumhare liye)
+--------------------------------------------------------------------------------
+
+• Release tag v0.4.0 remote par hai; branch default "master" hai, "main" nahi — isliye sab links blob/master use karte hain.
+• Release notes ke mutabik "master not updated" — ye post "merged into master" claim nahi karta.
+• Gate numbers release notes se direct liye gaye hain; iOS/Android/performance ke koi naye claims nahi jode gaye.
