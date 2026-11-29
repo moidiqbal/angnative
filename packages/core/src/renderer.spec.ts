@@ -25,6 +25,7 @@ describe('tagToNodeType (mirrors Rust NodeType::from_tag)', () => {
     expect(tagToNodeType('na-chart')).toBe('Custom:na-chart');
     expect(tagToNodeType('na-calendar')).toBe('Custom:na-calendar');
     expect(tagToNodeType('na-rich-text')).toBe('Custom:na-rich-text');
+    expect(tagToNodeType('na-card')).toBe('Custom:na-card');
     expect(tagToNodeType('na-switch')).toBe('Custom:na-switch');
     expect(tagToNodeType('na-activity-indicator')).toBe('Custom:na-activity-indicator');
     expect(tagToNodeType('na-candlestick')).toBe('Custom:na-candlestick');

@@ -247,6 +247,13 @@
       "note": "Sixth preset + ThemeSwitch descriptor; no iOS runtime claim."
     },
     {
+      "id": "phase-102",
+      "title": "Phase 0.10.2 na-card",
+      "path": "docs/evidence/PHASE-0.10.2-CARD.md",
+      "label": "phase evidence",
+      "note": "Composite contract/API; no Material/Cupertino rendering claim."
+    },
+    {
       "id": "ios-sim",
       "title": "iOS Simulator verification",
       "path": "docs/evidence/IOS-SIMULATOR.md",

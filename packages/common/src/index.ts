@@ -10,6 +10,7 @@ import { NaDataGridComponent } from './na-data-grid.component';
 import { NaChartComponent } from './na-chart.component';
 import { NaCalendarComponent } from './na-calendar.component';
 import { NaRichTextComponent } from './na-rich-text.component';
+import { NaCardComponent } from './na-card.component';
 
 export {
   NaViewComponent,
@@ -24,6 +25,7 @@ export {
   NaChartComponent,
   NaCalendarComponent,
   NaRichTextComponent,
+  NaCardComponent,
 };
 
 export const NATIVE_COMPONENTS = [
@@ -39,4 +41,5 @@ export const NATIVE_COMPONENTS = [
   NaChartComponent,
   NaCalendarComponent,
   NaRichTextComponent,
+  NaCardComponent,
 ] as const;

@@ -31,6 +31,7 @@ export const ELEMENT_TAGS = {
   chart: 'na-chart',
   calendar: 'na-calendar',
   richText: 'na-rich-text',
+  card: 'na-card',
   slot: 'na-slot',
 } as const;
 
@@ -143,6 +144,12 @@ const CHART_DEFAULTS: StyleMap = {
 const CALENDAR_DEFAULTS: StyleMap = {
   width: '320px',
   height: '320px',
+};
+
+const CARD_DEFAULTS: StyleMap = {
+  width: '320px',
+  height: '160px',
+  padding: '16px',
 };
 
 const RICH_TEXT_DEFAULTS: StyleMap = {
@@ -350,6 +357,20 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       defaultStyles: RICH_TEXT_DEFAULTS,
       allowedChildren: [],
       capabilities: ['rich-text'],
+      recyclesView: false,
+      hostsText: false,
+      accessibility: [ACCESSIBILITY_ATTRIBUTES.label, ACCESSIBILITY_ATTRIBUTES.hint],
+    },
+  ],
+  [
+    ELEMENT_TAGS.card,
+    {
+      tag: ELEMENT_TAGS.card,
+      kind: 'custom',
+      nodeType: 'Custom:na-card', // native composite surface, not a DOM/Material library
+      defaultStyles: CARD_DEFAULTS,
+      allowedChildren: [],
+      capabilities: ['card'],
       recyclesView: false,
       hostsText: false,
       accessibility: [ACCESSIBILITY_ATTRIBUTES.label, ACCESSIBILITY_ATTRIBUTES.hint],
