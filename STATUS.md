@@ -1,13 +1,13 @@
 # AngNative — Current Status (single source of truth)
 
-**Last verified:** 2026-11-29
+**Last verified:** 2026-11-30
 **Repo / worktree:** upstream `moidiqbal/angnative`; release worktree `C:\Users\Moid Iqbal\.local\share\opencode\worktree\73380c\phase-0.5-release` (fresh proof at `...\phase-0.5-fresh`)
 **Branch:** `release/v0.4.0` @ `29af248` (merge of `feat/quickjs-bytecode-loader` @ `2677230` and pushed `master` @ `dea0beb`). Priorities #4 and #5, HMR, ANB1, zero-copy JNI and the fresh-checkout CI fixes are all present in this reconciled tree. `master` is intentionally **not** updated by this release work. Fresh-checkout evidence: `docs/evidence/RELEASE-0.4.0-FRESH-CHECKOUT.md`.
 
-**Current branch:** `master` @ `16d9e49` (v0.8.0 released; Phase 0.5–0.8 merged
-and pushed). Latest pushed gates: `pnpm test` **403 passed / 30 files**,
+**Current branch:** `master` @ `42a0820` (v0.9.0 packaging; Phase 0.5–0.9
+merged and pushed). Latest pushed gates: `pnpm test` **417 passed / 30 files**,
 `cargo test --workspace` **210 passed / 0 failed / 19 ignored**, Kotlin unit
-tests 16 passed, web bundle 113,596 B / 128,000 B, docs portal 37 entries.
+tests 16 passed, web bundle 113,698 B / 128,000 B, docs portal 43 entries.
 Curated entry point: [docs portal](docs/portal/index.html).
 
 **Device status:** physical OnePlus `b6640c8f` (CPH2551, Android 16) authorized
@@ -16,6 +16,11 @@ round trip succeeded. Root cause of the first reload failure (`location.toString
 missing in the QuickJS DOM shim) was fixed. Evidence:
 `docs/evidence/DEVICE-HMR-VERIFICATION.md`. iOS Simulator verified by Ammar
 (`docs/evidence/IOS-SIMULATOR.md`); physical iPhone not run.
+
+**Phase 0.9 evidence:** `docs/evidence/PHASE-0.9.1-TRUTH-AND-HMR-DAEMON.md`,
+`PHASE-0.9.2-RICH-TEXT.md`, `PHASE-0.9.3-DEVICE-EVIDENCE-DEFERRED.md`.
+The test device was detached in Phase 0.9, so no new device claim is made;
+earlier HMR device proof remains `docs/evidence/DEVICE-HMR-VERIFICATION.md`.
 
 **Phase 0.8 evidence:** `docs/evidence/PHASE-0.8.1-ACCESSIBILITY-AND-TRUTH.md`,
 `PHASE-0.8.2-PRIMITIVE-PROMOTION.md`, `PHASE-0.8.3-CAPABILITY-REGISTRY.md`.

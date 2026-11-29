@@ -101,5 +101,5 @@
 - [~] 0.9.1 truth pass + HMR daemon seams (reconnect/replay, bound-port CLI instructions).
 - [x] 0.9.2 `na-rich-text` contract promotion (`attr:document`, contract tag, Angular API, shared fixture; no Spannable/device claim). Evidence: `docs/evidence/PHASE-0.9.2-RICH-TEXT.md`.
 - [ ] 0.9.3 device accessibility + foldable evidence probe — DEFERRED: `b6640c8f` no longer attached; adb device list empty. Evidence: `docs/evidence/PHASE-0.9.3-DEVICE-EVIDENCE-DEFERRED.md`. No device claim added.
-- [ ] 0.9.4 v0.9.0 release and evidence-only publishing package.
+- [x] 0.9.4 v0.9.0 release and evidence-only publishing package (`SOCIAL-v0.9.0.txt` drafts; GitHub release executed, external posting left to a human).
 - Design: `docs/plans/2026-11-29-phase-0.9-device-onboarding-and-truth-design.md`.
