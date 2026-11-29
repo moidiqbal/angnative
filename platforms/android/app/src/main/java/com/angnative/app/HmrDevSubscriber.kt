@@ -13,6 +13,7 @@ package com.angnative.app
 
 import android.util.Log
 import java.io.BufferedReader
+import java.io.IOException
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
@@ -27,6 +28,8 @@ class HmrDevSubscriber(
   private var running = false
   private var lastAppliedVersion = 0L
   private var worker: Thread? = null
+  @Volatile
+  private var activeConnection: HttpURLConnection? = null
 
   fun start() {
     if (running) return
@@ -40,6 +43,10 @@ class HmrDevSubscriber(
 
   fun stop() {
     running = false
+    // readLine() with readTimeout=0 does not unblock on interrupt; closing the
+    // connection is what actually releases the worker thread.
+    activeConnection?.disconnect()
+    activeConnection = null
     worker?.interrupt()
     worker = null
   }
@@ -75,23 +82,28 @@ class HmrDevSubscriber(
       connection.setRequestProperty("Last-Event-ID", lastAppliedVersion.toString())
       connection.connectTimeout = 5_000
       connection.readTimeout = 0
+      activeConnection = connection
       Log.i(TAG, "connected to ${endpoint}")
       val reader = BufferedReader(InputStreamReader(connection.inputStream))
       var namedEvent = ""
       while (running) {
-        val line = reader.readLine() ?: break
+        // EOF is a dropped connection, not a clean exit: let consume() back off.
+        val line = reader.readLine() ?: throw IOException("HMR stream closed")
         when {
           line.startsWith("event:") -> namedEvent = line.removePrefix("event:").trim()
           line.startsWith("data:") && namedEvent == "hmr" -> {
             namedEvent = ""
             val update = JSONObject(line.removePrefix("data:").trim())
-            lastAppliedVersion = update.optLong("version", lastAppliedVersion)
+            // Only advance the replay cursor after a successful reload. A failed
+            // fetch/reload keeps the same Last-Event-ID so the server replays it.
             applyUpdate(update)
+            lastAppliedVersion = update.optLong("version", lastAppliedVersion)
           }
         }
       }
     } finally {
       connection?.disconnect()
+      if (activeConnection === connection) activeConnection = null
     }
   }
 
@@ -100,8 +112,12 @@ class HmrDevSubscriber(
     val nativePath = update.getJSONObject("bundles").getString("native")
     val source = URL(baseUrl.trimEnd('/') + nativePath).readText()
     val rc = reload(moduleId, source + glueFor(moduleId))
-    if (rc != 0) Log.w(TAG, "hmrReload module=$moduleId rc=$rc error=${lastError()}")
-    else Log.i(TAG, "hmrReload module=$moduleId ok")
+    if (rc != 0) {
+      val error = lastError()
+      Log.w(TAG, "hmrReload module=$moduleId rc=$rc error=$error")
+      throw IOException("hmrReload rc=$rc error=$error")
+    }
+    Log.i(TAG, "hmrReload module=$moduleId ok")
   }
 
   /**

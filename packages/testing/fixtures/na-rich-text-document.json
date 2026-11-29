@@ -6,7 +6,7 @@
     { "kind": "CreateNode", "id": 2, "nodeType": "Custom:na-rich-text" },
     { "kind": "InsertChild", "parentId": 1, "childId": 2, "index": 0 },
     { "kind": "SetStyle", "id": 2, "key": "width", "value": "320px" },
-    { "kind": "SetProperty", "id": 2, "key": "attr:document", "value": "{\"version\":1,\"selection\":[0,4],\"runs\":[{\"text\":\"Hello\",\"marks\":[{\"type\":\"bold\"},{\"type\":\"color\",\"argb\":\"#E11D48\"}]}]}" }
+    { "kind": "SetProperty", "id": 2, "key": "attr:document", "value": "{\"version\":1,\"selection\":[0,5],\"runs\":[{\"text\":\"Hello\",\"marks\":[{\"type\":\"bold\"},{\"type\":\"color\",\"argb\":\"#E11D48\"}]}]}" }
   ],
   "expect": {
     "nodes": {
@@ -15,7 +15,7 @@
         "parentId": 1,
         "styles": { "width": "320px" },
         "properties": {
-          "attr:document": "{\"version\":1,\"selection\":[0,4],\"runs\":[{\"text\":\"Hello\",\"marks\":[{\"type\":\"bold\"},{\"type\":\"color\",\"argb\":\"#E11D48\"}]}]}"
+          "attr:document": "{\"version\":1,\"selection\":[0,5],\"runs\":[{\"text\":\"Hello\",\"marks\":[{\"type\":\"bold\"},{\"type\":\"color\",\"argb\":\"#E11D48\"}]}]}"
         }
       }
     }

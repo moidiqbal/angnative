@@ -3,7 +3,8 @@
 Scope: contract/API promotion only. No Tiptap/CKEditor compatibility, HTML/DOM
 payload, Spannable rendering, editor hit-test or device claim; no iOS/Mac work.
 Branch: `feat/phase-0.9.2-rich-text` on top of `master` @ `e693261`; local
-commit, not merged or pushed.
+commit. Merged into `master` and tagged in v0.9.0 at `7c983b6`. Gate numbers
+below are the sub-phase snapshot.
 
 ## What was added
 

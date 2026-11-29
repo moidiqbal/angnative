@@ -2,7 +2,7 @@
 
 Scope: attempted device accessibility/foldable evidence capture; **not executed**.
 No iOS/Mac work. Branch: `feat/phase-0.9.3-device-evidence` on top of
-`master` @ `f994c96`; local commit, not merged or pushed.
+`master` @ `f994c96`; merged into `master` and tagged in v0.9.0 at `7c983b6`.
 
 ## Observed blocker
 

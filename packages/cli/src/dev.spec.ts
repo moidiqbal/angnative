@@ -184,6 +184,7 @@ describe('DevServer — incremental AOT + fast refresh', () => {
         buffer += decoder.decode(value, { stream: true });
       }
       expect(buffer).toContain('event: hmr');
+      expect(buffer).toContain(`id: ${version}`);
       const dataLine = buffer.split('\n').find((line) => line.startsWith('data: ') && line.includes('"type":"hmr"'))!;
       const event = JSON.parse(dataLine.slice('data: '.length).trim());
       expect(event.version).toBe(version);

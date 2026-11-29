@@ -12,7 +12,9 @@ import {
   ElementRef,
   inject,
   Input,
+  type OnChanges,
   type OnInit,
+  type SimpleChanges,
 } from '@angular/core';
 import { AngNativeRendererFactory2, NativeElement } from '@angnative/core';
 
@@ -22,7 +24,7 @@ import { AngNativeRendererFactory2, NativeElement } from '@angnative/core';
   template: ``,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class NaRichTextComponent implements OnInit {
+export class NaRichTextComponent implements OnInit, OnChanges {
   private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(null, null);
   private readonly element = inject(ElementRef).nativeElement as NativeElement;
 
@@ -31,5 +33,11 @@ export class NaRichTextComponent implements OnInit {
 
   ngOnInit(): void {
     this.renderer.setProperty(this.element, 'attr:document', this.document);
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['document'] && !changes['document'].firstChange) {
+      this.renderer.setProperty(this.element, 'attr:document', this.document);
+    }
   }
 }

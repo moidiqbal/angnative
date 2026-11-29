@@ -1,11 +1,11 @@
 # Unsupported / Not-Yet-Tested Feature Register
 
-**Date:** 2026-11-21, updated 2026-11-29. Maintained as part of Phase 7 deliverables.
+**Date:** 2026-11-21, updated 2026-11-30. Maintained as part of Phase 7 deliverables.
 **Rule:** "not yet tested" is never written as "works".
-**Scope:** pushed `master` @ `a95d40b` (v0.8.0 plus device HMR fix). Historical
-rows that cite the reconciled `release/v0.4.0` tree or older counts are dated
-snapshots, not current totals. Current gates: `pnpm test` 30 files / 403 tests,
-`cargo test --workspace` 210 passed / 19 ignored, web bundle 113,596 B / 128,000 B.
+**Scope:** pushed `master` @ `7c983b6` (v0.9.0 tagged). Historical rows that cite
+the reconciled `release/v0.4.0` tree or older counts are dated snapshots, not
+current totals. Current gates: `pnpm test` 30 files / 417 tests,
+`cargo test --workspace` 210 passed / 19 ignored, web bundle 113,698 B / 128,000 B.
 Physical OnePlus `b6640c8f` was authorized on 2026-11-29 and completed 10
 instrumentation tests plus a live SSE → `hmrReload` round trip
 (`docs/evidence/DEVICE-HMR-VERIFICATION.md`). Rows marked **Deferred** remain
@@ -62,7 +62,7 @@ deferred; iOS/Mac verification belongs to Ammar.
 | Feature | Status | Reason |
 |---|---|---|
 | AOT/ngc production build | Implemented and verified | `scripts/compile-aot.mjs` resolves the real Angular compiler-cli `ngc` (the workspace's `npx ngc` is a shadowing 0.1.0 plain-JS emitter). `pnpm run compile:aot` and `node packages/cli/dist/cli.js build` both succeed; `dist/aot/*.js` contains `ɵɵdefineComponent` / template functions. The browser demo now also uses real `ngc` output via `tsconfig.aot.web.json`; JIT compiler packages are absent from the bundle metafile and from `app.js`. Evidence: `docs/evidence/WEB-AOT-MIGRATION.md`. |
-| Web size-budget gate | Implemented and verified (2026-11-27) | `pnpm check:web-size` gates `dist/web-demo/app.js` at 128,000 B gzip and rejects forbidden packages (`@angular/compiler`, `zone.js`) or unlinked `ɵɵngDeclare*` output. Current master bundle: 113,596 B gzip, 14,404 B headroom, exit 0; historical reconciled-tree bundle: 112,263 B / 15,737 B headroom. Unlinked partial declarations 0. CI `size` job runs the AOT web build then the gate. Evidence: `docs/evidence/RELEASE-0.4.0-FRESH-CHECKOUT.md` and `docs/evidence/WEB-SIZE-BUDGET.md`. |
+| Web size-budget gate | Implemented and verified (2026-11-27) | `pnpm check:web-size` gates `dist/web-demo/app.js` at 128,000 B gzip and rejects forbidden packages (`@angular/compiler`, `zone.js`) or unlinked `ɵɵngDeclare*` output. Current master bundle: 113,698 B gzip, 14,302 B headroom, exit 0; historical reconciled-tree bundle: 112,263 B / 15,737 B headroom. Unlinked partial declarations 0. CI `size` job runs the AOT web build then the gate. Evidence: `docs/evidence/RELEASE-0.4.0-FRESH-CHECKOUT.md` and `docs/evidence/WEB-SIZE-BUDGET.md`. |
 | SSR / hydration | Unsupported (deferred, out of scope) | No server-render/hydrate path exists; native shells have no server stage and `docs/REQUIREMENTS.md` explicitly excludes replacing Angular Web/SSR. Decision and rationale: § Deferred feature decisions. |
 | Hot Module Replacement (< 1 s save-to-screen) | Implemented & verified on web adapter, QuickJS and physical device; real-browser save→screen timing **not verified** | `packages/cli/src/dev.ts` now runs the real Angular `ngc`, watches sources, emits an `/hmr` SSE invalidation and serves dual web/native bundles; `pnpm --filter @angnative/cli test` passes (34 tests) and dev-server logs recorded 48 ms / 80 ms and 53 ms / 85 ms inner-loop compile+bundle timings. `packages/web/src/hmr.ts` subscribes to SSE, imports a fresh blob module and replaces DOM content; `src/hmr.spec.ts` passes with happy-dom (7 web tests total). Native QuickJS uses the same shared snapshot→dispose→factory→restore contract in `hmr_shim.js`; `hmr_reload_preserves_counter_state_in_same_quickjs_realm` passes in the same realm, and `HmrZeroCopyBinaryTest.kt` passed on physical OnePlus `b6640c8f` with native text `7\|424242\|true\|2` (restored state, same realm, disposed old instance, generation 2). No Playwright real-browser save→SSE→DOM `< 1 s` artifact exists, so that exact budget is **not verified**. Evidence: `docs/evidence/HMR-ZEROCOPY-BINARY-PROTOCOL.md`. |
 

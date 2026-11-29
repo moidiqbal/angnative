@@ -18,7 +18,7 @@
   <a href="https://github.com/moidiqbal/angnative/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="License"/></a>
 </p>
 
-> **Latest release: [`v0.9.0`](docs/releases/v0.9.0.md)** — Phase 0.9: tracker truth pass, reconnect-aware HMR daemon, `na-rich-text` contract promotion and a 42-entry curated docs portal. Builds on v0.8.0 and the verified OnePlus HMR round trip ([device evidence](docs/evidence/DEVICE-HMR-VERIFICATION.md)). No new device claim: the test device was detached. iOS Simulator verified by Ammar ([evidence](docs/evidence/IOS-SIMULATOR.md)); physical iPhone pending. Browse the [curated docs portal](docs/portal/index.html).
+> **Latest release: [`v0.9.0`](docs/releases/v0.9.0.md)** — Phase 0.9: tracker truth pass, reconnect-aware HMR daemon, `na-rich-text` contract promotion and a 43-entry curated docs portal. Builds on v0.8.0 and the verified OnePlus HMR round trip ([device evidence](docs/evidence/DEVICE-HMR-VERIFICATION.md)). No new device claim: the test device was detached. iOS Simulator verified by Ammar ([evidence](docs/evidence/IOS-SIMULATOR.md)); physical iPhone pending. Browse the [curated docs portal](docs/portal/index.html).
 
 ---
 

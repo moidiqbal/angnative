@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 
 const SERIES = '{"kind":"bar","title":"Revenue","unit":"M USD","entries":[{"label":"Q1","value":12.4,"color":"#60A5FA"}]}';
 const EVENTS = '{"year":2026,"month":10,"events":[{"day":21,"time":"10:15","title":"Sprint planning","category":"Work"}]}';
-const DOCUMENT = '{"version":1,"selection":[0,4],"runs":[{"text":"Hello","marks":[{"type":"bold"}]}]}';
+const DOCUMENT = '{"version":1,"selection":[0,5],"runs":[{"text":"Hello","marks":[{"type":"bold"}]}]}';
 
 @Component({
   standalone: true,

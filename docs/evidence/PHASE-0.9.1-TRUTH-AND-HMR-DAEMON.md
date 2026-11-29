@@ -3,7 +3,8 @@
 Scope: tracker accuracy and dev-server/subscriber hardening. iOS/Mac untouched;
 no new device claim beyond the already-pushed `DEVICE-HMR-VERIFICATION.md`.
 Branch: `feat/phase-0.9.1-truth-hmr-daemon` on top of `feat/phase-0.9-kickoff`
-(`7b3794a`); local commit, not merged or pushed.
+(`7b3794a`). Merged into `master` and tagged in v0.9.0 at `7c983b6`. Gate
+numbers below are the sub-phase snapshot (405 JS tests); current master is 417.
 
 ## Truth pass
 

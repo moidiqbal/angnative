@@ -1,6 +1,6 @@
 ================================================================================
-ANGNATIVE — TASKLIST (2026-11-29)
-Current release: v0.8.0 tag (pushed); master @ a95d40b (device HMR fix pushed); Phase 0.9 in progress
+ANGNATIVE — TASKLIST (2026-11-30)
+Current release: v0.9.0 tag + GitHub Release (pushed); master @ 7c983b6; Phase 0.9 complete except deferred device a11y/foldable probe
 Rule: nothing below is "done" without execution evidence. No fabricated claims.
 ================================================================================
 
@@ -53,11 +53,12 @@ ONGOING / IMPORTANT — kya abhi karna hai (priority order)
                (status=ok, 33/33 valid, 11 apps);
                docs/evidence/ANDROID-SUSTAINED-LOAD.md;
                docs/BENCHMARKS.md with sample counts + methodology
-     Missing : no new rerun for this commit (device is available but not re-benchmarked)
+     Missing : no new rerun for this commit (device was detached during Phase 0.9; see PHASE-0.9.3-DEVICE-EVIDENCE-DEFERRED.md)
 
 [P1] Ship social posts — drafts only
-     Status  : SOCIAL-v0.2.0.txt, SOCIAL-v0.4.0.txt in repo root; v0.8.0 draft
-               pending. LinkedIn/X/HN posting needs a human (no credentials here).
+     Status  : SOCIAL-v0.2.0.txt, SOCIAL-v0.4.0.txt, SOCIAL-v0.9.0.txt in repo root.
+               LinkedIn/X/HN posting needs a human (no credentials here); GitHub
+               release creation IS recorded in docs/releases/v0.9.0.md.
      Todo    : GitHub Sponsors enable (github.com/sponsors/moidiqbal)
                Open Collective create (opencollective.com/angnative)
                Publish LinkedIn post, X thread, HN Show HN, Reddit (r/angular/r/rust)

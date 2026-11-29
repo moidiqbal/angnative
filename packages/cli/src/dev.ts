@@ -201,15 +201,16 @@ export class DevServer {
       'Cache-Control': 'no-cache',
       Connection: 'keep-alive',
     });
-    res.write(`event: ready\ndata: ${JSON.stringify({ version: this.hmrVersion })}\n\n`);
+    res.write(`id: 0\nevent: ready\ndata: ${JSON.stringify({ version: this.hmrVersion })}\n\n`);
 
     // A reconnecting client (EventSource or HmrDevSubscriber) declares the
     // last version it applied. Replay the current immutable bundle once so a
     // missed event while disconnected is not silently lost.
     const header = req.headers['last-event-id'];
     const lastId = typeof header === 'string' ? Number(header) : Number.NaN;
-    if (Number.isFinite(lastId) && lastId < this.hmrVersion) {
-      res.write(`event: hmr\ndata: ${JSON.stringify(this.hmrEventForVersion(this.hmrVersion))}\n\n`);
+    if (Number.isFinite(lastId) && lastId >= 0 && lastId < this.hmrVersion) {
+      const replay = this.hmrEventForVersion(this.hmrVersion);
+      res.write(`id: ${replay.version}\nevent: hmr\ndata: ${JSON.stringify(replay)}\n\n`);
     }
 
     this.hmrClients.add(res);
@@ -250,7 +251,7 @@ export class DevServer {
     this.hmrVersion = version;
     const event = this.hmrEventForVersion(version);
     for (const client of this.hmrClients) {
-      client.write(`event: hmr\ndata: ${JSON.stringify(event)}\n\n`);
+      client.write(`id: ${version}\nevent: hmr\ndata: ${JSON.stringify(event)}\n\n`);
     }
     return event;
   }
