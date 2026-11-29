@@ -1,6 +1,6 @@
 ================================================================================
 ANGNATIVE — TASKLIST (2026-11-30)
-Current release: v0.10.0 tag + GitHub Release (pushed); master @ 46cb6fd; Phase 0.10 complete, device a11y/foldable probe still deferred
+Current release: v0.10.0 tag + GitHub Release (pushed); master @ e38f050; Phase 0.10 complete, device a11y/foldable probe still deferred
 Rule: nothing below is "done" without execution evidence. No fabricated claims.
 ================================================================================
 
@@ -23,7 +23,7 @@ ONGOING / IMPORTANT — kya abhi karna hai (priority order)
 
 [P0/P1] Native JS runtime wiring — flagship device-verified; generic shell device-verified
      Status  : runtime bridge implemented; real AOT bundles boot in QuickJS and
-               native events reach Angular listeners (16 ignored tests present;
+               native events reach Angular listeners (19 ignored tests present;
                MarketPulse acceptance test passed explicitly). Flagship
                showcases/ecosystem-core has a verified on-device tap.
                2026-11-25: generic platforms/android shell boots two staged AOT
@@ -39,7 +39,7 @@ ONGOING / IMPORTANT — kya abhi karna hai (priority order)
                (scope decision, not a defect); iOS Swift compile/simulator
                (needs Mac); physical-device MarketPulse run (device offline)
      Ref     : docs/EVENT-BRIDGE.md, docs/evidence/ANDROID-MARKETPULSE.md
-     Proof   : pnpm test 251 pass; cargo test --workspace 151 pass / 16 ignored;
+     Proof   : pnpm test 430 pass; cargo test --workspace 210 pass / 19 ignored;
                gradlew assembleDebug assembleDebugAndroidTest BUILD SUCCESSFUL;
                adb instrument OK (9 tests); python scripts/check-ffi-declarations.py
                OK across 2 Android shells
@@ -56,9 +56,9 @@ ONGOING / IMPORTANT — kya abhi karna hai (priority order)
      Missing : no new rerun for this commit (device was detached during Phase 0.9; see PHASE-0.9.3-DEVICE-EVIDENCE-DEFERRED.md)
 
 [P1] Ship social posts — drafts only
-     Status  : SOCIAL-v0.2.0.txt, SOCIAL-v0.4.0.txt, SOCIAL-v0.9.0.txt in repo root.
+     Status  : SOCIAL-v0.2.0.txt, v0.4.0.txt, v0.9.0.txt and v0.10.0.txt in repo root.
                LinkedIn/X/HN posting needs a human (no credentials here); GitHub
-               release creation IS recorded in docs/releases/v0.9.0.md.
+               release creation IS recorded in docs/releases/v0.10.0.md.
      Todo    : GitHub Sponsors enable (github.com/sponsors/moidiqbal)
                Open Collective create (opencollective.com/angnative)
                Publish LinkedIn post, X thread, HN Show HN, Reddit (r/angular/r/rust)
@@ -95,8 +95,8 @@ FEATURE BACKLOG (after the above)
      ANB1 versioned binary mutations + borrowed direct-ByteBuffer JNI with JSON
      fallback; evidence docs/evidence/HMR-ZEROCOPY-BINARY-PROTOCOL.md.
 
-[x] Promote primitives from showcases to packages — CONTRACT WAVE COMPLETE (0.7.3 + 0.8.2 + 0.9.2)
-     na-data-grid, na-chart, na-calendar and na-rich-text now have contract tags,
+[x] Promote primitives from showcases to packages — CONTRACT WAVE COMPLETE (0.7.3 + 0.8.2 + 0.9.2 + 0.10.2)
+     na-data-grid, na-chart, na-calendar, na-rich-text and na-card now have contract tags,
      Angular APIs, JSON-string payloads and shared fixtures. Kotlin view-kind
      mapping is pure JVM; Canvas/Spannable implementations stay showcase-local
      and device rendering is not claimed. Evidence: PHASE-0.9.2-RICH-TEXT.md.
@@ -118,8 +118,8 @@ FEATURE BACKLOG (after the above)
 ALREADY COMPLETE (do not redo — just maintain)
 --------------------------------------------------------------------------------
 
-[x] Rust host core/layout/view/ffi/engine/services/runtime-bridge/desktop — cargo test 124 pass (+6 acceptance)
-[x] Angular renderer/contract/platform/testing/cli/web/native-ui-core — pnpm test 208 pass
+[x] Rust host core/layout/view/ffi/engine/services/runtime-bridge/desktop — cargo test --workspace 210 pass / 19 ignored
+[x] Angular renderer/contract/platform/testing/cli/web/native-ui-core — pnpm test 430 pass / 30 files
 [x] Production AOT: real Angular ngc + Ivy verified + esbuild (angnative build)
 [x] Android JNI bridge: 8 callbacks, free_string, snapshot layout, ops-driven UI
 [x] 10 native showcase APKs + sources + reports + clean screenshots
@@ -132,7 +132,7 @@ ALREADY COMPLETE (do not redo — just maintain)
 ================================================================================
 
 
-Current status — 2026-11-29 (supersedes the stale roadmap question that was here):
+Current status — 2026-11-30 (supersedes the stale roadmap question that was here):
 [x] JS runtime wired into the native shells: real Angular AOT bundles run in Rust-owned QuickJS; on-device tap reaches a live Angular listener. Evidence: docs/EVENT-BRIDGE.md and docs/evidence/ANDROID-VIEWFACTORY-MAINTHREAD.md.
 [x] Multi-sample sustained-load benchmark: 10 apps, 5 cold + 5 warm starts, 3 x 30 s samples, status=ok, 30/30 valid. Evidence: docs/benchmarks/sustained/emulator-20261125-143058.json and docs/evidence/ANDROID-SUSTAINED-LOAD.md.
 [x] Contract-level candlestick chart: na-candlestick / Custom:na-candlestick with attr:bars JSON string, native Android Canvas view, MarketPulse AOT demo, emulator evidence and staged showcase. Evidence: docs/evidence/ANDROID-MARKETPULSE.md and dist/showcases/market-pulse/.

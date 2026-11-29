@@ -12,6 +12,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { dirname, join, relative } from 'path';
 
 const ROOT = process.cwd();
+const SOURCE_BASE = 'https://github.com/moidiqbal/angnative/blob/master/';
 const OUT_DIR = join(ROOT, 'docs', 'portal');
 const INDEX = join(OUT_DIR, 'index.html');
 const MANIFEST = join(OUT_DIR, 'manifest.json');
@@ -77,7 +78,7 @@ const GROUPS = [
       ['phase-093', 'Phase 0.9.3 device evidence deferred', 'docs/evidence/PHASE-0.9.3-DEVICE-EVIDENCE-DEFERRED.md', 'phase evidence', 'OnePlus detached; a11y/foldable device run not executed.'],
       ['phase-101', 'Phase 0.10.1 Cupertino themes', 'docs/evidence/PHASE-0.10.1-CUPERTINO-THEMES.md', 'phase evidence', 'Sixth preset + ThemeSwitch descriptor; no iOS runtime claim.'],
       ['phase-102', 'Phase 0.10.2 na-card', 'docs/evidence/PHASE-0.10.2-CARD.md', 'phase evidence', 'Composite contract/API; no Material/Cupertino rendering claim.'],
-      ['phase-103', 'Phase 0.10.3 hosted portal', 'docs/evidence/PHASE-0.10.3-PORTAL-PAGES.md', 'phase evidence', 'GitHub Pages workflow; hosted run recorded only when executed.'],
+      ['phase-103', 'Phase 0.10.3 hosted portal', 'docs/evidence/PHASE-0.10.3-PORTAL-PAGES.md', 'phase evidence', 'GitHub Pages workflow; hosted run 46307667369 (success).'],
       ['ios-sim', 'iOS Simulator verification', 'docs/evidence/IOS-SIMULATOR.md', 'scoped evidence', 'Simulator only; physical iPhone not run.'],
       ['hmr-binary', 'HMR / ANB1 binary protocol', 'docs/evidence/HMR-ZEROCOPY-BINARY-PROTOCOL.md', 'scoped evidence', 'No speed-superiority claim.'],
     ],
@@ -128,7 +129,9 @@ for (const group of GROUPS) {
   const cards = group.entries.map(([id, title, path, label, note]) => {
     assertExists(path);
     manifest.push({ id, title, path, label, note });
-    const href = relative(OUT_DIR, join(ROOT, path)).replace(/\\/g, '/');
+    // Pages serves only docs/portal; relative ../../ links would 404 there.
+    // Point entries at the canonical GitHub source paths instead.
+    const href = `${SOURCE_BASE}${path.split('\\').join('/')}`;
     return `      <li><a href="${escapeHtml(href)}">${escapeHtml(title)}</a> <span class="label">${escapeHtml(label)}</span>${note ? `<p>${escapeHtml(note)}</p>` : ''}</li>`;
   }).join('\n');
   sections.push(`    <section><h2>${escapeHtml(group.title)}</h2>\n<ul>\n${cards}\n</ul></section>`);
@@ -136,7 +139,7 @@ for (const group of GROUPS) {
 
 assertExists(SHOWCASE.path);
 manifest.push(SHOWCASE);
-const showcaseHref = relative(OUT_DIR, join(ROOT, SHOWCASE.path)).replace(/\\/g, '/');
+const showcaseHref = `${SOURCE_BASE}${SHOWCASE.path.split('\\').join('/')}`;
 sections.push(`    <section><h2>Showcase</h2>\n<ul>\n      <li><a href="${escapeHtml(showcaseHref)}">${escapeHtml(SHOWCASE.title)}</a> <span class="label">${escapeHtml(SHOWCASE.label)}</span><p>${escapeHtml(SHOWCASE.note)}</p></li>\n</ul></section>`);
 
 const html = `<!doctype html>

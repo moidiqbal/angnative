@@ -16,7 +16,7 @@ Branch: `feat/phase-0.10.3-portal-pages` on top of `master` @ `8ffe38f`.
 ## Local gates
 
 ```
-$ pnpm run docs:portal      44+ entries, EXIT=0
+$ pnpm run docs:portal      47 entries, EXIT=0
 $ pnpm run check:links      all local targets exist, EXIT=0
 $ pnpm test                 430 passed / 30 files
 ```
@@ -44,6 +44,15 @@ $ curl -s https://moidiqbal.github.io/angnative/ | grep -o '<title>[^<]*</title>
 
 The first push-triggered run (`46307543869`) failed before Pages was enabled
 (`actions/configure-pages@v5`: "Get Pages site failed"). After enabling Pages,
-the dispatched run succeeded. Hosted URL: **https://moidiqbal.github.io/angnative/**.
-GitHub logged Node 20 deprecation annotations for official actions forced to
-Node 24; no repo code change was needed.
+the dispatched run `46307667369` succeeded, and later push runs `46307873673`
+(`46cb6fd`) and `46308312798` (`e38f050`) also succeeded. Hosted URL:
+**https://moidiqbal.github.io/angnative/**. GitHub logged Node 20 deprecation
+annotations for official actions forced to Node 24; no repo code change was
+needed.
+
+**Post-review fix:** the first deployed portal linked to relative `../../` paths
+that 404'd on Pages. `build-docs-portal.mjs` now emits absolute
+`https://github.com/moidiqbal/angnative/blob/master/...` hrefs; the offline link
+checker skips external URLs, so the hosted copy must be re-checked with HTTP.
+Workflow trigger paths now include `README.md`, `STATUS.md` and `tasklist.txt`,
+and pnpm is pinned to `10.34.9` to match `.github/workflows/ci.yml`.
