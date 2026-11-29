@@ -149,9 +149,16 @@ for (const f of ['tsconfig.json', 'tsconfig.base.json', 'tsconfig.aot.json']) {
 }
 
 const pkgDirs = [...packageDirs('packages'), ...packageDirs('apps')];
-const missingTsconfigs = pkgDirs.filter((d) => !existsSync(path.join(ROOT, d, 'tsconfig.json')));
+// Kotlin/Gradle-only packages have no TypeScript sources and must not be
+// required to carry a tsconfig.json.
+const NON_TS_PACKAGES = new Set(['packages/native-ui-core']);
+const tsPkgDirs = pkgDirs.filter((d) => !NON_TS_PACKAGES.has(d));
+const missingTsconfigs = tsPkgDirs.filter((d) => !existsSync(path.join(ROOT, d, 'tsconfig.json')));
 if (missingTsconfigs.length === 0) {
-  pass('Per-package tsconfig.json', `${pkgDirs.length} workspace packages all have a tsconfig.json`);
+  pass(
+    'Per-package tsconfig.json',
+    `${tsPkgDirs.length} TS-bearing packages all have a tsconfig.json (exempt: ${[...NON_TS_PACKAGES].join(', ')})`,
+  );
 } else {
   fail('Per-package tsconfig.json', `missing in: ${missingTsconfigs.join(', ')}`);
 }

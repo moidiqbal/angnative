@@ -41,9 +41,10 @@ All expenses will be recorded in `docs/SPONSORS.md` and reflected in release not
 
 ## Recognition
 
-Every sponsor gets listed here (name/handle + link, unless anonymous) and in the
-release notes. Companies sponsoring the Mac or CI runner get a "Sponsor" section in
-the README with their logo.
+Every sponsor gets listed in [`docs/CONTRIBUTORS.md`](CONTRIBUTORS.md) (name/handle
++ link, unless anonymous) and in the release notes. Companies sponsoring the Mac
+or CI runner get a "Sponsor" section in the README with their logo. No name is
+added without consent.
 
 ## If you can lend Mac time instead of money
 

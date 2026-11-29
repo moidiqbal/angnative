@@ -9,7 +9,7 @@
 - [x] Establish canonical identity, repository structure, and MIT licensing.
 - [x] Prove custom Angular `Renderer2` feasibility without DOM (`@angnative/core`).
 - [x] Validate Taffy layout engine integration in Rust (`angnative-host-layout`).
-- [ ] Prototype zero-copy JNI bridge on Android (`platforms/android`). Current bridge uses JSON batches, not zero-copy.
+- [x] Zero-copy JNI bridge on Android: versioned ANB1 binary mutations with JSON fallback and one-call borrowed direct-`ByteBuffer` transport (`docs/evidence/HMR-ZEROCOPY-BINARY-PROTOCOL.md`). No speed-superiority claim.
 
 ---
 
@@ -44,7 +44,7 @@
 - [x] Implement CLI scaffolding (`@angnative/cli create`).
 - [x] Implement dev server and doctor commands (`angnative doctor`).
 - [x] Implement native desktop shell via `winit` and `wgpu` (`angnative-desktop`) — 11 tests pass; `cargo run` opens a live window titled "AngNative Desktop" (a WGSL dynamic-index validation panic was found during the first live run and fixed).
-- [ ] Cross-platform Hot Module Replacement (HMR) daemon.
+- [ ] Cross-platform Hot Module Replacement (HMR) daemon — web call site + Android JNI subscriber wiring added in 0.7.2 (`docs/evidence/PHASE-0.7.2-HMR-WIRING.md`); device reload and full daemon automation remain unverified.
 - [x] Standalone component testing harness in Node.js without device emulator (Phase 0.6.1; `docs/evidence/PHASE-0.6.1-COMPONENT-HARNESS.md`).
 
 ---

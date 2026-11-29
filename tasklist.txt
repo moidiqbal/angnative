@@ -65,32 +65,32 @@ ONGOING / IMPORTANT — kya abhi karna hai (priority order)
 SHORT / EASY WINS (cleanup backlog)
 --------------------------------------------------------------------------------
 
-[P2] CLI runTest() — currently only prints a message
-     File: packages/cli/src/commands.ts:119
-     Fix : spawn `pnpm test` and `cargo test --workspace`, forward exit code
+[x] CLI runTest() — DONE 2026-11-29 (0.7.1)
+     File: packages/cli/src/commands.ts (spawnSync pnpm test then cargo test --workspace,
+     forwards first non-zero code); spec: packages/cli/src/test-command.spec.ts.
 
-[P2] HMR placeholder in dev.ts
-     File: packages/cli/src/dev.ts:175  (setTimeout placeholder)
-     Fix : incremental ngc/incremental compile hook
+[~] HMR placeholder in dev.ts — STALE CLAIM, no placeholder exists
+     dev.ts has a real resident ngc --watch compile + named SSE /hmr; the
+     remaining work is product wiring (0.7.2), not a setTimeout fix.
 
-[P2] Wire scripts/validate-build-tools.mjs into CI
-     Current: 25 PASS / 0 FAIL / 6 INFO, but not a gate
-     Fix    : add `pnpm run validate:build-tools` step to .github/workflows/ci.yml
+[x] Wire scripts/validate-build-tools.mjs into CI — DONE 2026-11-29 (0.7.1)
+     Root script `validate:build-tools` + CI step after check:toolchain.
+     Observed: 25 PASS / 0 FAIL / 7 INFO (the old "6 INFO" note was stale).
 
-[P2] docs/CONTRIBUTORS.md
-     Status : missing (promised in docs/SPONSORS.md — sponsor recognition)
-     Fix    : create + link from README
+[x] docs/CONTRIBUTORS.md — DONE 2026-11-29 (0.7.1)
+     Created with sponsor/contributor register; linked from README + SPONSORS.md.
 
-[P2] Web demo -> AOT bundle
-     Status: web adapter uses JIT @angular/compiler; real AOT now exists in dist/aot/
-     Fix   : make @angnative/web consume dist/aot/bundle.js
+[x] Web demo -> AOT bundle — STALE CLAIM, migration already done
+     Evidence: docs/evidence/WEB-AOT-MIGRATION.md; @angular/compiler is only a
+     devDependency guarded by the web-size metafile check.
 
 --------------------------------------------------------------------------------
 FEATURE BACKLOG (after the above)
 --------------------------------------------------------------------------------
 
-[P3] Binary / zero-copy mutation transport (currently JSON batches)
-     Opcodes already specified in docs/SPECIFICATIONS.md
+[x] Binary / zero-copy mutation transport — DONE (STALE CLAIM)
+     ANB1 versioned binary mutations + borrowed direct-ByteBuffer JNI with JSON
+     fallback; evidence docs/evidence/HMR-ZEROCOPY-BINARY-PROTOCOL.md.
 
 [P3] Promote primitives from showcases to packages
      na-data-grid (real RecyclerView virtualization — currently grid showcase only)
@@ -126,11 +126,11 @@ ALREADY COMPLETE (do not redo — just maintain)
 ================================================================================
 
 
-Current status — 2026-11-25 (supersedes the stale roadmap question that was here):
+Current status — 2026-11-29 (supersedes the stale roadmap question that was here):
 [x] JS runtime wired into the native shells: real Angular AOT bundles run in Rust-owned QuickJS; on-device tap reaches a live Angular listener. Evidence: docs/EVENT-BRIDGE.md and docs/evidence/ANDROID-VIEWFACTORY-MAINTHREAD.md.
 [x] Multi-sample sustained-load benchmark: 10 apps, 5 cold + 5 warm starts, 3 x 30 s samples, status=ok, 30/30 valid. Evidence: docs/benchmarks/sustained/emulator-20261125-143058.json and docs/evidence/ANDROID-SUSTAINED-LOAD.md.
 [x] Contract-level candlestick chart: na-candlestick / Custom:na-candlestick with attr:bars JSON string, native Android Canvas view, MarketPulse AOT demo, emulator evidence and staged showcase. Evidence: docs/evidence/ANDROID-MARKETPULSE.md and dist/showcases/market-pulse/.
 [ ] Shared virtualization primitive (na-data-grid) is still showcase-local; no reusable native-ui-core component exists.
-[ ] Binary/zero-copy mutation protocol, runtime theming, foldable-aware layout and accessibility work remain deferred; see docs/UNSUPPORTED-FEATURES.md.
-[ ] angnative test command, HMR, validate-build-tools CI gate, CONTRIBUTORS.md and web-demo AOT migration remain unimplemented/deferred.
+[x] Binary/zero-copy mutation protocol implemented (ANB1 + borrowed direct-ByteBuffer JNI); runtime theming, foldable-aware layout and hardware accessibility remain deferred — see docs/UNSUPPORTED-FEATURES.md.
+[x] angnative test command, validate-build-tools CI gate, CONTRIBUTORS.md and web-demo AOT migration are DONE (0.7.1 / earlier evidence). HMR product call sites wired in 0.7.2 (web opt-in + Android JNI subscriber); device reload still unverified.
 See STATUS.md for the single source of truth; do not re-add stale "not created" claims.

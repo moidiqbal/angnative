@@ -21,7 +21,7 @@ import { createApp } from './create.js';
 import { readFileSync, existsSync } from 'fs';
 import { join } from 'path';
 import { pathToFileURL } from 'url';
-import { execSync } from 'child_process';
+import { execSync, spawnSync } from 'child_process';
 
 const AOT_TSCONFIG = 'tsconfig.aot.json';
 const AOT_OUTPUT_DIR = join(process.cwd(), 'dist', 'aot');
@@ -116,8 +116,28 @@ function runInspect(): number {
   return 0;
 }
 
+/**
+ * Run the repository gates in order: JS/TS first, then the Rust workspace.
+ * Forward the first non-zero exit code; spawnSync keeps this synchronous with
+ * the rest of the CLI dispatcher. On Windows a shell is required for `pnpm`.
+ */
 function runTest(): number {
-  console.log('[angnative test] run `pnpm test` from the repo root.');
+  const steps: Array<[string, string[]]> = [
+    ['pnpm', ['test']],
+    ['cargo', ['test', '--workspace']],
+  ];
+  for (const [command, args] of steps) {
+    console.log(`[angnative test] ${command} ${args.join(' ')}`);
+    const result = spawnSync(command, args, {
+      stdio: 'inherit',
+      shell: process.platform === 'win32',
+    });
+    if (result.error) {
+      console.error(`[angnative test] ${command} failed to start: ${result.error.message}`);
+      return 1;
+    }
+    if (result.status !== 0) return result.status ?? 1;
+  }
   return 0;
 }
 
