@@ -113,6 +113,8 @@ export function tagToNodeType(tag: string): NativeNodeType {
       return 'Custom:na-activity-indicator';
     case 'na-candlestick':
       return 'Custom:na-candlestick';
+    case 'na-data-grid':
+      return 'Custom:na-data-grid';
     default:
       return 'Custom';
   }

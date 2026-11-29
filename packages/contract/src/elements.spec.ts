@@ -19,11 +19,16 @@ describe('element contracts (§8 / D9 na- prefix)', () => {
     expect(ELEMENT_TAGS.switch).toBe('na-switch');
     expect(ELEMENT_TAGS.activityIndicator).toBe('na-activity-indicator');
     expect(ELEMENT_TAGS.candlestick).toBe('na-candlestick');
+    expect(ELEMENT_TAGS.dataGrid).toBe('na-data-grid');
     expect(ELEMENT_TAGS.slot).toBe('na-slot');
   });
 
-  it('has 11 element contracts', () => {
-    expect(ELEMENT_CONTRACTS.size).toBe(11);
+  it('has 12 element contracts', () => {
+    expect(ELEMENT_CONTRACTS.size).toBe(12);
+    const grid = getContract('na-data-grid')!;
+    expect(grid.nodeType).toBe('Custom:na-data-grid');
+    expect(grid.recyclesView).toBe(true);
+    expect(grid.capabilities).toContain('recycle');
   });
 
   it('recognizes known elements', () => {

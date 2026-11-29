@@ -27,6 +27,7 @@ export const ELEMENT_TAGS = {
   switch: 'na-switch',
   activityIndicator: 'na-activity-indicator',
   candlestick: 'na-candlestick',
+  dataGrid: 'na-data-grid',
   slot: 'na-slot',
 } as const;
 
@@ -116,6 +117,11 @@ const ACTIVITY_DEFAULTS: StyleMap = {
 const CANDLESTICK_DEFAULTS: StyleMap = {
   width: '320px',
   height: '220px',
+};
+
+const DATA_GRID_DEFAULTS: StyleMap = {
+  width: '320px',
+  height: '240px',
 };
 
 const SLOT_DEFAULTS: StyleMap = {
@@ -256,6 +262,19 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       allowedChildren: [],
       capabilities: ['chart'],
       recyclesView: false,
+      hostsText: false,
+    },
+  ],
+  [
+    ELEMENT_TAGS.dataGrid,
+    {
+      tag: ELEMENT_TAGS.dataGrid,
+      kind: 'custom',
+      nodeType: 'Custom:na-data-grid', // tagged custom: native shells provide a virtualized view
+      defaultStyles: DATA_GRID_DEFAULTS,
+      allowedChildren: [],
+      capabilities: ['recycle'],
+      recyclesView: true,
       hostsText: false,
     },
   ],
