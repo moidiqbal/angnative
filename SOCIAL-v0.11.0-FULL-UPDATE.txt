@@ -1,0 +1,70 @@
+================================================================================
+ANGNATIVE — FULL UPDATE THROUGH v0.11.0 (LinkedIn draft, no iOS section)
+Release: https://github.com/moidiqbal/angnative/releases/tag/v0.11.0
+Portal:  https://moidiqbal.github.io/angnative/
+Rule: no speed/GPU/"faster than X" claim; nothing from Ammar's iOS/Mac scope.
+================================================================================
+
+🚀 AngNative — full update through v0.11.0.
+
+AngNative runs Angular components through a custom Renderer2, a Rust host engine
+and Taffy layout, then renders real native widgets — no WebView in native mode.
+Here is what has been achieved release by release.
+
+**Runtime & native core**
+- Real Angular AOT (ngc + Ivy) bundles boot inside an embedded QuickJS runtime.
+- Native events reach live Angular listeners; one delivery per event.
+- Same-realm HMR: snapshot → dispose → factory → restore, with versioned ANB1
+  binary mutations, JSON fallback and a borrowed direct-ByteBuffer JNI path.
+- HMR now reconnects with Last-Event-ID replay; the dev CLI prints the bound
+  port's adb reverse command. A real device SSE → hmrReload round trip was
+  verified on OnePlus Open with 10 instrumentation tests / 0 failures.
+
+**Release engineering & developer tooling**
+- Fresh-checkout determinism: frozen install, deterministic package build order,
+  retained command logs and a reproducible gate sequence.
+- CLI test command runs both JS and Rust suites; validate:build-tools is a CI gate.
+- Node-only component harness mounts Angular components and asserts emitted
+  mutations without an emulator, browser or QuickJS runtime.
+
+**Data, capabilities & design system**
+- Durable KV backend for the sync queue with reopen and crash-safe tests.
+- Typed capability tokens, resolver fallbacks and degradation diagnostics; a
+  contract-only plugin registry and typed probe-task envelope. No device API
+  or permission claim.
+- Promoted native primitives: na-data-grid, na-chart, na-calendar, na-rich-text
+  and na-card — each with an Angular API, shared fixture and wire contract.
+- Six native theme presets, an app-level ThemeSwitch resolver/consumer and
+  JSON-string payload validation with explicit error properties.
+
+**Docs & evidence**
+- 51-entry curated docs portal, hosted at https://moidiqbal.github.io/angnative/
+  with honesty labels for current, historical and phase-scoped evidence.
+- Every release through v0.11.0 has exact commands, exit codes and scope limits.
+
+**Final gates (local replay)**
+- pnpm test: 455 tests / 32 files
+- cargo test --workspace: 212 passed / 19 ignored
+- Kotlin unit tests: 19 passed
+- Web bundle: 114,327 B gzip / 128,000 B budget
+- Build-tools validator: 25 PASS / 0 FAIL; FFI check OK; all portal links OK
+
+Honest limits: the device was detached during the later phases, so no new
+device evidence is claimed beyond the retained OnePlus HMR run. Local gate
+replays are not a hosted CI run. No real-time, 60 FPS, GPU, startup-speed or
+"faster than X" claim.
+
+MIT licensed.
+
+🔗 Release: https://github.com/moidiqbal/angnative/releases/tag/v0.11.0
+🔗 Repo: https://github.com/moidiqbal/angnative
+🔗 Docs: https://moidiqbal.github.io/angnative/
+
+#Angular #RustLang #QuickJS #OpenSource #Android #DeveloperTools #OpenSourceCommunity
+
+--------------------------------------------------------------------------------
+NOTE (do not post — internal only)
+--------------------------------------------------------------------------------
+• No iOS/Mac/Simulator/physical-iPhone mention by request.
+• External posting needs a human; GitHub release execution is recorded in docs/releases/v0.11.0.md.
+• OnePlus HMR device proof is our own Android work, not Ammar's scope; included deliberately.
