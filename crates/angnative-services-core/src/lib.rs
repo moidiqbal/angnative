@@ -18,6 +18,7 @@
 #[cfg(feature = "crypto")]
 pub mod crypto;
 pub mod capability;
+pub mod capability_plugins;
 pub mod diagnostics;
 pub mod serialization;
 pub mod storage;
@@ -26,6 +27,9 @@ pub mod sync;
 pub use capability::{
     Capability, CapabilityDeclaration, CapabilityId, CapabilityRegistry, CapabilityResolver,
     CapabilityStatus, CapabilityToken, DegradationDiagnostic,
+};
+pub use capability_plugins::{
+    CapabilityPluginRegistry, CapabilityTask, HOST_TASK_KINDS,
 };
 pub use diagnostics::{
     DiagnosticsChannel, DiagnosticsEvent, DiagnosticsLevel, PerformanceDiagnostics,
