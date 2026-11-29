@@ -10,6 +10,8 @@ import {
   HOST_TASK_KINDS,
   allProbeKinds,
   capabilityProbeKind,
+  isProbeTask,
+  probeTaskFor,
 } from './capability-plugin-contract';
 
 const RUST_REGISTRY = new URL(
@@ -22,6 +24,17 @@ describe('capability plugin contract (contract only)', () => {
     expect([...HOST_TASK_KINDS]).toEqual(['fetch', 'timerSchedule', 'timerCancel']);
     expect(allProbeKinds()).toEqual(HARDWARE_CAPABILITY_TOKENS.map((t) => `${t}-probe`));
     expect(capabilityProbeKind('camera')).toBe('camera-probe');
+  });
+
+  it('builds and validates typed probe envelopes', () => {
+    for (const token of HARDWARE_CAPABILITY_TOKENS) {
+      const task = probeTaskFor('probe-1', token, { reason: 'contract' });
+      expect(task.kind).toBe(`${token}-probe`);
+      expect(isProbeTask(task)).toBe(true);
+    }
+    expect(isProbeTask({ id: '', kind: 'camera-probe', capability: 'camera' })).toBe(false);
+    expect(isProbeTask({ id: 'x', kind: 'camera-device-api', capability: 'camera' })).toBe(false);
+    expect(isProbeTask({ id: 'x', kind: 'unknown-probe', capability: 'unknown' })).toBe(false);
   });
 
   it('matches the Rust registry source', () => {

@@ -275,6 +275,13 @@
       "note": "Shape validation + diagnostics for promoted primitives; no rendering claim."
     },
     {
+      "id": "phase-113",
+      "title": "Phase 0.11.3 task envelope",
+      "path": "docs/evidence/PHASE-0.11.3-TASK-ENVELOPE.md",
+      "label": "phase evidence",
+      "note": "Declarative capability probe tasks; no device API or ABI change."
+    },
+    {
       "id": "ios-sim",
       "title": "iOS Simulator verification",
       "path": "docs/evidence/IOS-SIMULATOR.md",
