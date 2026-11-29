@@ -73,6 +73,7 @@ const GROUPS = [
       ['phase-082', 'Phase 0.8.2 primitive promotion', 'docs/evidence/PHASE-0.8.2-PRIMITIVE-PROMOTION.md', 'phase evidence', 'na-chart / na-calendar contract + API; no Canvas/device rendering claim.'],
       ['phase-083', 'Phase 0.8.3 capability registry', 'docs/evidence/PHASE-0.8.3-CAPABILITY-REGISTRY.md', 'phase evidence', 'Contract-only probe tasks; no device plugin or new ABI.'],
       ['device-hmr', 'Physical device HMR + instrumentation', 'docs/evidence/DEVICE-HMR-VERIFICATION.md', 'device evidence', 'OnePlus CPH2551: 10 instrumentation tests and live SSE reload; no latency claim.'],
+      ['device-runs', 'Physical device runs 2026-11-30', 'docs/evidence/DEVICE-RUNS-2026-11-30.md', 'device evidence', '19 Android tests, live HMR reconnect/replay, read-only foldable geometry.'],
       ['phase-091', 'Phase 0.9.1 truth + HMR daemon', 'docs/evidence/PHASE-0.9.1-TRUTH-AND-HMR-DAEMON.md', 'phase evidence', 'Tracker corrections, reconnect/replay and bound-port CLI instructions.'],
       ['phase-092', 'Phase 0.9.2 na-rich-text', 'docs/evidence/PHASE-0.9.2-RICH-TEXT.md', 'phase evidence', 'Contract/API promotion; no Spannable or device rendering claim.'],
       ['phase-093', 'Phase 0.9.3 device evidence deferred', 'docs/evidence/PHASE-0.9.3-DEVICE-EVIDENCE-DEFERRED.md', 'phase evidence', 'OnePlus detached; a11y/foldable device run not executed.'],

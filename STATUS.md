@@ -10,12 +10,15 @@ merged and pushed). Latest pushed gates: `pnpm test` **455 passed / 32 files**,
 tests 19 passed, web bundle 114,327 B / 128,000 B, docs portal 51 entries.
 Curated entry point: [hosted docs portal](https://moidiqbal.github.io/angnative/) ([source](docs/portal/index.html)), published by `.github/workflows/docs.yml`.
 
-**Device status:** physical OnePlus `b6640c8f` (CPH2551, Android 16) authorized
-after v0.8.0; 10 instrumentation tests passed and a live SSE → `hmrReload`
-round trip succeeded. Root cause of the first reload failure (`location.toString`
-missing in the QuickJS DOM shim) was fixed. Evidence:
-`docs/evidence/DEVICE-HMR-VERIFICATION.md`. iOS Simulator verified by Ammar
-(`docs/evidence/IOS-SIMULATOR.md`); physical iPhone not run.
+**Device status:** physical OnePlus `b6640c8f` (CPH2551, Android 16) was
+re-authorized on 2026-11-30. Both instrumentation suites passed (ecosystem-core
+10/0, platforms/android 9/0), a live SSE → `hmrReload` round trip succeeded with
+reconnect/back-off observed, and a read-only foldable geometry snapshot was
+captured. No TalkBack/VoiceOver, keyboard-navigation, `FoldingFeature` or new
+sustained-load claim. Evidence: `docs/evidence/DEVICE-RUNS-2026-11-30.md`
+(earlier HMR root-cause proof: `docs/evidence/DEVICE-HMR-VERIFICATION.md`).
+iOS Simulator verified by Ammar (`docs/evidence/IOS-SIMULATOR.md`); physical
+iPhone not run.
 
 **Phase 0.11 evidence:** `docs/evidence/PHASE-0.11.1-THEME-SWITCH.md`,
 `PHASE-0.11.2-PAYLOAD-VALIDATION.md`, `PHASE-0.11.3-TASK-ENVELOPE.md`.

@@ -49,8 +49,9 @@ Here is what has been achieved release by release.
 - Web bundle: 114,327 B gzip / 128,000 B budget
 - Build-tools validator: 25 PASS / 0 FAIL; FFI check OK; all portal links OK
 
-Honest limits: the device was detached during the later phases, so no new
-device evidence is claimed beyond the retained OnePlus HMR run. Local gate
+Honest limits: a 2026-11-30 device run completed 19 Android instrumentation
+tests / 0 failures plus a live HMR reconnect/replay round trip. No TalkBack,
+keyboard-navigation or FoldingFeature claim. Local gate
 replays are not a hosted CI run. No real-time, 60 FPS, GPU, startup-speed or
 "faster than X" claim.
 

@@ -21,7 +21,9 @@ Rule: no speed/GPU/"faster than X" claim; no device claim beyond retained eviden
 Gates (local replay): 455 JS tests / 32 files, 212 Rust passed / 19 ignored,
 19 Kotlin unit tests, web bundle 114,327 B / 128,000 B, 51-entry curated portal.
 
-Honest limits: device detached, so no new device/TalkBack/foldable evidence.
+Honest limits: 19 Android instrumentation tests / 0 failures and a live HMR
+reconnect/replay run on OnePlus Open; no TalkBack, keyboard-navigation or
+FoldingFeature claim.
 iOS verification remains Ammar's scope. No real-time, 60 FPS, GPU or
 speed-superiority claim. Social posting is manual.
 
@@ -50,7 +52,7 @@ diagnostics. No device API, permissions, callback or ABI change.
 
 5/5 Gates: 455 JS, 212 Rust passed / 19 ignored, 19 Kotlin tests, web 114,327 B
 / 128 KB, 51-entry portal: https://moidiqbal.github.io/angnative/
-Device detached, iOS Ammar's scope, no "faster than" claim.
+Device runs green: 19 Android tests / 0 failures plus live HMR. No "faster than" claim.
 https://github.com/moidiqbal/angnative/releases/tag/v0.11.0
 
 --------------------------------------------------------------------------------
@@ -75,7 +77,7 @@ Gates: 455 JS tests, 212 Rust passed / 19 ignored, 19 Kotlin unit tests, web
 114,327 B / 128,000 B. Local replay. Curated portal:
 https://moidiqbal.github.io/angnative/
 
-Limits: no device evidence in this release (device detached), no iOS claim, no
+Limits: Android device runs passed (19 tests, live HMR); no TalkBack/FoldingFeature claim, no
 speed/GPU/rendering claim, no third-party DOM-library compatibility.
 
 Repo + release: https://github.com/moidiqbal/angnative/releases/tag/v0.11.0
