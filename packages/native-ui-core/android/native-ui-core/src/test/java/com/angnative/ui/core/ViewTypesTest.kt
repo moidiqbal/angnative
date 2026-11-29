@@ -10,6 +10,7 @@ class ViewTypesTest {
   fun promoted_primitives_have_dedicated_view_kinds() {
     assertEquals(NativeViewKind.CHART, ViewTypes.kindFor("Custom:na-chart"))
     assertEquals(NativeViewKind.CALENDAR, ViewTypes.kindFor("Custom:na-calendar"))
+    assertEquals(NativeViewKind.RICH_TEXT, ViewTypes.kindFor("Custom:na-rich-text"))
     assertEquals(NativeViewKind.PLAIN, ViewTypes.kindFor("Custom:na-unknown"))
   }
 

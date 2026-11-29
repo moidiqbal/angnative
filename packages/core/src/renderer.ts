@@ -119,6 +119,8 @@ export function tagToNodeType(tag: string): NativeNodeType {
       return 'Custom:na-chart';
     case 'na-calendar':
       return 'Custom:na-calendar';
+    case 'na-rich-text':
+      return 'Custom:na-rich-text';
     default:
       return 'Custom';
   }

@@ -1,0 +1,23 @@
+{
+  "name": "na-rich-text-document",
+  "description": "na-rich-text is a tagged custom primitive (Custom:na-rich-text). Angular binds an HTML-free JSON document under attr:document; native shells may render marks with real spans. No Tiptap/CKEditor compatibility or device-rendering claim.",
+  "commands": [
+    { "kind": "CreateNode", "id": 1, "nodeType": "View" },
+    { "kind": "CreateNode", "id": 2, "nodeType": "Custom:na-rich-text" },
+    { "kind": "InsertChild", "parentId": 1, "childId": 2, "index": 0 },
+    { "kind": "SetStyle", "id": 2, "key": "width", "value": "320px" },
+    { "kind": "SetProperty", "id": 2, "key": "attr:document", "value": "{\"version\":1,\"selection\":[0,4],\"runs\":[{\"text\":\"Hello\",\"marks\":[{\"type\":\"bold\"},{\"type\":\"color\",\"argb\":\"#E11D48\"}]}]}" }
+  ],
+  "expect": {
+    "nodes": {
+      "2": {
+        "nodeType": "Custom:na-rich-text",
+        "parentId": 1,
+        "styles": { "width": "320px" },
+        "properties": {
+          "attr:document": "{\"version\":1,\"selection\":[0,4],\"runs\":[{\"text\":\"Hello\",\"marks\":[{\"type\":\"bold\"},{\"type\":\"color\",\"argb\":\"#E11D48\"}]}]}"
+        }
+      }
+    }
+  }
+}

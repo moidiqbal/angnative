@@ -73,6 +73,7 @@ const GROUPS = [
       ['phase-083', 'Phase 0.8.3 capability registry', 'docs/evidence/PHASE-0.8.3-CAPABILITY-REGISTRY.md', 'phase evidence', 'Contract-only probe tasks; no device plugin or new ABI.'],
       ['device-hmr', 'Physical device HMR + instrumentation', 'docs/evidence/DEVICE-HMR-VERIFICATION.md', 'device evidence', 'OnePlus CPH2551: 10 instrumentation tests and live SSE reload; no latency claim.'],
       ['phase-091', 'Phase 0.9.1 truth + HMR daemon', 'docs/evidence/PHASE-0.9.1-TRUTH-AND-HMR-DAEMON.md', 'phase evidence', 'Tracker corrections, reconnect/replay and bound-port CLI instructions.'],
+      ['phase-092', 'Phase 0.9.2 na-rich-text', 'docs/evidence/PHASE-0.9.2-RICH-TEXT.md', 'phase evidence', 'Contract/API promotion; no Spannable or device rendering claim.'],
       ['ios-sim', 'iOS Simulator verification', 'docs/evidence/IOS-SIMULATOR.md', 'scoped evidence', 'Simulator only; physical iPhone not run.'],
       ['hmr-binary', 'HMR / ANB1 binary protocol', 'docs/evidence/HMR-ZEROCOPY-BINARY-PROTOCOL.md', 'scoped evidence', 'No speed-superiority claim.'],
     ],
