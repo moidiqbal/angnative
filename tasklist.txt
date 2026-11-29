@@ -92,16 +92,16 @@ FEATURE BACKLOG (after the above)
      ANB1 versioned binary mutations + borrowed direct-ByteBuffer JNI with JSON
      fallback; evidence docs/evidence/HMR-ZEROCOPY-BINARY-PROTOCOL.md.
 
-[x] Promote primitives from showcases to packages — PARTIAL (0.7.3)
-     na-data-grid Angular API + contract/token payload + shared fixture DONE
-     (packages/common, packages/contract, packages/testing). Native RecyclerView
-     promotion remains a native-ui-core viewCreator hook; no device virtualization
-     claim. na-chart / na-calendar / na-rich-text still showcase-local.
+[x] Promote primitives from showcases to packages — CONTRACT WAVE (0.7.3 + 0.8.2)
+     na-data-grid, na-chart and na-calendar now have contract tags, Angular APIs,
+     JSON-string payloads and shared fixtures. Kotlin view-kind mapping is pure
+     JVM; Canvas/Spannable implementations stay showcase-local and device
+     rendering is not claimed. na-rich-text still showcase-local.
 
-[x] Runtime theming via DesignTokens presets — CONTRACT DONE (0.7.3)
+[x] Runtime theming via DesignTokens presets — CONTRACT DONE (0.7.3 + 0.8.2)
      DesignTokens.byName(name) + NativeViewFactory.setTheme(theme) with pure-JVM
-     JUnit coverage. OS dark-mode detection and repaint of already-created views
-     remain host responsibilities (not implemented / not claimed).
+     JUnit coverage. Shared TS name contract in @angnative/contract/tokens with
+     Kotlin parity test. OS dark-mode detection and repaint remain host work.
 
 [P3] Foldable-aware layout (Jetpack WindowManager, hinge/posture)
      Device tested (OnePlus Open) but no posture API integration

@@ -7,6 +7,8 @@ import { NaImageComponent } from './na-image.component';
 import { NaScrollViewComponent } from './na-scroll-view.component';
 import { NaCandlestickComponent } from './na-candlestick.component';
 import { NaDataGridComponent } from './na-data-grid.component';
+import { NaChartComponent } from './na-chart.component';
+import { NaCalendarComponent } from './na-calendar.component';
 
 export {
   NaViewComponent,
@@ -18,6 +20,8 @@ export {
   NaScrollViewComponent,
   NaCandlestickComponent,
   NaDataGridComponent,
+  NaChartComponent,
+  NaCalendarComponent,
 };
 
 export const NATIVE_COMPONENTS = [
@@ -30,4 +34,6 @@ export const NATIVE_COMPONENTS = [
   NaScrollViewComponent,
   NaCandlestickComponent,
   NaDataGridComponent,
+  NaChartComponent,
+  NaCalendarComponent,
 ] as const;

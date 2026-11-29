@@ -28,6 +28,8 @@ export const ELEMENT_TAGS = {
   activityIndicator: 'na-activity-indicator',
   candlestick: 'na-candlestick',
   dataGrid: 'na-data-grid',
+  chart: 'na-chart',
+  calendar: 'na-calendar',
   slot: 'na-slot',
 } as const;
 
@@ -130,6 +132,16 @@ const ACTIVITY_DEFAULTS: StyleMap = {
 const CANDLESTICK_DEFAULTS: StyleMap = {
   width: '320px',
   height: '220px',
+};
+
+const CHART_DEFAULTS: StyleMap = {
+  width: '320px',
+  height: '220px',
+};
+
+const CALENDAR_DEFAULTS: StyleMap = {
+  width: '320px',
+  height: '320px',
 };
 
 const DATA_GRID_DEFAULTS: StyleMap = {
@@ -294,6 +306,32 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       allowedChildren: [],
       capabilities: ['recycle'],
       recyclesView: true,
+      hostsText: false,
+    },
+  ],
+  [
+    ELEMENT_TAGS.chart,
+    {
+      tag: ELEMENT_TAGS.chart,
+      kind: 'custom',
+      nodeType: 'Custom:na-chart', // native reimplementation, not unmodified ECharts
+      defaultStyles: CHART_DEFAULTS,
+      allowedChildren: [],
+      capabilities: ['chart'],
+      recyclesView: false,
+      hostsText: false,
+    },
+  ],
+  [
+    ELEMENT_TAGS.calendar,
+    {
+      tag: ELEMENT_TAGS.calendar,
+      kind: 'custom',
+      nodeType: 'Custom:na-calendar', // month-view native reimplementation
+      defaultStyles: CALENDAR_DEFAULTS,
+      allowedChildren: [],
+      capabilities: ['calendar'],
+      recyclesView: false,
       hostsText: false,
     },
   ],

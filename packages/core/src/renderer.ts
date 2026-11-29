@@ -115,6 +115,10 @@ export function tagToNodeType(tag: string): NativeNodeType {
       return 'Custom:na-candlestick';
     case 'na-data-grid':
       return 'Custom:na-data-grid';
+    case 'na-chart':
+      return 'Custom:na-chart';
+    case 'na-calendar':
+      return 'Custom:na-calendar';
     default:
       return 'Custom';
   }

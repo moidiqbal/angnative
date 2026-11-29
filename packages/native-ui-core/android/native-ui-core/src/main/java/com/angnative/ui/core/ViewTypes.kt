@@ -13,6 +13,8 @@ enum class NativeViewKind {
   IMAGE,
   SWITCH,
   ACTIVITY_INDICATOR,
+  CHART,
+  CALENDAR,
   PLAIN
 }
 
@@ -26,6 +28,8 @@ object ViewTypes {
     "Image" -> NativeViewKind.IMAGE
     "Switch" -> NativeViewKind.SWITCH
     "ActivityIndicator" -> NativeViewKind.ACTIVITY_INDICATOR
+    "Custom:na-chart" -> NativeViewKind.CHART
+    "Custom:na-calendar" -> NativeViewKind.CALENDAR
     else -> NativeViewKind.PLAIN
   }
 }

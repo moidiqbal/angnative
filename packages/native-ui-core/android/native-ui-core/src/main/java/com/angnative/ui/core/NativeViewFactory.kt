@@ -260,6 +260,9 @@ class NativeViewFactory(
     NativeViewKind.IMAGE -> ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
     NativeViewKind.SWITCH -> Switch(context)
     NativeViewKind.ACTIVITY_INDICATOR -> ProgressBar(context).apply { isIndeterminate = true }
+    // Canvas/Spannable implementations remain showcase-local concept demos.
+    // Hosts may supply a real view via viewCreator; the stock slot is a plain View.
+    NativeViewKind.CHART, NativeViewKind.CALENDAR -> View(context)
     NativeViewKind.PLAIN -> View(context)
   }
 
