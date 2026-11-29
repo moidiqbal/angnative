@@ -77,6 +77,7 @@ const GROUPS = [
       ['phase-093', 'Phase 0.9.3 device evidence deferred', 'docs/evidence/PHASE-0.9.3-DEVICE-EVIDENCE-DEFERRED.md', 'phase evidence', 'OnePlus detached; a11y/foldable device run not executed.'],
       ['phase-101', 'Phase 0.10.1 Cupertino themes', 'docs/evidence/PHASE-0.10.1-CUPERTINO-THEMES.md', 'phase evidence', 'Sixth preset + ThemeSwitch descriptor; no iOS runtime claim.'],
       ['phase-102', 'Phase 0.10.2 na-card', 'docs/evidence/PHASE-0.10.2-CARD.md', 'phase evidence', 'Composite contract/API; no Material/Cupertino rendering claim.'],
+      ['phase-103', 'Phase 0.10.3 hosted portal', 'docs/evidence/PHASE-0.10.3-PORTAL-PAGES.md', 'phase evidence', 'GitHub Pages workflow; hosted run recorded only when executed.'],
       ['ios-sim', 'iOS Simulator verification', 'docs/evidence/IOS-SIMULATOR.md', 'scoped evidence', 'Simulator only; physical iPhone not run.'],
       ['hmr-binary', 'HMR / ANB1 binary protocol', 'docs/evidence/HMR-ZEROCOPY-BINARY-PROTOCOL.md', 'scoped evidence', 'No speed-superiority claim.'],
     ],
