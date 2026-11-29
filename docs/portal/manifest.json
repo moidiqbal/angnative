@@ -261,6 +261,13 @@
       "note": "GitHub Pages workflow; hosted run 46307667369 (success)."
     },
     {
+      "id": "phase-111",
+      "title": "Phase 0.11.1 theme switch",
+      "path": "docs/evidence/PHASE-0.11.1-THEME-SWITCH.md",
+      "label": "phase evidence",
+      "note": "Kotlin resolver + factory consumer; no OS dark-mode claim."
+    },
+    {
       "id": "ios-sim",
       "title": "iOS Simulator verification",
       "path": "docs/evidence/IOS-SIMULATOR.md",
