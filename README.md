@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/moidiqbal/angnative/releases/tag/v0.4.0"><img src="https://img.shields.io/badge/release-v0.4.0-brightgreen?style=for-the-badge" alt="Release"/></a>
+  <a href="https://github.com/moidiqbal/angnative/releases/tag/v0.5.0"><img src="https://img.shields.io/badge/release-v0.5.0-brightgreen?style=for-the-badge" alt="Release"/></a>
   <a href="https://github.com/moidiqbal/angnative/actions/workflows/ci.yml"><img src="https://github.com/moidiqbal/angnative/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
   <a href="https://angular.dev"><img src="https://img.shields.io/badge/Angular-22%2B-DD0031?style=for-the-badge&logo=angular&logoColor=white" alt="Angular"/></a>
   <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/Rust-nightly-orange?style=for-the-badge&logo=rust&logoColor=white" alt="Rust"/></a>
@@ -18,7 +18,7 @@
   <a href="https://github.com/moidiqbal/angnative/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="License"/></a>
 </p>
 
-> **Latest release: [`v0.4.0`](docs/releases/v0.4.0.md)** — reconciled pushed master with host-clock easing, QuickJS bytecode v2, same-realm HMR, ANB1 binary mutations, borrowed-buffer JNI, fresh-checkout CI determinism, plus the verified socket-only MarketPulse product. iOS shell builds and passes 8 XCTests in the iOS Simulator, including a real Angular bundle rendering into UIKit ([evidence](docs/evidence/IOS-SIMULATOR.md)); physical iPhone run pending.
+> **Latest release: [`v0.5.0`](docs/releases/v0.5.0.md)** — Phase 0.5 fresh-checkout determinism plus Phase 0.6: Node-only component harness, durable KV backend, typed capability contract tokens and a quality/docs pass. Builds on the reconciled v0.4.0 runtime (host-clock easing, QuickJS bytecode v2, same-realm HMR, ANB1 binary mutations, borrowed-buffer JNI) and the verified socket-only MarketPulse product. iOS shell builds and passes 8 XCTests in the iOS Simulator, including a real Angular bundle rendering into UIKit ([evidence](docs/evidence/IOS-SIMULATOR.md)); physical iPhone run pending.
 
 ---
 
