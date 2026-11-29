@@ -15,6 +15,7 @@ import {
   type OnInit,
 } from '@angular/core';
 import { AngNativeRendererFactory2, NativeElement } from '@angnative/core';
+import { primitiveErrorKey, validatePrimitivePayload } from '@angnative/contract';
 
 @Component({
   selector: 'na-calendar',
@@ -30,6 +31,16 @@ export class NaCalendarComponent implements OnInit {
   @Input() events = '{"year":2026,"month":10,"events":[]}';
 
   ngOnInit(): void {
+    this.emit();
+  }
+
+  private emit(): void {
     this.renderer.setProperty(this.element, 'attr:events', this.events);
+    const result = validatePrimitivePayload('calendar', this.events);
+    this.renderer.setProperty(
+      this.element,
+      primitiveErrorKey('calendar'),
+      result.ok ? null : JSON.stringify(result.errors),
+    );
   }
 }

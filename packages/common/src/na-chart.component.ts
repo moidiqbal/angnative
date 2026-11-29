@@ -15,6 +15,7 @@ import {
   type OnInit,
 } from '@angular/core';
 import { AngNativeRendererFactory2, NativeElement } from '@angnative/core';
+import { primitiveErrorKey, validatePrimitivePayload } from '@angnative/contract';
 
 @Component({
   selector: 'na-chart',
@@ -30,6 +31,16 @@ export class NaChartComponent implements OnInit {
   @Input() series = '{"kind":"bar","title":"","unit":"","entries":[]}';
 
   ngOnInit(): void {
+    this.emit();
+  }
+
+  private emit(): void {
     this.renderer.setProperty(this.element, 'attr:series', this.series);
+    const result = validatePrimitivePayload('chart', this.series);
+    this.renderer.setProperty(
+      this.element,
+      primitiveErrorKey('chart'),
+      result.ok ? null : JSON.stringify(result.errors),
+    );
   }
 }

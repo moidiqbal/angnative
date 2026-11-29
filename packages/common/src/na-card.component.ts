@@ -17,6 +17,7 @@ import {
   type SimpleChanges,
 } from '@angular/core';
 import { AngNativeRendererFactory2, NativeElement } from '@angnative/core';
+import { primitiveErrorKey, validatePrimitivePayload } from '@angnative/contract';
 
 @Component({
   selector: 'na-card',
@@ -32,12 +33,22 @@ export class NaCardComponent implements OnInit, OnChanges {
   @Input() card = '{"title":"","subtitle":"","actions":[]}';
 
   ngOnInit(): void {
-    this.renderer.setProperty(this.element, 'attr:card', this.card);
+    this.emit();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['card'] && !changes['card'].firstChange) {
-      this.renderer.setProperty(this.element, 'attr:card', this.card);
+      this.emit();
     }
+  }
+
+  private emit(): void {
+    this.renderer.setProperty(this.element, 'attr:card', this.card);
+    const result = validatePrimitivePayload('card', this.card);
+    this.renderer.setProperty(
+      this.element,
+      primitiveErrorKey('card'),
+      result.ok ? null : JSON.stringify(result.errors),
+    );
   }
 }

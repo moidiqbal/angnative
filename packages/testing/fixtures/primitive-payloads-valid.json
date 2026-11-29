@@ -1,0 +1,31 @@
+{
+  "name": "primitive-payloads-valid",
+  "description": "All five promoted primitives on one wire batch, each with a valid JSON-string payload under its canonical attr key. No error properties are expected; validation is performed before emission by the Angular components.",
+  "commands": [
+    { "kind": "CreateNode", "id": 1, "nodeType": "View" },
+    { "kind": "CreateNode", "id": 2, "nodeType": "Custom:na-data-grid" },
+    { "kind": "InsertChild", "parentId": 1, "childId": 2, "index": 0 },
+    { "kind": "SetProperty", "id": 2, "key": "attr:rows", "value": "{\"columns\":[],\"rows\":[]}" },
+    { "kind": "CreateNode", "id": 3, "nodeType": "Custom:na-chart" },
+    { "kind": "InsertChild", "parentId": 1, "childId": 3, "index": 1 },
+    { "kind": "SetProperty", "id": 3, "key": "attr:series", "value": "{\"kind\":\"bar\",\"title\":\"Rev\",\"entries\":[]}" },
+    { "kind": "CreateNode", "id": 4, "nodeType": "Custom:na-calendar" },
+    { "kind": "InsertChild", "parentId": 1, "childId": 4, "index": 2 },
+    { "kind": "SetProperty", "id": 4, "key": "attr:events", "value": "{\"year\":2026,\"month\":11,\"events\":[]}" },
+    { "kind": "CreateNode", "id": 5, "nodeType": "Custom:na-rich-text" },
+    { "kind": "InsertChild", "parentId": 1, "childId": 5, "index": 3 },
+    { "kind": "SetProperty", "id": 5, "key": "attr:document", "value": "{\"version\":1,\"selection\":[0,1],\"runs\":[]}" },
+    { "kind": "CreateNode", "id": 6, "nodeType": "Custom:na-card" },
+    { "kind": "InsertChild", "parentId": 1, "childId": 6, "index": 4 },
+    { "kind": "SetProperty", "id": 6, "key": "attr:card", "value": "{\"title\":\"Hi\",\"actions\":[]}" }
+  ],
+  "expect": {
+    "nodes": {
+      "2": { "properties": { "attr:rows": "{\"columns\":[],\"rows\":[]}" } },
+      "3": { "properties": { "attr:series": "{\"kind\":\"bar\",\"title\":\"Rev\",\"entries\":[]}" } },
+      "4": { "properties": { "attr:events": "{\"year\":2026,\"month\":11,\"events\":[]}" } },
+      "5": { "properties": { "attr:document": "{\"version\":1,\"selection\":[0,1],\"runs\":[]}" } },
+      "6": { "properties": { "attr:card": "{\"title\":\"Hi\",\"actions\":[]}" } }
+    }
+  }
+}

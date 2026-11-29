@@ -17,6 +17,7 @@ import {
   type OnInit,
 } from '@angular/core';
 import { AngNativeRendererFactory2, NativeElement } from '@angnative/core';
+import { primitiveErrorKey, validatePrimitivePayload } from '@angnative/contract';
 
 @Component({
   selector: 'na-data-grid',
@@ -36,6 +37,16 @@ export class NaDataGridComponent implements OnInit {
    * part of the contract; consumers bind `(rowPress)` in their template.
    */
   ngOnInit(): void {
+    this.emit();
+  }
+
+  private emit(): void {
     this.renderer.setProperty(this.element, 'attr:rows', this.rows);
+    const result = validatePrimitivePayload('dataGrid', this.rows);
+    this.renderer.setProperty(
+      this.element,
+      primitiveErrorKey('dataGrid'),
+      result.ok ? null : JSON.stringify(result.errors),
+    );
   }
 }
