@@ -191,6 +191,13 @@
       "note": "This portal generator and link checker."
     },
     {
+      "id": "phase-081",
+      "title": "Phase 0.8.1 accessibility & truth",
+      "path": "docs/evidence/PHASE-0.8.1-ACCESSIBILITY-AND-TRUTH.md",
+      "label": "phase evidence",
+      "note": "Contract keys and local mapping; no device accessibility claim."
+    },
+    {
       "id": "ios-sim",
       "title": "iOS Simulator verification",
       "path": "docs/evidence/IOS-SIMULATOR.md",

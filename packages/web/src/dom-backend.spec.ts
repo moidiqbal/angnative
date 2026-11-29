@@ -53,6 +53,28 @@ describe('DomBackend — PlatformOp application', () => {
     expect(backend.hasNode(3)).toBe(false);
   });
 
+  it('maps accessibility attributes to DOM attributes', () => {
+    const { backend } = setup();
+    backend.apply([
+      { kind: 'Create', node_id: 1, view_type: 'Button' },
+      {
+        kind: 'SetProps',
+        node_id: 1,
+        props: {
+          properties: {
+            'attr:aria-label': 'Save item',
+            'attr:role': 'button',
+            'attr:hint': 'Saves the current item',
+          },
+        },
+      },
+    ]);
+    const button = backend.getNode(1) as HTMLElement;
+    expect(button.getAttribute('aria-label')).toBe('Save item');
+    expect(button.getAttribute('role')).toBe('button');
+    expect(button.getAttribute('hint')).toBe('Saves the current item');
+  });
+
   it('supports text/comment view types, SetFrame and SetProps.text', () => {
     const { backend } = setup();
     backend.apply([

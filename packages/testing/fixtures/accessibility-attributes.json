@@ -1,0 +1,24 @@
+{
+  "name": "accessibility-attributes",
+  "description": "Contract-level accessibility attributes are recorded as node properties. This declares wire keys only — no TalkBack/VoiceOver or keyboard behaviour is claimed.",
+  "commands": [
+    { "kind": "CreateNode", "id": 1, "nodeType": "View" },
+    { "kind": "CreateNode", "id": 2, "nodeType": "Button" },
+    { "kind": "InsertChild", "parentId": 1, "childId": 2, "index": 0 },
+    { "kind": "SetProperty", "id": 2, "key": "attr:aria-label", "value": "Save item" },
+    { "kind": "SetProperty", "id": 2, "key": "attr:role", "value": "button" },
+    { "kind": "SetProperty", "id": 2, "key": "attr:hint", "value": "Saves the current item" }
+  ],
+  "expect": {
+    "nodes": {
+      "2": {
+        "nodeType": "Button",
+        "properties": {
+          "attr:aria-label": "Save item",
+          "attr:role": "button",
+          "attr:hint": "Saves the current item"
+        }
+      }
+    }
+  }
+}

@@ -68,6 +68,7 @@ const GROUPS = [
       ['phase-072', 'Phase 0.7.2 HMR wiring', 'docs/evidence/PHASE-0.7.2-HMR-WIRING.md', 'phase evidence', 'Web opt-in + JNI call site; no device reload.'],
       ['phase-073', 'Phase 0.7.3 design system', 'docs/evidence/PHASE-0.7.3-DESIGN-SYSTEM.md', 'phase evidence', 'Theme lookup + na-data-grid contract; no device virtualization.'],
       ['phase-074', 'Phase 0.7.4 docs portal', 'docs/evidence/PHASE-0.7.4-DOCS-PORTAL.md', 'phase evidence', 'This portal generator and link checker.'],
+      ['phase-081', 'Phase 0.8.1 accessibility & truth', 'docs/evidence/PHASE-0.8.1-ACCESSIBILITY-AND-TRUTH.md', 'phase evidence', 'Contract keys and local mapping; no device accessibility claim.'],
       ['ios-sim', 'iOS Simulator verification', 'docs/evidence/IOS-SIMULATOR.md', 'scoped evidence', 'Simulator only; physical iPhone not run.'],
       ['hmr-binary', 'HMR / ANB1 binary protocol', 'docs/evidence/HMR-ZEROCOPY-BINARY-PROTOCOL.md', 'scoped evidence', 'No speed-superiority claim.'],
     ],

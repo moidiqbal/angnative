@@ -15,5 +15,6 @@
   "angular-bootstrap-native",
   "native-primitives-tagged-custom",
   "candlestick-bars-property",
-  "na-data-grid-rows"
+  "na-data-grid-rows",
+  "accessibility-attributes"
 ]

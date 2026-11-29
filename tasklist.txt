@@ -106,7 +106,7 @@ FEATURE BACKLOG (after the above)
 [P3] Foldable-aware layout (Jetpack WindowManager, hinge/posture)
      Device tested (OnePlus Open) but no posture API integration
 
-[P3] Accessibility: TalkBack / VoiceOver labels, keyboard navigation
+[P3] Accessibility: contract attributes (attr:aria-label / role / hint) landed in 0.8.1 (web + native mapping, pure-JVM tests). TalkBack/VoiceOver and keyboard navigation still require device verification.
 
 [P3] Microfrontends — architecture-dependent, not tested (docs/ECOSYSTEM-COMPATIBILITY.md)
 
@@ -132,7 +132,7 @@ Current status — 2026-11-29 (supersedes the stale roadmap question that was he
 [x] JS runtime wired into the native shells: real Angular AOT bundles run in Rust-owned QuickJS; on-device tap reaches a live Angular listener. Evidence: docs/EVENT-BRIDGE.md and docs/evidence/ANDROID-VIEWFACTORY-MAINTHREAD.md.
 [x] Multi-sample sustained-load benchmark: 10 apps, 5 cold + 5 warm starts, 3 x 30 s samples, status=ok, 30/30 valid. Evidence: docs/benchmarks/sustained/emulator-20261125-143058.json and docs/evidence/ANDROID-SUSTAINED-LOAD.md.
 [x] Contract-level candlestick chart: na-candlestick / Custom:na-candlestick with attr:bars JSON string, native Android Canvas view, MarketPulse AOT demo, emulator evidence and staged showcase. Evidence: docs/evidence/ANDROID-MARKETPULSE.md and dist/showcases/market-pulse/.
-[ ] Shared virtualization primitive (na-data-grid) is still showcase-local; no reusable native-ui-core component exists.
-[x] Binary/zero-copy mutation protocol implemented (ANB1 + borrowed direct-ByteBuffer JNI); runtime theming, foldable-aware layout and hardware accessibility remain deferred — see docs/UNSUPPORTED-FEATURES.md.
+[x] Shared na-data-grid contract/API landed in 0.7.3 (package contract + Angular API + shared fixture). Native RecyclerView virtualization is still showcase-local; see docs/evidence/PHASE-0.7.3-DESIGN-SYSTEM.md.
+[x] Binary/zero-copy mutation protocol implemented (ANB1 + borrowed direct-ByteBuffer JNI). Contract-level theming (0.7.3) and accessibility attributes (0.8.1) are declared; OS dark-mode, foldable posture and device accessibility remain deferred — see docs/UNSUPPORTED-FEATURES.md.
 [x] angnative test command, validate-build-tools CI gate, CONTRIBUTORS.md and web-demo AOT migration are DONE (0.7.1 / earlier evidence). HMR product call sites wired in 0.7.2 (web opt-in + Android JNI subscriber); device reload still unverified.
 See STATUS.md for the single source of truth; do not re-add stale "not created" claims.
