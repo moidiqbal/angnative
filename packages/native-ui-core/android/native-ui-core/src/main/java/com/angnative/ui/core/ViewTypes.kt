@@ -16,6 +16,7 @@ enum class NativeViewKind {
   CHART,
   CALENDAR,
   RICH_TEXT,
+  CARD,
   PLAIN
 }
 
@@ -32,6 +33,7 @@ object ViewTypes {
     "Custom:na-chart" -> NativeViewKind.CHART
     "Custom:na-calendar" -> NativeViewKind.CALENDAR
     "Custom:na-rich-text" -> NativeViewKind.RICH_TEXT
+    "Custom:na-card" -> NativeViewKind.CARD
     else -> NativeViewKind.PLAIN
   }
 }

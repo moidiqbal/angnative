@@ -262,7 +262,7 @@ class NativeViewFactory(
     NativeViewKind.ACTIVITY_INDICATOR -> ProgressBar(context).apply { isIndeterminate = true }
     // Canvas/Spannable implementations remain showcase-local concept demos.
     // Hosts may supply a real view via viewCreator; the stock slot is a plain View.
-    NativeViewKind.CHART, NativeViewKind.CALENDAR, NativeViewKind.RICH_TEXT -> View(context)
+    NativeViewKind.CHART, NativeViewKind.CALENDAR, NativeViewKind.RICH_TEXT, NativeViewKind.CARD -> View(context)
     NativeViewKind.PLAIN -> View(context)
   }
 

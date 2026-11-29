@@ -1,0 +1,23 @@
+{
+  "name": "na-card",
+  "description": "na-card is a tagged custom composite (Custom:na-card). Angular binds an HTML-free JSON string under attr:card; native hosts may build real views. No Material/Cupertino library compatibility or device-rendering claim.",
+  "commands": [
+    { "kind": "CreateNode", "id": 1, "nodeType": "View" },
+    { "kind": "CreateNode", "id": 2, "nodeType": "Custom:na-card" },
+    { "kind": "InsertChild", "parentId": 1, "childId": 2, "index": 0 },
+    { "kind": "SetStyle", "id": 2, "key": "width", "value": "320px" },
+    { "kind": "SetProperty", "id": 2, "key": "attr:card", "value": "{\"title\":\"Hello\",\"subtitle\":\"Native card\",\"actions\":[{\"id\":\"ok\",\"label\":\"OK\"}]}" }
+  ],
+  "expect": {
+    "nodes": {
+      "2": {
+        "nodeType": "Custom:na-card",
+        "parentId": 1,
+        "styles": { "width": "320px" },
+        "properties": {
+          "attr:card": "{\"title\":\"Hello\",\"subtitle\":\"Native card\",\"actions\":[{\"id\":\"ok\",\"label\":\"OK\"}]}"
+        }
+      }
+    }
+  }
+}

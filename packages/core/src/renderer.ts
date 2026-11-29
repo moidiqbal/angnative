@@ -121,6 +121,8 @@ export function tagToNodeType(tag: string): NativeNodeType {
       return 'Custom:na-calendar';
     case 'na-rich-text':
       return 'Custom:na-rich-text';
+    case 'na-card':
+      return 'Custom:na-card';
     default:
       return 'Custom';
   }
