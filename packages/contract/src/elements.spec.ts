@@ -31,6 +31,13 @@ describe('element contracts (§8 / D9 na- prefix)', () => {
     expect(grid.capabilities).toContain('recycle');
   });
 
+  it('declares contract-level accessibility attributes (no device claim)', () => {
+    const pressable = getContract('na-pressable')!;
+    expect(pressable.accessibility).toContain('attr:aria-label');
+    expect(pressable.accessibility).toContain('attr:role');
+    expect(getContract('na-text')!.accessibility).toContain('attr:hint');
+  });
+
   it('recognizes known elements', () => {
     expect(isKnownElement('na-view')).toBe(true);
     expect(isKnownElement('na-text')).toBe(true);

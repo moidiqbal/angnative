@@ -33,6 +33,17 @@ export const ELEMENT_TAGS = {
 
 export type ElementTag = (typeof ELEMENT_TAGS)[keyof typeof ELEMENT_TAGS];
 
+/**
+ * Contract-level accessibility attributes. These are wire property keys, not
+ * TalkBack/VoiceOver behaviour — no device accessibility claim is made.
+ */
+export const ACCESSIBILITY_ATTRIBUTES = {
+  label: 'attr:aria-label',
+  role: 'attr:role',
+  hint: 'attr:hint',
+} as const;
+export type AccessibilityAttribute = (typeof ACCESSIBILITY_ATTRIBUTES)[keyof typeof ACCESSIBILITY_ATTRIBUTES];
+
 /** Element kinds mirroring Rust `NodeType` (crates/angnative-core/src/node.rs). */
 export type ElementKind = 'view' | 'text' | 'button' | 'image' | 'scroll-view' | 'text-input' | 'custom';
 
@@ -50,6 +61,8 @@ export interface ElementContract {
   readonly recyclesView: boolean;
   /** Whether the element hosts text content directly (na-text, na-text-input). */
   readonly hostsText: boolean;
+  /** Optional accessibility attributes this element supports (data only). */
+  readonly accessibility?: readonly AccessibilityAttribute[];
 }
 
 /* ---------- shared style presets ---------- */
@@ -156,6 +169,7 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       capabilities: [],
       recyclesView: false,
       hostsText: true,
+      accessibility: [ACCESSIBILITY_ATTRIBUTES.label, ACCESSIBILITY_ATTRIBUTES.hint],
     },
   ],
   [
@@ -224,6 +238,11 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       capabilities: ['press'],
       recyclesView: false,
       hostsText: false,
+      accessibility: [
+        ACCESSIBILITY_ATTRIBUTES.label,
+        ACCESSIBILITY_ATTRIBUTES.role,
+        ACCESSIBILITY_ATTRIBUTES.hint,
+      ],
     },
   ],
   [

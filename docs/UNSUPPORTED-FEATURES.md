@@ -41,6 +41,12 @@ deferred in this tree; evidence paths below are in this tree unless noted.
 | MarketPulse WebSocket / SSE stream | WebSocket `matches` implemented & verified on device; SSE not implemented | The Kotlin RFC 6455 client connects to Coinbase Exchange `matches` over TLS with the exact string-array subscription above. No `EventSource` / `text/event-stream` path exists, and no SSE claim is made. The physical retained log shows a real match-derived bar (`bars=1 state=live`). No real-time guarantee is made. Evidence: `docs/evidence/ANDROID-MARKETPULSE.md` section 11. |
 | MarketPulse real-time easing fidelity | Host-clock easing implemented and verified (scope-limited); no 60 FPS/platform claim | MarketPulse's deterministic linear animation is unchanged (`0 → 0.5 → 1`, `start,done`). The shared native player now supports named non-linear easing via `na_nowMs()` + rAF; the AOT eased-fade fixture and ignored test verify intermediate native opacity values at controlled frames. No 60 FPS, vsync, GPU or device timing guarantee is claimed, and the socket-only market feed is unchanged. Evidence: `docs/evidence/REAL-TIME-EASING.md`. |
 
+## Accessibility (contract level)
+
+| Feature | Status | Reason / next step |
+|---|---|---|
+| Accessibility attributes (`attr:aria-label`, `attr:role`, `attr:hint`) | Contract + local mapping implemented & verified (TS + pure-JVM tests) | Declared in `@angnative/contract` element contracts, emitted as native `SetProperty`, mapped by `@angnative/web` to DOM attributes and by `native-ui-core` to `contentDescription`/importance. **No TalkBack/VoiceOver, keyboard navigation or device accessibility claim** — those need device verification. Evidence: `docs/evidence/PHASE-0.8.1-ACCESSIBILITY-AND-TRUTH.md`. |
+
 ## Services (`angnative-services-core`)
 
 | Feature | Status | Reason / next step |

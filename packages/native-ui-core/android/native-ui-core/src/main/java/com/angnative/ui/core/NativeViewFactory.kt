@@ -228,6 +228,10 @@ class NativeViewFactory(
       }
       "opacity" -> view.alpha = StyleCodec.parseOpacity(value)
       "visibility" -> view.visibility = StyleCodec.parseVisibility(value)
+      else -> AccessibilityCodec.decode(key, value)?.let { a11y ->
+        a11y.contentDescription?.let { view.contentDescription = it }
+        a11y.importantForAccessibility?.let { view.importantForAccessibility = it }
+      }
       // flexDirection/margin/etc. are layout-engine concerns; ignored here.
     }
   }
