@@ -76,6 +76,19 @@ object DesignTokens {
     buttonAllCaps = false
   )
 
+  /** iOS/HIG-inspired native values only — no UIKit or iOS runtime claim. */
+  @JvmField
+  val CUPERTINO = NativeUiTheme(
+    textColor = StyleCodec.parseColor("#1C1C1E"),
+    textSizeSp = 16f,
+    inputTextColor = StyleCodec.parseColor("#000000"),
+    buttonBackground = StyleCodec.parseColor("#007AFF"),
+    buttonTextColor = StyleCodec.WHITE,
+    buttonTextSizeSp = 15f,
+    buttonCornerRadiusDp = 10f,
+    buttonAllCaps = false
+  )
+
   /** All presets, for iteration/tests. */
   @JvmField
   val ALL: List<Pair<String, NativeUiTheme>> = listOf(
@@ -83,7 +96,8 @@ object DesignTokens {
     "primeng" to PRIMENG,
     "ngzorro" to NG_ZORRO,
     "taiga" to TAIGA,
-    "spartan" to SPARTAN
+    "spartan" to SPARTAN,
+    "cupertino" to CUPERTINO
   )
 
   /**

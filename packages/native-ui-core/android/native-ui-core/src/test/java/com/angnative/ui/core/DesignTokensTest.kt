@@ -9,9 +9,15 @@ import org.junit.Test
 class DesignTokensTest {
 
   @Test
-  fun all_five_presets_are_distinct() {
+  fun all_six_presets_are_distinct() {
     val colors = DesignTokens.ALL.map { it.second.buttonBackground }
-    assertEquals(5, colors.toSet().size)
+    assertEquals(6, colors.toSet().size)
+  }
+
+  @Test
+  fun cupertino_preset_resolves_by_name() {
+    assertEquals(DesignTokens.CUPERTINO, DesignTokens.byName("cupertino"))
+    assertTrue(DesignTokens.ALL.any { it.first == "cupertino" })
   }
 
   @Test

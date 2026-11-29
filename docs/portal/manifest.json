@@ -240,6 +240,13 @@
       "note": "OnePlus detached; a11y/foldable device run not executed."
     },
     {
+      "id": "phase-101",
+      "title": "Phase 0.10.1 Cupertino themes",
+      "path": "docs/evidence/PHASE-0.10.1-CUPERTINO-THEMES.md",
+      "label": "phase evidence",
+      "note": "Sixth preset + ThemeSwitch descriptor; no iOS runtime claim."
+    },
+    {
       "id": "ios-sim",
       "title": "iOS Simulator verification",
       "path": "docs/evidence/IOS-SIMULATOR.md",

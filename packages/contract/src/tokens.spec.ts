@@ -3,7 +3,12 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DESIGN_TOKEN_NAMES, isDesignTokenName } from './tokens';
+import {
+  DESIGN_TOKEN_NAMES,
+  isDesignTokenName,
+  isThemeSwitch,
+  themeSwitchFor,
+} from './tokens';
 
 const KOTLIN_TOKENS = new URL(
   '../../native-ui-core/android/native-ui-core/src/main/java/com/angnative/ui/core/DesignTokens.kt',
@@ -11,10 +16,20 @@ const KOTLIN_TOKENS = new URL(
 );
 
 describe('design token name contract', () => {
-  it('exposes the five stable preset ids', () => {
-    expect([...DESIGN_TOKEN_NAMES]).toEqual(['material', 'primeng', 'ngzorro', 'taiga', 'spartan']);
-    expect(isDesignTokenName('material')).toBe(true);
+  it('exposes the six stable preset ids', () => {
+    expect([...DESIGN_TOKEN_NAMES]).toEqual([
+      'material', 'primeng', 'ngzorro', 'taiga', 'spartan', 'cupertino',
+    ]);
+    expect(isDesignTokenName('cupertino')).toBe(true);
     expect(isDesignTokenName('unknown')).toBe(false);
+  });
+
+  it('validates an app-level theme switch descriptor', () => {
+    const sw = themeSwitchFor('cupertino');
+    expect(sw).toEqual({ name: 'cupertino' });
+    expect(isThemeSwitch(sw)).toBe(true);
+    expect(isThemeSwitch({ name: 'unknown' })).toBe(false);
+    expect(isThemeSwitch(null)).toBe(false);
   });
 
   it('matches the Kotlin preset ids exactly', () => {
