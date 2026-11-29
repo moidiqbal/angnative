@@ -9,7 +9,7 @@
 - [x] Establish canonical identity, repository structure, and MIT licensing.
 - [x] Prove custom Angular `Renderer2` feasibility without DOM (`@angnative/core`).
 - [x] Validate Taffy layout engine integration in Rust (`angnative-host-layout`).
-- [ ] Prototype zero-copy JNI bridge on Android (`platforms/android`). Current bridge uses JSON batches, not zero-copy.
+- [x] Zero-copy JNI bridge on Android: versioned ANB1 binary mutations with JSON fallback and one-call borrowed direct-`ByteBuffer` transport (`docs/evidence/HMR-ZEROCOPY-BINARY-PROTOCOL.md`). No speed-superiority claim.
 
 ---
 
