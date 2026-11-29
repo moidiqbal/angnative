@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { DevServer, DEFAULT_DEV_CONFIG, type DevConfig } from './dev';
+import { DevServer, DEFAULT_DEV_CONFIG, hmrDeviceInstructions, type DevConfig } from './dev';
 import { writeFileSync, mkdirSync, rmSync, existsSync, readFileSync, readdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -149,4 +149,55 @@ describe('DevServer — incremental AOT + fast refresh', () => {
       await server.stop();
     }
   }, 30_000);
+
+  it('replays the current immutable bundle to a reconnecting client', async () => {
+    const server = new DevServer({
+      entry: ENTRY,
+      outfile: join(FIXTURE_DIR, 'hmr-bundle.js'),
+      nativeOutfile: join(FIXTURE_DIR, 'hmr-bundle.native.js'),
+      port: 0,
+      watchPaths: [WATCHED],
+      hmrModuleId: 'counter',
+    });
+    await server.start();
+    const controller = new AbortController();
+    try {
+      // Produce at least one committed version first.
+      // Drive the real change handler directly: chokidar readiness is timing
+      // dependent in a shared fixture, but handleChange is the same code path.
+      await (server as unknown as { handleChange(path: string): Promise<void> })
+        .handleChange(WATCHED);
+      const version = server.getHmrVersion();
+      expect(version).toBeGreaterThan(0);
+
+      const response = await fetch(`http://127.0.0.1:${server.getPort()}/hmr`, {
+        headers: { 'last-event-id': '0' },
+        signal: controller.signal,
+      });
+      const reader = response.body!.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      const deadline = Date.now() + 5_000;
+      while (!buffer.includes('event: hmr') && Date.now() < deadline) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+      }
+      expect(buffer).toContain('event: hmr');
+      const dataLine = buffer.split('\n').find((line) => line.startsWith('data: ') && line.includes('"type":"hmr"'))!;
+      const event = JSON.parse(dataLine.slice('data: '.length).trim());
+      expect(event.version).toBe(version);
+      expect(event.bundles.native).toMatch(/^\/dev-bundle\.native\.js\?v=\d+$/);
+    } finally {
+      controller.abort();
+      await server.stop();
+    }
+  }, 30_000);
+
+  it('prints copy-pasteable adb reverse instructions for the bound port', () => {
+    expect(hmrDeviceInstructions(5173)).toEqual([
+      'adb reverse tcp:5173 tcp:5173',
+      'adb shell am start -n com.angnative.app/.MainActivity --ez hmr true --es hmrBaseUrl http://127.0.0.1:5173',
+    ]);
+  });
 });

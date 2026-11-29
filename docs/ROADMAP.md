@@ -35,7 +35,7 @@
 - [x] Demo command batch, Taffy layout application, and button press → Rust batch.
 - [x] `scripts/build-ios-native.sh` builds the correct iOS Rust target and stages the unified `libangnative_runtime_bridge.a` for `swift build`.
 - [x] Swift runtime-bridge bindings + Mac runbook: `SwiftFFI.swift` binds the 5 `angnative_runtime_bridge_*` functions, `Package.swift` links the unified staticlib, and `check-ffi-declarations.py` verifies symbols/signatures/wiring statically. Swift compile and Simulator run still pending on a Mac (`docs/IOS-BUILD.md`).
-- [ ] Run `./scripts/build-ios-native.sh simulator` and `swift test` on a Mac; verify UI and click in Simulator (no Mac in this environment).
+- [x] Run `./scripts/build-ios-native.sh simulator --test` on a Mac; 8 XCTests pass including Angular AOT bundle → UIKit and click round trip (`docs/evidence/IOS-SIMULATOR.md`, Ammar). Physical iPhone still pending.
 - [ ] iOS touch/scroll coordinator refinements based on device feedback.
 
 ---
@@ -44,7 +44,7 @@
 - [x] Implement CLI scaffolding (`@angnative/cli create`).
 - [x] Implement dev server and doctor commands (`angnative doctor`).
 - [x] Implement native desktop shell via `winit` and `wgpu` (`angnative-desktop`) — 11 tests pass; `cargo run` opens a live window titled "AngNative Desktop" (a WGSL dynamic-index validation panic was found during the first live run and fixed).
-- [ ] Cross-platform Hot Module Replacement (HMR) daemon — web call site + Android JNI subscriber wiring added in 0.7.2 (`docs/evidence/PHASE-0.7.2-HMR-WIRING.md`); device reload and full daemon automation remain unverified.
+- [~] Cross-platform Hot Module Replacement (HMR) daemon — web call site (0.7.2), Android JNI subscriber and a real SSE → `hmrReload` round trip on CPH2551 verified (`docs/evidence/DEVICE-HMR-VERIFICATION.md`). Reconnect/replay and bound-port CLI plumbing are in Phase 0.9.1.
 - [x] Standalone component testing harness in Node.js without device emulator (Phase 0.6.1; `docs/evidence/PHASE-0.6.1-COMPONENT-HARNESS.md`).
 
 ---
@@ -87,3 +87,19 @@
 - [x] **0.6.3** Capability tokens + resolver + degradation tests for Camera, Biometrics, Geolocation and Push (contract layer only, no device-API claim). Evidence: `docs/evidence/PHASE-0.6.3-CAPABILITY-PLUGINS.md` (local commit only, not merged).
 - [x] **0.6.4** Standing quality/docs agent: architecture-drift review, known nit fixes and tracker consistency (on-demand agent session, not a daemon). Evidence: `docs/evidence/PHASE-0.6.4-QUALITY-DOCS.md` (local commit only, not merged).
 - Design: `docs/plans/2026-11-28-phase-0.6-developer-and-system-capabilities-design.md`.
+
+## Phase 0.7: Wiring & evidence closure ✅ (released as v0.7.0)
+- [x] Gate truth, HMR product call sites, design-system foundation and a curated static docs portal. Evidence: `docs/evidence/PHASE-0.7.1-GATE-TRUTH.md`, `PHASE-0.7.2-HMR-WIRING.md`, `PHASE-0.7.3-DESIGN-SYSTEM.md`, `PHASE-0.7.4-DOCS-PORTAL.md`.
+- Design: `docs/plans/2026-11-29-phase-0.7-wiring-and-evidence-closure-design.md`.
+
+## Phase 0.8: Ecosystem & system contracts ✅ (released as v0.8.0)
+- [x] Accessibility attributes, `na-chart` / `na-calendar` promotion, shared token-name contract and contract-only capability plugin registry. Evidence: `docs/evidence/PHASE-0.8.1-ACCESSIBILITY-AND-TRUTH.md`, `PHASE-0.8.2-PRIMITIVE-PROMOTION.md`, `PHASE-0.8.3-CAPABILITY-REGISTRY.md`.
+- [x] Physical OnePlus CPH2551: 10 instrumentation tests and live SSE HMR reload; QuickJS `location.toString()` shim fixed. Evidence: `docs/evidence/DEVICE-HMR-VERIFICATION.md`.
+- Design: `docs/plans/2026-11-29-phase-0.8-ecosystem-and-system-contracts-design.md`.
+
+## Phase 0.9: Device onboarding & truth closure 🟡 (in progress)
+- [~] 0.9.1 truth pass + HMR daemon seams (reconnect/replay, bound-port CLI instructions).
+- [ ] 0.9.2 `na-rich-text` contract promotion.
+- [ ] 0.9.3 device accessibility + foldable evidence probe.
+- [ ] 0.9.4 v0.9.0 release and evidence-only publishing package.
+- Design: `docs/plans/2026-11-29-phase-0.9-device-onboarding-and-truth-design.md`.
