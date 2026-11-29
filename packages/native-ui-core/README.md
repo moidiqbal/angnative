@@ -18,7 +18,12 @@ This module is the Phase 3 consolidation of eight near-identical
   showcase can brand individual widgets. `DesignTokens.MATERIAL_3`, `PRIMENG`,
   `NG_ZORRO`, `TAIGA` and `SPARTAN` are real `NativeUiTheme` presets that imitate
   those libraries' visual languages on native widgets. They are native theme
-  values, NOT the third-party libraries themselves.
+  values, NOT the third-party libraries themselves. Runtime selection is
+  `DesignTokens.byName("material" | "primeng" | "ngzorro" | "taiga" | "spartan")`
+  (unknown names fall back to `NativeUiTheme.DEFAULT`) followed by
+  `factory.setTheme(theme)`. The theme affects views created **after** the
+  switch; repainting existing views is the host's responsibility, and no OS
+  dark-mode detection is implemented.
 - **Does NOT** contain a WebView, Capacitor, an Angular/JS runtime, or any
   layout engine of its own. Geometry comes from Rust layout results.
 - **Does NOT** contain Rust `.a`/`.so` libraries or JNI glue. The consuming app

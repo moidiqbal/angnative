@@ -53,7 +53,7 @@
 - [x] Offline data sync engine (`angnative-services-core`: queue, conflict detection/resolution, capability resolver).
 - [x] Durable KV storage backend for the sync queue (0.6.2, std-only file backend; no new Cargo dependency).
 - [ ] Hardware capability **plugins** (Camera, Biometrics, Geolocation, Push Notifications) — contract tokens + resolver entries landed in 0.6.3; no device-backed implementation.
-- [ ] High-level Material 3 & Cupertino component design system.
+- [ ] High-level Material 3 & Cupertino component design system — 0.7.3 added preset lookup (`DesignTokens.byName`), mutable factory theme, and a reusable `na-data-grid` contract/API; full component set, Cupertino tokens and OS dark-mode remain out of scope. Evidence: `docs/evidence/PHASE-0.7.3-DESIGN-SYSTEM.md`.
 - [ ] Production showcase and public documentation portal.
 
 ---

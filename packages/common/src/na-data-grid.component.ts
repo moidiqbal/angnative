@@ -1,0 +1,41 @@
+/**
+ * NaDataGridComponent — native virtualized data grid (`<na-data-grid>`).
+ *
+ * Maps to the `na-data-grid` contract / `Custom:na-data-grid` wire node. The
+ * reusable grid payload arrives as a JSON **string** through `attr:rows`,
+ * mirroring `attr:bars` on `<na-candlestick>`. This Angular API emits only
+ * renderer mutations; the native virtualized view lives in native-ui-core via
+ * its `viewCreator` hook. No DOM, WebView or device behavior is claimed here.
+ */
+
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  Input,
+  type OnInit,
+} from '@angular/core';
+import { AngNativeRendererFactory2, NativeElement } from '@angnative/core';
+
+@Component({
+  selector: 'na-data-grid',
+  standalone: true,
+  template: ``,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class NaDataGridComponent implements OnInit {
+  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(null, null);
+  private readonly element = inject(ElementRef).nativeElement as NativeElement;
+
+  /** JSON string: { columns: [{key,label,weight}], rows: [...], stableIdKey }. */
+  @Input() rows = '{"columns":[],"rows":[]}';
+
+  /**
+   * Native shells dispatch a `rowPress` event with `{ id }`. The event name is
+   * part of the contract; consumers bind `(rowPress)` in their template.
+   */
+  ngOnInit(): void {
+    this.renderer.setProperty(this.element, 'attr:rows', this.rows);
+  }
+}

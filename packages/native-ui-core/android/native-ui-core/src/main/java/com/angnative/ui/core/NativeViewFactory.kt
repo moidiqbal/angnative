@@ -48,7 +48,7 @@ class NativeViewFactory(
   private val context: Context,
   private val rootContainer: ViewGroup,
   private val onPress: (Long) -> Unit = {},
-  private val theme: NativeUiTheme = NativeUiTheme.DEFAULT,
+  private var theme: NativeUiTheme = NativeUiTheme.DEFAULT,
   private val viewCreator: NativeViewCreator? = null
 ) {
   private val views = LinkedHashMap<Long, View>()
@@ -56,6 +56,14 @@ class NativeViewFactory(
   private val density: Float = context.resources.displayMetrics.density
   private val widthPixels: Int = context.resources.displayMetrics.widthPixels
   private val fontScale: Float = context.resources.configuration.fontScale
+
+  /**
+   * Switch the preset used for views created AFTER this call. Existing views
+   * are not repainted here — hosts own that decision and re-apply styles.
+   */
+  fun setTheme(theme: NativeUiTheme) {
+    this.theme = theme
+  }
 
   /** Number of live nodes in the registry. */
   val viewCount: Int get() = views.size

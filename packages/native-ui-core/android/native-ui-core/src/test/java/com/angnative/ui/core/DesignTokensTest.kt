@@ -31,4 +31,19 @@ class DesignTokensTest {
       assertTrue("$name corner radius", theme.buttonCornerRadiusDp in 0f..32f)
     }
   }
+
+  @Test
+  fun by_name_resolves_every_preset_and_falls_back() {
+    for ((name, theme) in DesignTokens.ALL) {
+      assertEquals(theme, DesignTokens.byName(name))
+    }
+    assertEquals(NativeUiTheme.DEFAULT, DesignTokens.byName("does-not-exist"))
+  }
+
+  @Test
+  fun copy_override_is_a_distinct_theme() {
+    val custom = DesignTokens.byName("material").copy(buttonAllCaps = true)
+    assertEquals(true, custom.buttonAllCaps)
+    assertNotEquals(DesignTokens.MATERIAL_3.buttonAllCaps, custom.buttonAllCaps)
+  }
 }

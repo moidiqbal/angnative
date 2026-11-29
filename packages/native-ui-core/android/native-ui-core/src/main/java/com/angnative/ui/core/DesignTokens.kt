@@ -85,4 +85,13 @@ object DesignTokens {
     "taiga" to TAIGA,
     "spartan" to SPARTAN
   )
+
+  /**
+   * Resolve a preset by name for runtime theme switching. Unknown names fall
+   * back to DEFAULT rather than throwing — hosts can pass a saved preference
+   * safely. This is a data lookup only; repaint is the host's responsibility.
+   */
+  @JvmStatic
+  fun byName(name: String): NativeUiTheme =
+    ALL.firstOrNull { it.first == name }?.second ?: NativeUiTheme.DEFAULT
 }

@@ -6,6 +6,7 @@ import { NaTextInputComponent } from './na-text-input.component';
 import { NaImageComponent } from './na-image.component';
 import { NaScrollViewComponent } from './na-scroll-view.component';
 import { NaCandlestickComponent } from './na-candlestick.component';
+import { NaDataGridComponent } from './na-data-grid.component';
 
 export {
   NaViewComponent,
@@ -16,6 +17,7 @@ export {
   NaImageComponent,
   NaScrollViewComponent,
   NaCandlestickComponent,
+  NaDataGridComponent,
 };
 
 export const NATIVE_COMPONENTS = [
@@ -27,4 +29,5 @@ export const NATIVE_COMPONENTS = [
   NaImageComponent,
   NaScrollViewComponent,
   NaCandlestickComponent,
+  NaDataGridComponent,
 ] as const;

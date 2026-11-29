@@ -1,0 +1,33 @@
+{
+  "name": "na-data-grid-rows",
+  "description": "na-data-grid is a tagged custom primitive (Custom:na-data-grid). The reusable grid specification is a JSON string under attr:rows so native shells can build a virtualized view from one property; the string must survive the shared TS/Rust command pipeline unchanged.",
+  "commands": [
+    { "kind": "CreateNode", "id": 1, "nodeType": "View" },
+    { "kind": "CreateNode", "id": 2, "nodeType": "Custom:na-data-grid" },
+    { "kind": "InsertChild", "parentId": 1, "childId": 2, "index": 0 },
+    { "kind": "SetStyle", "id": 2, "key": "width", "value": "320px" },
+    { "kind": "SetStyle", "id": 2, "key": "height", "value": "240px" },
+    { "kind": "SetProperty", "id": 2, "key": "attr:rows", "value": "{\"columns\":[{\"key\":\"name\",\"label\":\"Name\",\"weight\":2}],\"rows\":[{\"id\":1,\"name\":\"Ada\"}],\"rowHeightDp\":56,\"stableIdKey\":\"id\"}" }
+  ],
+  "expect": {
+    "mutationKinds": [
+      "CreateNode",
+      "CreateNode",
+      "InsertChild",
+      "SetStyle",
+      "SetStyle",
+      "SetProperty"
+    ],
+    "nodes": {
+      "1": { "children": [2] },
+      "2": {
+        "nodeType": "Custom:na-data-grid",
+        "parentId": 1,
+        "styles": { "width": "320px", "height": "240px" },
+        "properties": {
+          "attr:rows": "{\"columns\":[{\"key\":\"name\",\"label\":\"Name\",\"weight\":2}],\"rows\":[{\"id\":1,\"name\":\"Ada\"}],\"rowHeightDp\":56,\"stableIdKey\":\"id\"}"
+        }
+      }
+    }
+  }
+}
