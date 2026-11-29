@@ -110,3 +110,10 @@
 - [x] 0.10.3 GitHub Pages static docs portal workflow (`.github/workflows/docs.yml`). Evidence: `docs/evidence/PHASE-0.10.3-PORTAL-PAGES.md`.
 - [x] 0.10.4 v0.10.0 release and refreshed social drafts (`SOCIAL-v0.10.0.txt`; GitHub release executed).
 - Design: `docs/plans/2026-11-30-phase-0.10-design-system-and-publishing-design.md`.
+
+## Phase 0.11: Capability integration & payload discipline 🟡 (in progress)
+- [x] 0.11.1 ThemeSwitch integration: pure Kotlin resolver with explicit unknown reporting, `NativeViewFactory.setThemeByName` consumer, stricter TS/Kotlin parity. Evidence: `docs/evidence/PHASE-0.11.1-THEME-SWITCH.md`.
+- [ ] 0.11.2 Shared payload validation contract for promoted primitives.
+- [ ] 0.11.3 Typed capability-probe host-task envelope.
+- [ ] 0.11.4 v0.11.0 release.
+- Design: `docs/plans/2026-11-30-phase-0.11-capability-integration-design.md`.

@@ -109,3 +109,27 @@ object DesignTokens {
   fun byName(name: String): NativeUiTheme =
     ALL.firstOrNull { it.first == name }?.second ?: NativeUiTheme.DEFAULT
 }
+
+/** Result of resolving an app-level theme switch descriptor by name. */
+data class ThemeSwitchResolution(
+  val name: String,
+  val theme: NativeUiTheme,
+  val known: Boolean,
+)
+
+/**
+ * Pure resolver for the `ThemeSwitch` descriptor. Unknown names fall back to
+ * DEFAULT but are reported as `known = false`, matching TS `isThemeSwitch`
+ * strictness without throwing in the host path.
+ */
+object ThemeSwitchCodec {
+  @JvmStatic
+  fun resolve(name: String): ThemeSwitchResolution {
+    val preset = DesignTokens.ALL.firstOrNull { it.first == name }
+    return ThemeSwitchResolution(
+      name = name,
+      theme = preset?.second ?: NativeUiTheme.DEFAULT,
+      known = preset != null,
+    )
+  }
+}

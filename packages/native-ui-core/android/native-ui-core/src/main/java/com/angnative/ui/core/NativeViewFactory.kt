@@ -65,6 +65,17 @@ class NativeViewFactory(
     this.theme = theme
   }
 
+  /**
+   * Consumer of the app-level ThemeSwitch descriptor: resolves a preset name
+   * and applies it to future views. Returns false for an unknown name (DEFAULT
+   * applied); no repaint of existing views is performed.
+   */
+  fun setThemeByName(name: String): Boolean {
+    val resolved = ThemeSwitchCodec.resolve(name)
+    setTheme(resolved.theme)
+    return resolved.known
+  }
+
   /** Number of live nodes in the registry. */
   val viewCount: Int get() = views.size
 

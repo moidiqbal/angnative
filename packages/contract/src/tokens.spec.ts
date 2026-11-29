@@ -20,6 +20,7 @@ describe('design token name contract', () => {
     expect([...DESIGN_TOKEN_NAMES]).toEqual([
       'material', 'primeng', 'ngzorro', 'taiga', 'spartan', 'cupertino',
     ]);
+    expect(DESIGN_TOKEN_NAMES).toHaveLength(6);
     expect(isDesignTokenName('cupertino')).toBe(true);
     expect(isDesignTokenName('unknown')).toBe(false);
   });
@@ -37,5 +38,7 @@ describe('design token name contract', () => {
     for (const name of DESIGN_TOKEN_NAMES) {
       expect(source, `${name} must exist in DesignTokens.kt`).toContain(`"${name}" to `);
     }
+    const presetPairs = source.match(/"[a-z]+" to /g) ?? [];
+    expect(presetPairs).toHaveLength(DESIGN_TOKEN_NAMES.length);
   });
 });

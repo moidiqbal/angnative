@@ -79,6 +79,7 @@ const GROUPS = [
       ['phase-101', 'Phase 0.10.1 Cupertino themes', 'docs/evidence/PHASE-0.10.1-CUPERTINO-THEMES.md', 'phase evidence', 'Sixth preset + ThemeSwitch descriptor; no iOS runtime claim.'],
       ['phase-102', 'Phase 0.10.2 na-card', 'docs/evidence/PHASE-0.10.2-CARD.md', 'phase evidence', 'Composite contract/API; no Material/Cupertino rendering claim.'],
       ['phase-103', 'Phase 0.10.3 hosted portal', 'docs/evidence/PHASE-0.10.3-PORTAL-PAGES.md', 'phase evidence', 'GitHub Pages workflow; hosted run 46307667369 (success).'],
+      ['phase-111', 'Phase 0.11.1 theme switch', 'docs/evidence/PHASE-0.11.1-THEME-SWITCH.md', 'phase evidence', 'Kotlin resolver + factory consumer; no OS dark-mode claim.'],
       ['ios-sim', 'iOS Simulator verification', 'docs/evidence/IOS-SIMULATOR.md', 'scoped evidence', 'Simulator only; physical iPhone not run.'],
       ['hmr-binary', 'HMR / ANB1 binary protocol', 'docs/evidence/HMR-ZEROCOPY-BINARY-PROTOCOL.md', 'scoped evidence', 'No speed-superiority claim.'],
     ],
