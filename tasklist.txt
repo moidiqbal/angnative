@@ -1,6 +1,6 @@
 ================================================================================
-ANGNATIVE — TASKLIST (2026-11-21)
-Current release: v0.2.0 tag (pushed); master advanced to fc3370c (2026-11-22)
+ANGNATIVE — TASKLIST (2026-11-29)
+Current release: v0.8.0 tag (pushed); master @ a95d40b (device HMR fix pushed); Phase 0.9 in progress
 Rule: nothing below is "done" without execution evidence. No fabricated claims.
 ================================================================================
 
@@ -44,18 +44,20 @@ ONGOING / IMPORTANT — kya abhi karna hai (priority order)
                adb instrument OK (9 tests); python scripts/check-ffi-declarations.py
                OK across 2 Android shells
 
-[P1] Sustained-load benchmark (community asked for this)
-     Status  : emulator DONE; physical device still pending
+[P1] Sustained-load benchmark — DONE (historical)
      Have    : scripts/measure-sustained.ps1 + all 10 apps, 5 cold + 5 warm starts,
                3 x 30s samples, /proc CPU deltas, meminfo time series, gfxinfo
      Proof   : docs/benchmarks/sustained/emulator-20261125-143058.json
                (status=ok, 30/30 valid, 0 errors);
+               docs/benchmarks/sustained/b6640c8f-20261126-170816.json
+               (status=ok, 33/33 valid, 11 apps);
                docs/evidence/ANDROID-SUSTAINED-LOAD.md;
                docs/BENCHMARKS.md with sample counts + methodology
-     Missing : physical-device repeats (OnePlus b6640c8f offline)
+     Missing : no new rerun for this commit (device is available but not re-benchmarked)
 
-[P1] Ship social posts for v0.2.0
-     Status  : drafts only — see SOCIAL-v0.2.0.txt in repo root
+[P1] Ship social posts — drafts only
+     Status  : SOCIAL-v0.2.0.txt, SOCIAL-v0.4.0.txt in repo root; v0.8.0 draft
+               pending. LinkedIn/X/HN posting needs a human (no credentials here).
      Todo    : GitHub Sponsors enable (github.com/sponsors/moidiqbal)
                Open Collective create (opencollective.com/angnative)
                Publish LinkedIn post, X thread, HN Show HN, Reddit (r/angular/r/rust)
@@ -134,5 +136,6 @@ Current status — 2026-11-29 (supersedes the stale roadmap question that was he
 [x] Contract-level candlestick chart: na-candlestick / Custom:na-candlestick with attr:bars JSON string, native Android Canvas view, MarketPulse AOT demo, emulator evidence and staged showcase. Evidence: docs/evidence/ANDROID-MARKETPULSE.md and dist/showcases/market-pulse/.
 [x] Shared na-data-grid contract/API landed in 0.7.3 (package contract + Angular API + shared fixture). Native RecyclerView virtualization is still showcase-local; see docs/evidence/PHASE-0.7.3-DESIGN-SYSTEM.md.
 [x] Binary/zero-copy mutation protocol implemented (ANB1 + borrowed direct-ByteBuffer JNI). Contract-level theming (0.7.3) and accessibility attributes (0.8.1) are declared; OS dark-mode, foldable posture and device accessibility remain deferred — see docs/UNSUPPORTED-FEATURES.md.
-[x] angnative test command, validate-build-tools CI gate, CONTRIBUTORS.md and web-demo AOT migration are DONE (0.7.1 / earlier evidence). HMR product call sites wired in 0.7.2 (web opt-in + Android JNI subscriber); device reload still unverified.
+[x] angnative test command, validate-build-tools CI gate, CONTRIBUTORS.md and web-demo AOT migration are DONE (0.7.1 / earlier evidence). HMR product call sites wired in 0.7.2 and a real SSE -> hmrReload round trip verified on CPH2551 in 2026-11-29 (`docs/evidence/DEVICE-HMR-VERIFICATION.md`).
+[x] iOS Simulator verification DONE by Ammar (8 XCTests, `docs/evidence/IOS-SIMULATOR.md`); physical iPhone still pending.
 See STATUS.md for the single source of truth; do not re-add stale "not created" claims.

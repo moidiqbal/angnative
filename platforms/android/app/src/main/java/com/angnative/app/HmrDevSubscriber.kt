@@ -4,8 +4,9 @@
  * Listens to the CLI dev server's NAMED `hmr` event, fetches the versioned
  * native bundle, wraps its exported hmrModule for the embedded QuickJS shim,
  * and calls `hmrReload` through the JniBridge safe wrapper (which marshals to
- * the bridge owner/main thread). This is product call-site wiring only: no
- * device/emulator reload was executed in Phase 0.7.2.
+ * the bridge owner/main thread). The device round trip was verified on
+ * CPH2551 in 2026-11-29; this version adds reconnect/back-off so a dropped
+ * dev-server connection does not silently disable HMR.
  */
 
 package com.angnative.app
@@ -24,6 +25,7 @@ class HmrDevSubscriber(
 ) {
   @Volatile
   private var running = false
+  private var lastAppliedVersion = 0L
   private var worker: Thread? = null
 
   fun start() {
@@ -43,11 +45,34 @@ class HmrDevSubscriber(
   }
 
   private fun consume() {
+    var failures = 0
+    while (running) {
+      try {
+        streamOnce()
+        failures = 0
+      } catch (err: Exception) {
+        if (!running) break
+        failures += 1
+        val delayMs = minOf(500L * failures, MAX_RECONNECT_DELAY_MS)
+        Log.w(TAG, "HMR stream stopped (${err.message}); retry ${failures} in ${delayMs}ms")
+        try {
+          Thread.sleep(delayMs)
+        } catch (_: InterruptedException) {
+          break
+        }
+      }
+    }
+  }
+
+  private fun streamOnce() {
     var connection: HttpURLConnection? = null
     try {
       val endpoint = URL("${baseUrl.trimEnd('/')}/hmr")
       connection = endpoint.openConnection() as HttpURLConnection
       connection.setRequestProperty("Accept", "text/event-stream")
+      // Tell the dev server the last version we applied so a missed event can
+      // be replayed from the immutable versioned bundle.
+      connection.setRequestProperty("Last-Event-ID", lastAppliedVersion.toString())
       connection.connectTimeout = 5_000
       connection.readTimeout = 0
       Log.i(TAG, "connected to ${endpoint}")
@@ -59,12 +84,12 @@ class HmrDevSubscriber(
           line.startsWith("event:") -> namedEvent = line.removePrefix("event:").trim()
           line.startsWith("data:") && namedEvent == "hmr" -> {
             namedEvent = ""
-            applyUpdate(JSONObject(line.removePrefix("data:").trim()))
+            val update = JSONObject(line.removePrefix("data:").trim())
+            lastAppliedVersion = update.optLong("version", lastAppliedVersion)
+            applyUpdate(update)
           }
         }
       }
-    } catch (err: Exception) {
-      if (running) Log.w(TAG, "HMR stream stopped: ${err.message}")
     } finally {
       connection?.disconnect()
     }
@@ -98,5 +123,6 @@ class HmrDevSubscriber(
 
   private companion object {
     const val TAG = "AngNativeHmr"
+    const val MAX_RECONNECT_DELAY_MS = 5_000L
   }
 }

@@ -219,6 +219,13 @@
       "note": "OnePlus CPH2551: 10 instrumentation tests and live SSE reload; no latency claim."
     },
     {
+      "id": "phase-091",
+      "title": "Phase 0.9.1 truth + HMR daemon",
+      "path": "docs/evidence/PHASE-0.9.1-TRUTH-AND-HMR-DAEMON.md",
+      "label": "phase evidence",
+      "note": "Tracker corrections, reconnect/replay and bound-port CLI instructions."
+    },
+    {
       "id": "ios-sim",
       "title": "iOS Simulator verification",
       "path": "docs/evidence/IOS-SIMULATOR.md",

@@ -202,8 +202,30 @@ export class DevServer {
       Connection: 'keep-alive',
     });
     res.write(`event: ready\ndata: ${JSON.stringify({ version: this.hmrVersion })}\n\n`);
+
+    // A reconnecting client (EventSource or HmrDevSubscriber) declares the
+    // last version it applied. Replay the current immutable bundle once so a
+    // missed event while disconnected is not silently lost.
+    const header = req.headers['last-event-id'];
+    const lastId = typeof header === 'string' ? Number(header) : Number.NaN;
+    if (Number.isFinite(lastId) && lastId < this.hmrVersion) {
+      res.write(`event: hmr\ndata: ${JSON.stringify(this.hmrEventForVersion(this.hmrVersion))}\n\n`);
+    }
+
     this.hmrClients.add(res);
     req.on('close', () => this.hmrClients.delete(res));
+  }
+
+  private hmrEventForVersion(version: number): HmrEvent {
+    return {
+      type: 'hmr',
+      moduleId: this.config.hmrModuleId,
+      version,
+      bundles: {
+        web: `/dev-bundle.js?v=${version}`,
+        native: `/dev-bundle.native.js?v=${version}`,
+      },
+    };
   }
 
   private serveBundle(rawUrl: string, res: ServerResponse, kind: keyof BundlePaths): void {
@@ -226,15 +248,7 @@ export class DevServer {
 
   private publishHmr(version: number): HmrEvent {
     this.hmrVersion = version;
-    const event: HmrEvent = {
-      type: 'hmr',
-      moduleId: this.config.hmrModuleId,
-      version,
-      bundles: {
-        web: `/dev-bundle.js?v=${version}`,
-        native: `/dev-bundle.native.js?v=${version}`,
-      },
-    };
+    const event = this.hmrEventForVersion(version);
     for (const client of this.hmrClients) {
       client.write(`event: hmr\ndata: ${JSON.stringify(event)}\n\n`);
     }
@@ -692,6 +706,14 @@ export const hmrModule = { factory, hooks };
   }
 }
 
+/** Copy-pasteable instructions for a physical-device HMR session. */
+export function hmrDeviceInstructions(port: number): string[] {
+  return [
+    `adb reverse tcp:${port} tcp:${port}`,
+    `adb shell am start -n com.angnative.app/.MainActivity --ez hmr true --es hmrBaseUrl http://127.0.0.1:${port}`,
+  ];
+}
+
 /**
  * CLI entry point: `angnative dev` (or `nativeangular dev`).
  */
@@ -709,4 +731,7 @@ export async function devMain(configOverride: Partial<DevConfig> = {}): Promise<
   });
 
   await server.start();
+  for (const line of hmrDeviceInstructions(server.getPort())) {
+    console.log(`[angnative dev] device: ${line}`);
+  }
 }
