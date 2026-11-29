@@ -107,6 +107,6 @@
 ## Phase 0.10: Design system wave 2 & publishing 🟡 (in progress)
 - [x] 0.10.1 Cupertino token preset + app-level `ThemeSwitch` descriptor (no OS dark-mode or repaint claim). Evidence: `docs/evidence/PHASE-0.10.1-CUPERTINO-THEMES.md`.
 - [x] 0.10.2 `na-card` composite contract promotion (`attr:card`, contract tag, Angular API, shared fixture; no Material/Cupertino rendering claim). Evidence: `docs/evidence/PHASE-0.10.2-CARD.md`.
-- [ ] 0.10.3 GitHub Pages static docs portal workflow.
+- [x] 0.10.3 GitHub Pages static docs portal workflow (`.github/workflows/docs.yml`). Evidence: `docs/evidence/PHASE-0.10.3-PORTAL-PAGES.md`.
 - [ ] 0.10.4 v0.10.0 release and refreshed social drafts.
 - Design: `docs/plans/2026-11-30-phase-0.10-design-system-and-publishing-design.md`.

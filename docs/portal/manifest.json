@@ -254,6 +254,13 @@
       "note": "Composite contract/API; no Material/Cupertino rendering claim."
     },
     {
+      "id": "phase-103",
+      "title": "Phase 0.10.3 hosted portal",
+      "path": "docs/evidence/PHASE-0.10.3-PORTAL-PAGES.md",
+      "label": "phase evidence",
+      "note": "GitHub Pages workflow; hosted run recorded only when executed."
+    },
+    {
       "id": "ios-sim",
       "title": "iOS Simulator verification",
       "path": "docs/evidence/IOS-SIMULATOR.md",
