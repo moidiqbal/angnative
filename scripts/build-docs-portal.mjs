@@ -75,7 +75,8 @@ const GROUPS = [
   {
     title: 'Releases (snapshots)',
     entries: [
-      ['v050', 'v0.5.0 release notes', 'docs/releases/v0.5.0.md', 'latest release', 'Current recommended snapshot; links to 0.5/0.6 evidence.'],
+      ['v070', 'v0.7.0 release notes', 'docs/releases/v0.7.0.md', 'latest release', 'Current recommended snapshot; links to 0.7 evidence.'],
+      ['v050', 'v0.5.0 release notes', 'docs/releases/v0.5.0.md', 'historical release', 'Phase 0.5/0.6 snapshot, superseded by v0.7.0.'],
       ['v040', 'v0.4.0 release notes', 'docs/releases/v0.4.0.md', 'historical release', 'Numbers are that release snapshot, not today.'],
       ['v030', 'v0.3.0 release notes', 'docs/releases/v0.3.0.md', 'historical release', 'Earlier snapshot.'],
     ],
