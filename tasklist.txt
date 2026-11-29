@@ -101,10 +101,11 @@ FEATURE BACKLOG (after the above)
      mapping is pure JVM; Canvas/Spannable implementations stay showcase-local
      and device rendering is not claimed. Evidence: PHASE-0.9.2-RICH-TEXT.md.
 
-[x] Runtime theming via DesignTokens presets — CONTRACT DONE (0.7.3 + 0.8.2)
+[x] Runtime theming via DesignTokens presets — CONTRACT DONE (0.7.3 + 0.8.2 + 0.10.1)
      DesignTokens.byName(name) + NativeViewFactory.setTheme(theme) with pure-JVM
-     JUnit coverage. Shared TS name contract in @angnative/contract/tokens with
-     Kotlin parity test. OS dark-mode detection and repaint remain host work.
+     JUnit coverage. Shared TS name contract now has six ids including cupertino
+     plus a ThemeSwitch descriptor; Kotlin parity test covers all names. OS
+     dark-mode detection and repaint remain host work.
 
 [P3] Foldable-aware layout (Jetpack WindowManager, hinge/posture)
      Device tested (OnePlus Open) but no posture API integration
