@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/moidiqbal/angnative/releases/tag/v0.7.0"><img src="https://img.shields.io/badge/release-v0.7.0-brightgreen?style=for-the-badge" alt="Release"/></a>
+  <a href="https://github.com/moidiqbal/angnative/releases/tag/v0.8.0"><img src="https://img.shields.io/badge/release-v0.8.0-brightgreen?style=for-the-badge" alt="Release"/></a>
   <a href="https://github.com/moidiqbal/angnative/actions/workflows/ci.yml"><img src="https://github.com/moidiqbal/angnative/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
   <a href="https://angular.dev"><img src="https://img.shields.io/badge/Angular-22%2B-DD0031?style=for-the-badge&logo=angular&logoColor=white" alt="Angular"/></a>
   <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/Rust-nightly-orange?style=for-the-badge&logo=rust&logoColor=white" alt="Rust"/></a>
@@ -18,7 +18,7 @@
   <a href="https://github.com/moidiqbal/angnative/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="License"/></a>
 </p>
 
-> **Latest release: [`v0.7.0`](docs/releases/v0.7.0.md)** — Phase 0.7: developer gate truth, opt-in HMR product wiring, design-system foundation and a curated static docs portal. Builds on v0.5.0 (Phase 0.5 fresh-checkout determinism + Phase 0.6 component harness, durable KV backend and capability tokens) and the reconciled v0.4.0 runtime. iOS shell builds and passes 8 XCTests in the iOS Simulator ([evidence](docs/evidence/IOS-SIMULATOR.md)); physical iPhone run pending. Browse the [curated docs portal](docs/portal/index.html).
+> **Latest release: [`v0.8.0`](docs/releases/v0.8.0.md)** — Phase 0.8: accessibility contract, promoted `na-chart` / `na-calendar` APIs, shared token-name contract and a contract-only capability plugin registry. Builds on v0.7.0 (gate truth, HMR wiring, design-system foundation, docs portal) and the reconciled v0.4.0 runtime. iOS shell builds and passes 8 XCTests in the iOS Simulator ([evidence](docs/evidence/IOS-SIMULATOR.md)); physical iPhone run pending. A physical OnePlus was connected but adb authorization was not completed, so no device verification is claimed. Browse the [curated docs portal](docs/portal/index.html).
 
 ---
 

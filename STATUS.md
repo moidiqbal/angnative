@@ -4,19 +4,21 @@
 **Repo / worktree:** upstream `moidiqbal/angnative`; release worktree `C:\Users\Moid Iqbal\.local\share\opencode\worktree\73380c\phase-0.5-release` (fresh proof at `...\phase-0.5-fresh`)
 **Branch:** `release/v0.4.0` @ `29af248` (merge of `feat/quickjs-bytecode-loader` @ `2677230` and pushed `master` @ `dea0beb`). Priorities #4 and #5, HMR, ANB1, zero-copy JNI and the fresh-checkout CI fixes are all present in this reconciled tree. `master` is intentionally **not** updated by this release work. Fresh-checkout evidence: `docs/evidence/RELEASE-0.4.0-FRESH-CHECKOUT.md`.
 
-**Current branch:** `master` @ `338ecd3` (v0.5.0 released; Phase 0.5/0.6 and
-0.7.1–0.7.3 merged and pushed). Latest pushed gates: `pnpm test` **361 passed /
-26 files**, `cargo test --workspace` **204 passed / 0 failed / 19 ignored**,
-web bundle 113,308 B / 128,000 B. iOS Simulator verified by Ammar
-(`docs/evidence/IOS-SIMULATOR.md`); physical iPhone not run.
+**Current branch:** `master` @ `16d9e49` (v0.8.0 released; Phase 0.5–0.8 merged
+and pushed). Latest pushed gates: `pnpm test` **403 passed / 30 files**,
+`cargo test --workspace` **210 passed / 0 failed / 19 ignored**, Kotlin unit
+tests 16 passed, web bundle 113,596 B / 128,000 B, docs portal 37 entries.
+Curated entry point: [docs portal](docs/portal/index.html).
 
-**Phase 0.7 local work:** `feat/phase-0.7.4-docs-portal` is in progress on top
-of `master`; it adds the curated [docs portal](docs/portal/index.html) and an
-offline link checker. Earlier local branches `0.7.1-gate-truth`,
-`0.7.2-hmr-wiring` and `0.7.3-design-system` were merged into `master`.
-Evidence: `docs/evidence/PHASE-0.7.1-GATE-TRUTH.md`,
-`PHASE-0.7.2-HMR-WIRING.md`, `PHASE-0.7.3-DESIGN-SYSTEM.md`. Historical v0.4.0
-numbers below remain release snapshots, not current totals.
+**Device status:** a physical OnePlus `b6640c8f` was connected but adb reported
+`unauthorized`; no device command, instrumentation run or HMR reload was
+executed. iOS Simulator verified by Ammar (`docs/evidence/IOS-SIMULATOR.md`);
+physical iPhone not run. See `docs/releases/v0.8.0.md`.
+
+**Phase 0.8 evidence:** `docs/evidence/PHASE-0.8.1-ACCESSIBILITY-AND-TRUTH.md`,
+`PHASE-0.8.2-PRIMITIVE-PROMOTION.md`, `PHASE-0.8.3-CAPABILITY-REGISTRY.md`.
+Earlier phase evidence is linked from the portal. Historical v0.4.0 numbers
+below remain release snapshots, not current totals.
 
 > This file exists because an older status list claimed that `@angnative/web`,
 > the iOS shell and the Windows desktop app "were not created". That list is
