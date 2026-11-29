@@ -8,7 +8,7 @@
 merged and pushed). Latest pushed gates: `pnpm test` **417 passed / 30 files**,
 `cargo test --workspace` **210 passed / 0 failed / 19 ignored**, Kotlin unit
 tests 16 passed, web bundle 113,698 B / 128,000 B, docs portal 43 entries.
-Curated entry point: [docs portal](docs/portal/index.html).
+Curated entry point: [hosted docs portal](https://moidiqbal.github.io/angnative/) ([source](docs/portal/index.html)), published by `.github/workflows/docs.yml`.
 
 **Device status:** physical OnePlus `b6640c8f` (CPH2551, Android 16) authorized
 after v0.8.0; 10 instrumentation tests passed and a live SSE → `hmrReload`
