@@ -233,6 +233,13 @@
       "note": "Contract/API promotion; no Spannable or device rendering claim."
     },
     {
+      "id": "phase-093",
+      "title": "Phase 0.9.3 device evidence deferred",
+      "path": "docs/evidence/PHASE-0.9.3-DEVICE-EVIDENCE-DEFERRED.md",
+      "label": "phase evidence",
+      "note": "OnePlus detached; a11y/foldable device run not executed."
+    },
+    {
       "id": "ios-sim",
       "title": "iOS Simulator verification",
       "path": "docs/evidence/IOS-SIMULATOR.md",
