@@ -69,6 +69,7 @@ const GROUPS = [
       ['phase-073', 'Phase 0.7.3 design system', 'docs/evidence/PHASE-0.7.3-DESIGN-SYSTEM.md', 'phase evidence', 'Theme lookup + na-data-grid contract; no device virtualization.'],
       ['phase-074', 'Phase 0.7.4 docs portal', 'docs/evidence/PHASE-0.7.4-DOCS-PORTAL.md', 'phase evidence', 'This portal generator and link checker.'],
       ['phase-081', 'Phase 0.8.1 accessibility & truth', 'docs/evidence/PHASE-0.8.1-ACCESSIBILITY-AND-TRUTH.md', 'phase evidence', 'Contract keys and local mapping; no device accessibility claim.'],
+      ['phase-082', 'Phase 0.8.2 primitive promotion', 'docs/evidence/PHASE-0.8.2-PRIMITIVE-PROMOTION.md', 'phase evidence', 'na-chart / na-calendar contract + API; no Canvas/device rendering claim.'],
       ['ios-sim', 'iOS Simulator verification', 'docs/evidence/IOS-SIMULATOR.md', 'scoped evidence', 'Simulator only; physical iPhone not run.'],
       ['hmr-binary', 'HMR / ANB1 binary protocol', 'docs/evidence/HMR-ZEROCOPY-BINARY-PROTOCOL.md', 'scoped evidence', 'No speed-superiority claim.'],
     ],

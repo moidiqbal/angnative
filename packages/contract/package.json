@@ -31,6 +31,10 @@
     "./hmr": {
       "types": "./dist/hmr.d.ts",
       "default": "./dist/hmr.js"
+    },
+    "./tokens": {
+      "types": "./dist/tokens.d.ts",
+      "default": "./dist/tokens.js"
     }
   },
   "files": ["dist/**"],

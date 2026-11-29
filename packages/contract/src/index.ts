@@ -33,6 +33,8 @@ export {
   parsePercentage01,
 } from './style';
 
+export { DESIGN_TOKEN_NAMES, isDesignTokenName, type DesignTokenName } from './tokens';
+
 export {
   type Command,
   type CommandBatch,

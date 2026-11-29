@@ -22,6 +22,8 @@ describe('tagToNodeType (mirrors Rust NodeType::from_tag)', () => {
   it('uses exact tagged custom wire types for the custom primitives', () => {
     expect(tagToNodeType('na-list')).toBe('Custom:na-list');
     expect(tagToNodeType('na-data-grid')).toBe('Custom:na-data-grid');
+    expect(tagToNodeType('na-chart')).toBe('Custom:na-chart');
+    expect(tagToNodeType('na-calendar')).toBe('Custom:na-calendar');
     expect(tagToNodeType('na-switch')).toBe('Custom:na-switch');
     expect(tagToNodeType('na-activity-indicator')).toBe('Custom:na-activity-indicator');
     expect(tagToNodeType('na-candlestick')).toBe('Custom:na-candlestick');

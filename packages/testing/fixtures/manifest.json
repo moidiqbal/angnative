@@ -16,5 +16,7 @@
   "native-primitives-tagged-custom",
   "candlestick-bars-property",
   "na-data-grid-rows",
-  "accessibility-attributes"
+  "accessibility-attributes",
+  "na-chart-series",
+  "na-calendar-events"
 ]

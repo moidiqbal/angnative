@@ -198,6 +198,13 @@
       "note": "Contract keys and local mapping; no device accessibility claim."
     },
     {
+      "id": "phase-082",
+      "title": "Phase 0.8.2 primitive promotion",
+      "path": "docs/evidence/PHASE-0.8.2-PRIMITIVE-PROMOTION.md",
+      "label": "phase evidence",
+      "note": "na-chart / na-calendar contract + API; no Canvas/device rendering claim."
+    },
+    {
       "id": "ios-sim",
       "title": "iOS Simulator verification",
       "path": "docs/evidence/IOS-SIMULATOR.md",
