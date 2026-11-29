@@ -95,6 +95,9 @@ pub fn install_dom_shims<E: JsEngine>(engine: &mut E) -> Result<(), crate::engin
             _domLocation.origin = _angOrigin;
         }
         _domSyncLocation();
+        // Angular's dev-mode counter init calls location.toString(). A bare
+        // Object.create(null) has no prototype method, so provide one.
+        _domLocation.toString = function () { return this.href; };
 
         function _domFirePop() {
             var event = { type: 'popstate', state: _histStack[_histIndex].state };

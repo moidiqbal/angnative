@@ -262,6 +262,9 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
   /** Dev-only HMR reload entry point; JniBridge marshals to the owner thread. */
   fun reloadModule(moduleId: String, source: String): Int = jniBridge.hmrReload(moduleId, source)
 
+  /** Last runtime-bridge error as JSON, for dev HMR diagnostics. */
+  fun lastErrorJson(): String = jniBridge.lastErrorJson()
+
   fun destroy() {
     destroyed = true
     hostCapabilities?.cancelAll()

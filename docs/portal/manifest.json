@@ -212,6 +212,13 @@
       "note": "Contract-only probe tasks; no device plugin or new ABI."
     },
     {
+      "id": "device-hmr",
+      "title": "Physical device HMR + instrumentation",
+      "path": "docs/evidence/DEVICE-HMR-VERIFICATION.md",
+      "label": "device evidence",
+      "note": "OnePlus CPH2551: 10 instrumentation tests and live SSE reload; no latency claim."
+    },
+    {
       "id": "ios-sim",
       "title": "iOS Simulator verification",
       "path": "docs/evidence/IOS-SIMULATOR.md",

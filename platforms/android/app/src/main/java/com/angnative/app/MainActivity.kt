@@ -44,9 +44,11 @@ class MainActivity : AppCompatActivity() {
     // `--ez hmr true`. Not enabled in normal builds; no device claim is made.
     if (intent.getBooleanExtra("hmr", false)) {
       val baseUrl = intent.getStringExtra("hmrBaseUrl") ?: "http://10.0.2.2:5173"
-      hmrSubscriber = HmrDevSubscriber(baseUrl) { id, source ->
-        angNativeView.reloadModule(id, source)
-      }.also { it.start() }
+      hmrSubscriber = HmrDevSubscriber(
+        baseUrl,
+        { id, source -> angNativeView.reloadModule(id, source) },
+        { angNativeView.lastErrorJson() },
+      ).also { it.start() }
     }
   }
 

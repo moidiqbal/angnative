@@ -10,10 +10,12 @@ and pushed). Latest pushed gates: `pnpm test` **403 passed / 30 files**,
 tests 16 passed, web bundle 113,596 B / 128,000 B, docs portal 37 entries.
 Curated entry point: [docs portal](docs/portal/index.html).
 
-**Device status:** a physical OnePlus `b6640c8f` was connected but adb reported
-`unauthorized`; no device command, instrumentation run or HMR reload was
-executed. iOS Simulator verified by Ammar (`docs/evidence/IOS-SIMULATOR.md`);
-physical iPhone not run. See `docs/releases/v0.8.0.md`.
+**Device status:** physical OnePlus `b6640c8f` (CPH2551, Android 16) authorized
+after v0.8.0; 10 instrumentation tests passed and a live SSE → `hmrReload`
+round trip succeeded. Root cause of the first reload failure (`location.toString`
+missing in the QuickJS DOM shim) was fixed. Evidence:
+`docs/evidence/DEVICE-HMR-VERIFICATION.md`. iOS Simulator verified by Ammar
+(`docs/evidence/IOS-SIMULATOR.md`); physical iPhone not run.
 
 **Phase 0.8 evidence:** `docs/evidence/PHASE-0.8.1-ACCESSIBILITY-AND-TRUTH.md`,
 `PHASE-0.8.2-PRIMITIVE-PROMOTION.md`, `PHASE-0.8.3-CAPABILITY-REGISTRY.md`.

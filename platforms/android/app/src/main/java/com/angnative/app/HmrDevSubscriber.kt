@@ -20,6 +20,7 @@ import org.json.JSONObject
 class HmrDevSubscriber(
   private val baseUrl: String,
   private val reload: (moduleId: String, source: String) -> Int,
+  private val lastError: () -> String = { "" },
 ) {
   @Volatile
   private var running = false
@@ -74,7 +75,7 @@ class HmrDevSubscriber(
     val nativePath = update.getJSONObject("bundles").getString("native")
     val source = URL(baseUrl.trimEnd('/') + nativePath).readText()
     val rc = reload(moduleId, source + glueFor(moduleId))
-    if (rc != 0) Log.w(TAG, "hmrReload module=$moduleId rc=$rc")
+    if (rc != 0) Log.w(TAG, "hmrReload module=$moduleId rc=$rc error=${lastError()}")
     else Log.i(TAG, "hmrReload module=$moduleId ok")
   }
 
