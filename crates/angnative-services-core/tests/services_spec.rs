@@ -351,6 +351,25 @@ fn load_error_is_not_hidden_by_later_saves() {
 }
 
 #[test]
+fn capability_plugin_registry_is_contract_only() {
+    use angnative_services_core::{CapabilityPluginRegistry, CapabilityToken, HOST_TASK_KINDS};
+
+    for kind in HOST_TASK_KINDS {
+        assert!(CapabilityPluginRegistry::is_known_host_task_kind(kind));
+    }
+    let mut registry = CapabilityPluginRegistry::with_standard_tokens();
+    for token in CapabilityToken::ALL {
+        let task = registry.task_for(token.as_str()).unwrap();
+        assert_eq!(task.task_kind, format!("{}-probe", token.as_str()));
+    }
+    assert!(registry.diagnostics().is_empty());
+    assert_eq!(
+        CapabilityPluginRegistry::unknown_kind_diagnostic("camera-device-api").capability_id,
+        "camera-device-api"
+    );
+}
+
+#[test]
 fn hardware_capability_tokens_match_shared_fixtures() {
     use angnative_services_core::{
         CapabilityResolver, CapabilityStatus, CapabilityToken,

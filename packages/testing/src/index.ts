@@ -20,6 +20,13 @@ export {
   capabilityFixtureName,
   type HardwareCapabilityToken,
 } from './capability-tokens';
+// Phase 0.8.3 — contract-only capability plugin registry ids.
+export {
+  HOST_TASK_KINDS,
+  allProbeKinds,
+  capabilityProbeKind,
+  type HostTaskKind,
+} from './capability-plugin-contract';
 // Phase 0.6.1 — Node-only standalone component harness (test-only API).
 export {
   mountNativeComponent,

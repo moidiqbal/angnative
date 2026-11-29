@@ -205,6 +205,13 @@
       "note": "na-chart / na-calendar contract + API; no Canvas/device rendering claim."
     },
     {
+      "id": "phase-083",
+      "title": "Phase 0.8.3 capability registry",
+      "path": "docs/evidence/PHASE-0.8.3-CAPABILITY-REGISTRY.md",
+      "label": "phase evidence",
+      "note": "Contract-only probe tasks; no device plugin or new ABI."
+    },
+    {
       "id": "ios-sim",
       "title": "iOS Simulator verification",
       "path": "docs/evidence/IOS-SIMULATOR.md",
