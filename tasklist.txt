@@ -1,6 +1,6 @@
 ================================================================================
 ANGNATIVE — TASKLIST (2026-11-30)
-Current release: v0.10.0 tag + GitHub Release (pushed); master @ e38f050; Phase 0.10 complete, device a11y/foldable probe still deferred
+Current release: v0.11.0 tag + GitHub Release (pushed); master @ f76c91f; Phase 0.11 complete, device a11y/foldable probe still deferred
 Rule: nothing below is "done" without execution evidence. No fabricated claims.
 ================================================================================
 

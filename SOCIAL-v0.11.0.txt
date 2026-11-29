@@ -1,0 +1,89 @@
+================================================================================
+ANGNATIVE v0.11.0 — READY-TO-POST SOCIAL DRAFTS (human posts externally)
+Release: https://github.com/moidiqbal/angnative/releases/tag/v0.11.0
+Portal:  https://moidiqbal.github.io/angnative/
+Rule: no speed/GPU/"faster than X" claim; no device claim beyond retained evidence.
+================================================================================
+
+--------------------------------------------------------------------------------
+1) LINKEDIN — main announcement
+--------------------------------------------------------------------------------
+
+🚀 AngNative v0.11.0 — closing the integration gaps.
+
+• ThemeSwitch now has a real Kotlin resolver and factory consumer. Unknown names
+  are reported explicitly; no OS dark-mode detection or repaint claim.
+• All five promoted primitives now validate their JSON-string payloads and emit
+  attr:<kind>-error on bad input. Shape validation only — no rendering claim.
+• Capability probes have a typed, declarative envelope with explicit
+  unknown-kind diagnostics. No device API, callback or ABI change.
+
+Gates (local replay): 455 JS tests / 32 files, 212 Rust passed / 19 ignored,
+19 Kotlin unit tests, web bundle 114,327 B / 128,000 B, 51-entry curated portal.
+
+Honest limits: device detached, so no new device/TalkBack/foldable evidence.
+iOS verification remains Ammar's scope. No real-time, 60 FPS, GPU or
+speed-superiority claim. Social posting is manual.
+
+MIT licensed. Release + portal above.
+
+#Angular #RustLang #OpenSource #Android #DeveloperTools #Documentation
+
+--------------------------------------------------------------------------------
+2) X / TWITTER — 5-tweet thread
+--------------------------------------------------------------------------------
+
+1/5 AngNative v0.11.0 is out. We closed the integration gaps found in the 0.10
+review: theme switching, payload validation and typed capability probes. No new
+device or performance claim. 🧵
+
+2/5 ThemeSwitch now resolves through ThemeSwitchCodec into NativeViewFactory.
+Unknown names are reported, not silently swallowed. OS dark-mode detection and
+repaint of existing views are still out of scope.
+
+3/5 na-data-grid, na-chart, na-calendar, na-rich-text and na-card now validate
+their attr:* JSON payloads and emit attr:<kind>-error on bad input. Shape only —
+promotion is not a rendering claim.
+
+4/5 Capability probes have a typed declarative envelope with explicit unknown
+diagnostics. No device API, permissions, callback or ABI change.
+
+5/5 Gates: 455 JS, 212 Rust passed / 19 ignored, 19 Kotlin tests, web 114,327 B
+/ 128 KB, 51-entry portal: https://moidiqbal.github.io/angnative/
+Device detached, iOS Ammar's scope, no "faster than" claim.
+https://github.com/moidiqbal/angnative/releases/tag/v0.11.0
+
+--------------------------------------------------------------------------------
+3) HACKER NEWS — Show HN (short)
+--------------------------------------------------------------------------------
+
+Title: Show HN: AngNative v0.11.0 – theme switch, payload validation, typed capability probes
+
+Body:
+AngNative renders Angular components through a custom Renderer2, a Rust host
+engine and Taffy layout into real native widgets, with no WebView in native mode.
+
+v0.11.0 closes integration gaps:
+- ThemeSwitch resolves through a Kotlin codec into the view factory; unknown
+  names are explicit.
+- Five promoted primitives validate their JSON-string payloads and emit
+  diagnostic properties on bad input.
+- Capability probes use a typed declarative envelope with explicit diagnostics,
+  no device API or ABI change.
+
+Gates: 455 JS tests, 212 Rust passed / 19 ignored, 19 Kotlin unit tests, web
+114,327 B / 128,000 B. Local replay. Curated portal:
+https://moidiqbal.github.io/angnative/
+
+Limits: no device evidence in this release (device detached), no iOS claim, no
+speed/GPU/rendering claim, no third-party DOM-library compatibility.
+
+Repo + release: https://github.com/moidiqbal/angnative/releases/tag/v0.11.0
+
+--------------------------------------------------------------------------------
+NOTE (do not post — internal only)
+--------------------------------------------------------------------------------
+
+• External posting needs a human; no social credentials here.
+• GitHub release/tag execution is recorded in docs/releases/v0.11.0.md.
+• Do not resurrect stale numbers or claim a device rerun in Phase 0.11.

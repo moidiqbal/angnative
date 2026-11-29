@@ -111,9 +111,9 @@
 - [x] 0.10.4 v0.10.0 release and refreshed social drafts (`SOCIAL-v0.10.0.txt`; GitHub release executed).
 - Design: `docs/plans/2026-11-30-phase-0.10-design-system-and-publishing-design.md`.
 
-## Phase 0.11: Capability integration & payload discipline 🟡 (in progress)
+## Phase 0.11: Capability integration & payload discipline ✅ (released as v0.11.0)
 - [x] 0.11.1 ThemeSwitch integration: pure Kotlin resolver with explicit unknown reporting, `NativeViewFactory.setThemeByName` consumer, stricter TS/Kotlin parity. Evidence: `docs/evidence/PHASE-0.11.1-THEME-SWITCH.md`.
 - [x] 0.11.2 Shared payload validation contract for promoted primitives (`attr:*` validators + error properties; no rendering claim). Evidence: `docs/evidence/PHASE-0.11.2-PAYLOAD-VALIDATION.md`.
 - [x] 0.11.3 Typed capability-probe host-task envelope (no ABI/device change). Evidence: `docs/evidence/PHASE-0.11.3-TASK-ENVELOPE.md`.
-- [ ] 0.11.4 v0.11.0 release.
+- [x] 0.11.4 v0.11.0 release and refreshed social drafts (`SOCIAL-v0.11.0.txt`; GitHub release executed).
 - Design: `docs/plans/2026-11-30-phase-0.11-capability-integration-design.md`.

@@ -4,10 +4,10 @@
 **Repo:** upstream `moidiqbal/angnative`; single source of truth is this file plus the curated [docs portal](docs/portal/index.html).
 **Historical v0.4.0 release work:** `release/v0.4.0` @ `29af248` reconciled the quickjs-bytecode-loader and pushed-master lines; its fresh-checkout proof is `docs/evidence/RELEASE-0.4.0-FRESH-CHECKOUT.md`. That branch state was later merged into `master`.
 
-**Current branch:** `master` @ `46cb6fd` (v0.10.0 packaging; Phase 0.5–0.10
-merged and pushed). Latest pushed gates: `pnpm test` **430 passed / 30 files**,
-`cargo test --workspace` **210 passed / 0 failed / 19 ignored**, Kotlin unit
-tests 17 passed, web bundle 113,857 B / 128,000 B, docs portal 47 entries.
+**Current branch:** `master` @ `f76c91f` (v0.11.0 packaging; Phase 0.5–0.11
+merged and pushed). Latest pushed gates: `pnpm test` **455 passed / 32 files**,
+`cargo test --workspace` **212 passed / 0 failed / 19 ignored**, Kotlin unit
+tests 19 passed, web bundle 114,327 B / 128,000 B, docs portal 51 entries.
 Curated entry point: [hosted docs portal](https://moidiqbal.github.io/angnative/) ([source](docs/portal/index.html)), published by `.github/workflows/docs.yml`.
 
 **Device status:** physical OnePlus `b6640c8f` (CPH2551, Android 16) authorized
@@ -16,6 +16,9 @@ round trip succeeded. Root cause of the first reload failure (`location.toString
 missing in the QuickJS DOM shim) was fixed. Evidence:
 `docs/evidence/DEVICE-HMR-VERIFICATION.md`. iOS Simulator verified by Ammar
 (`docs/evidence/IOS-SIMULATOR.md`); physical iPhone not run.
+
+**Phase 0.11 evidence:** `docs/evidence/PHASE-0.11.1-THEME-SWITCH.md`,
+`PHASE-0.11.2-PAYLOAD-VALIDATION.md`, `PHASE-0.11.3-TASK-ENVELOPE.md`.
 
 **Phase 0.10 evidence:** `docs/evidence/PHASE-0.10.1-CUPERTINO-THEMES.md`,
 `PHASE-0.10.2-CARD.md`, `PHASE-0.10.3-PORTAL-PAGES.md`. Hosted portal:
