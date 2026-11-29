@@ -1,19 +1,22 @@
 # AngNative — Current Status (single source of truth)
 
-**Last verified:** 2026-11-28
+**Last verified:** 2026-11-29
 **Repo / worktree:** upstream `moidiqbal/angnative`; release worktree `C:\Users\Moid Iqbal\.local\share\opencode\worktree\73380c\phase-0.5-release` (fresh proof at `...\phase-0.5-fresh`)
 **Branch:** `release/v0.4.0` @ `29af248` (merge of `feat/quickjs-bytecode-loader` @ `2677230` and pushed `master` @ `dea0beb`). Priorities #4 and #5, HMR, ANB1, zero-copy JNI and the fresh-checkout CI fixes are all present in this reconciled tree. `master` is intentionally **not** updated by this release work. Fresh-checkout evidence: `docs/evidence/RELEASE-0.4.0-FRESH-CHECKOUT.md`.
 
-**Local Phase 0.6 branches (not merged into `master`):** stacked worktrees
-`feat/phase-0.6.1-component-harness` → `0.6.2-durable-storage` →
-`0.6.3-capability-plugins` → `0.6.4-quality-docs` on top of `master` @ `d50b823`.
-Gates on the 0.6.4 tip: `pnpm test` **343 passed / 24 files**;
-`cargo test --workspace` **204 passed / 0 failed / 19 ignored**; ignored
-runtime-bridge suite **19 passed**. iOS/Mac work is excluded (Ammar's scope).
-Evidence: `docs/evidence/PHASE-0.6.1-COMPONENT-HARNESS.md`,
-`PHASE-0.6.2-DURABLE-STORAGE.md`, `PHASE-0.6.3-CAPABILITY-PLUGINS.md`,
-`PHASE-0.6.4-QUALITY-DOCS.md`. Historical v0.4.0 numbers below remain the
-release snapshot, not the current local-branch totals.
+**Current branch:** `master` @ `338ecd3` (v0.5.0 released; Phase 0.5/0.6 and
+0.7.1–0.7.3 merged and pushed). Latest pushed gates: `pnpm test` **361 passed /
+26 files**, `cargo test --workspace` **204 passed / 0 failed / 19 ignored**,
+web bundle 113,308 B / 128,000 B. iOS Simulator verified by Ammar
+(`docs/evidence/IOS-SIMULATOR.md`); physical iPhone not run.
+
+**Phase 0.7 local work:** `feat/phase-0.7.4-docs-portal` is in progress on top
+of `master`; it adds the curated [docs portal](docs/portal/index.html) and an
+offline link checker. Earlier local branches `0.7.1-gate-truth`,
+`0.7.2-hmr-wiring` and `0.7.3-design-system` were merged into `master`.
+Evidence: `docs/evidence/PHASE-0.7.1-GATE-TRUTH.md`,
+`PHASE-0.7.2-HMR-WIRING.md`, `PHASE-0.7.3-DESIGN-SYSTEM.md`. Historical v0.4.0
+numbers below remain release snapshots, not current totals.
 
 > This file exists because an older status list claimed that `@angnative/web`,
 > the iOS shell and the Windows desktop app "were not created". That list is

@@ -1,0 +1,236 @@
+{
+  "generatedBy": "scripts/build-docs-portal.mjs",
+  "entries": [
+    {
+      "id": "status",
+      "title": "Current status (single source of truth)",
+      "path": "STATUS.md",
+      "label": "current",
+      "note": "Latest verified gates and scope limits."
+    },
+    {
+      "id": "readme",
+      "title": "README / quick start",
+      "path": "README.md",
+      "label": "current",
+      "note": "Entry point, platform matrix and evidence links."
+    },
+    {
+      "id": "roadmap",
+      "title": "Roadmap",
+      "path": "docs/ROADMAP.md",
+      "label": "current",
+      "note": "Phase history and remaining work."
+    },
+    {
+      "id": "contributors",
+      "title": "Contributors & sponsors",
+      "path": "docs/CONTRIBUTORS.md",
+      "label": "current",
+      "note": "Recognition register; no unconsented names."
+    },
+    {
+      "id": "unsupported",
+      "title": "Unsupported / not-yet-tested register",
+      "path": "docs/UNSUPPORTED-FEATURES.md",
+      "label": "current register",
+      "note": "Every \"not yet\" is written down; nothing here is a \"works\" claim."
+    },
+    {
+      "id": "showcase-tracker",
+      "title": "Showcase tracker",
+      "path": "docs/SHOWCASE-TRACKER.md",
+      "label": "current tracker",
+      "note": "10 labelled native showcases; v0.4.0 numbers are marked historical."
+    },
+    {
+      "id": "compat",
+      "title": "Library compatibility",
+      "path": "docs/COMPATIBILITY.md",
+      "label": "current",
+      "note": "Native reimplementations are labelled, not unmodified DOM libraries."
+    },
+    {
+      "id": "ecosystem",
+      "title": "Ecosystem compatibility matrix",
+      "path": "docs/ECOSYSTEM-COMPATIBILITY.md",
+      "label": "current",
+      "note": "11-category matrix with explicit limits."
+    },
+    {
+      "id": "verification",
+      "title": "Verification report (2026-11-21)",
+      "path": "docs/VERIFICATION-REPORT.md",
+      "label": "historical snapshot",
+      "note": "Machine-specific earlier counts; superseded by STATUS and release notes."
+    },
+    {
+      "id": "compat-evidence",
+      "title": "Compatibility evidence (Phase 4)",
+      "path": "docs/COMPATIBILITY-EVIDENCE.md",
+      "label": "historical snapshot",
+      "note": "The document itself flags stale rows; do not read as current."
+    },
+    {
+      "id": "architecture",
+      "title": "Architecture blueprint",
+      "path": "docs/ARCHITECTURE.md",
+      "label": "current",
+      "note": "Host engine, renderer, platform shells."
+    },
+    {
+      "id": "adr-0001",
+      "title": "ADR 0001 — Taffy layout adapter",
+      "path": "docs/adr/0001-taffy-0151-layout-adapter.md",
+      "label": "decision record",
+      "note": "Historical adapter decision; version numbers reflect their date."
+    },
+    {
+      "id": "adr-0002",
+      "title": "ADR 0002 — zero WebView showcases",
+      "path": "docs/adr/0002-zero-webview-showcases.md",
+      "label": "decision record",
+      "note": "DOM/CSS libraries are design references, never bundled."
+    },
+    {
+      "id": "adr-0003",
+      "title": "ADR 0003 — native reimplementation labelling",
+      "path": "docs/adr/0003-native-reimplementation-labelling.md",
+      "label": "decision record",
+      "note": "ecosystem-core is the only Angular-driven shell; 9 stay imperative."
+    },
+    {
+      "id": "adr-0004",
+      "title": "ADR 0004 — shared native UI core",
+      "path": "docs/adr/0004-shared-native-ui-core.md",
+      "label": "decision record",
+      "note": "One factory, eight callbacks, pluggable viewCreator."
+    },
+    {
+      "id": "android-build",
+      "title": "Android build guide",
+      "path": "docs/ANDROID-BUILD.md",
+      "label": "guide",
+      "note": "SDK/NDK, JNI, Gradle."
+    },
+    {
+      "id": "ios-build",
+      "title": "iOS build guide",
+      "path": "docs/IOS-BUILD.md",
+      "label": "guide",
+      "note": "Simulator path verified by Ammar; xtool path unverified."
+    },
+    {
+      "id": "event-bridge",
+      "title": "Event bridge",
+      "path": "docs/EVENT-BRIDGE.md",
+      "label": "guide",
+      "note": "Native events into Angular listeners."
+    },
+    {
+      "id": "phase-05",
+      "title": "Phase 0.5 fresh-checkout follow-up",
+      "path": "docs/evidence/PHASE-0.5-FRESH-CHECKOUT-FOLLOWUP.md",
+      "label": "phase evidence",
+      "note": "Local replay, not a hosted CI run."
+    },
+    {
+      "id": "phase-061",
+      "title": "Phase 0.6.1 component harness",
+      "path": "docs/evidence/PHASE-0.6.1-COMPONENT-HARNESS.md",
+      "label": "phase evidence",
+      "note": "Node-only; no emulator/WebView/QuickJS."
+    },
+    {
+      "id": "phase-062",
+      "title": "Phase 0.6.2 durable storage",
+      "path": "docs/evidence/PHASE-0.6.2-DURABLE-STORAGE.md",
+      "label": "phase evidence",
+      "note": "Unix-tested crash safety; no SQLite/encryption claim."
+    },
+    {
+      "id": "phase-063",
+      "title": "Phase 0.6.3 capability tokens",
+      "path": "docs/evidence/PHASE-0.6.3-CAPABILITY-PLUGINS.md",
+      "label": "phase evidence",
+      "note": "Contract layer only; no device plugin."
+    },
+    {
+      "id": "phase-064",
+      "title": "Phase 0.6.4 quality/docs",
+      "path": "docs/evidence/PHASE-0.6.4-QUALITY-DOCS.md",
+      "label": "phase evidence",
+      "note": "On-demand reviewer, not a daemon."
+    },
+    {
+      "id": "phase-071",
+      "title": "Phase 0.7.1 gate truth",
+      "path": "docs/evidence/PHASE-0.7.1-GATE-TRUTH.md",
+      "label": "phase evidence",
+      "note": "Validator, CLI test command, contributors register."
+    },
+    {
+      "id": "phase-072",
+      "title": "Phase 0.7.2 HMR wiring",
+      "path": "docs/evidence/PHASE-0.7.2-HMR-WIRING.md",
+      "label": "phase evidence",
+      "note": "Web opt-in + JNI call site; no device reload."
+    },
+    {
+      "id": "phase-073",
+      "title": "Phase 0.7.3 design system",
+      "path": "docs/evidence/PHASE-0.7.3-DESIGN-SYSTEM.md",
+      "label": "phase evidence",
+      "note": "Theme lookup + na-data-grid contract; no device virtualization."
+    },
+    {
+      "id": "phase-074",
+      "title": "Phase 0.7.4 docs portal",
+      "path": "docs/evidence/PHASE-0.7.4-DOCS-PORTAL.md",
+      "label": "phase evidence",
+      "note": "This portal generator and link checker."
+    },
+    {
+      "id": "ios-sim",
+      "title": "iOS Simulator verification",
+      "path": "docs/evidence/IOS-SIMULATOR.md",
+      "label": "scoped evidence",
+      "note": "Simulator only; physical iPhone not run."
+    },
+    {
+      "id": "hmr-binary",
+      "title": "HMR / ANB1 binary protocol",
+      "path": "docs/evidence/HMR-ZEROCOPY-BINARY-PROTOCOL.md",
+      "label": "scoped evidence",
+      "note": "No speed-superiority claim."
+    },
+    {
+      "id": "v050",
+      "title": "v0.5.0 release notes",
+      "path": "docs/releases/v0.5.0.md",
+      "label": "latest release",
+      "note": "Current recommended snapshot; links to 0.5/0.6 evidence."
+    },
+    {
+      "id": "v040",
+      "title": "v0.4.0 release notes",
+      "path": "docs/releases/v0.4.0.md",
+      "label": "historical release",
+      "note": "Numbers are that release snapshot, not today."
+    },
+    {
+      "id": "v030",
+      "title": "v0.3.0 release notes",
+      "path": "docs/releases/v0.3.0.md",
+      "label": "historical release",
+      "note": "Earlier snapshot."
+    },
+    {
+      "id": "market-pulse",
+      "title": "MarketPulse (curated showcase summary)",
+      "path": "docs/evidence/ANDROID-MARKETPULSE.md",
+      "label": "native reimplementation — physical OnePlus evidence",
+      "note": "Coinbase matches → 30m OHLC; no REST/history; no real-time guarantee. The detailed compatibility report lives in gitignored dist/ and is deliberately not linked."
+    }
+  ]
+}

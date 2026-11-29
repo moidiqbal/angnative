@@ -14,6 +14,8 @@
     "lint": "pnpm --recursive run lint",
     "check:toolchain": "node scripts/check-toolchain.mjs",
     "validate:build-tools": "node scripts/validate-build-tools.mjs",
+    "docs:portal": "node scripts/build-docs-portal.mjs",
+    "check:links": "node scripts/check-doc-links.mjs",
     "test:rust": "cargo test --workspace",
     "check:rust-size": "node scripts/check-rust-size.mjs",
     "check:web-size": "node scripts/check-web-size-budget.mjs",

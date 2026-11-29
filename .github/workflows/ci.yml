@@ -32,6 +32,9 @@ jobs:
       - name: Validate build tooling
         run: pnpm run validate:build-tools
 
+      - name: Build docs portal and check local links
+        run: pnpm run docs:portal && pnpm run check:links
+
       - name: Build workspace packages (deterministic)
         run: pnpm run build:packages
 
