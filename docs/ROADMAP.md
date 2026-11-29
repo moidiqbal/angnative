@@ -104,9 +104,9 @@
 - [x] 0.9.4 v0.9.0 release and evidence-only publishing package (`SOCIAL-v0.9.0.txt` drafts; GitHub release executed, external posting left to a human).
 - Design: `docs/plans/2026-11-29-phase-0.9-device-onboarding-and-truth-design.md`.
 
-## Phase 0.10: Design system wave 2 & publishing 🟡 (in progress)
+## Phase 0.10: Design system wave 2 & publishing ✅ (released as v0.10.0)
 - [x] 0.10.1 Cupertino token preset + app-level `ThemeSwitch` descriptor (no OS dark-mode or repaint claim). Evidence: `docs/evidence/PHASE-0.10.1-CUPERTINO-THEMES.md`.
 - [x] 0.10.2 `na-card` composite contract promotion (`attr:card`, contract tag, Angular API, shared fixture; no Material/Cupertino rendering claim). Evidence: `docs/evidence/PHASE-0.10.2-CARD.md`.
 - [x] 0.10.3 GitHub Pages static docs portal workflow (`.github/workflows/docs.yml`). Evidence: `docs/evidence/PHASE-0.10.3-PORTAL-PAGES.md`.
-- [ ] 0.10.4 v0.10.0 release and refreshed social drafts.
+- [x] 0.10.4 v0.10.0 release and refreshed social drafts (`SOCIAL-v0.10.0.txt`; GitHub release executed).
 - Design: `docs/plans/2026-11-30-phase-0.10-design-system-and-publishing-design.md`.

@@ -1,0 +1,90 @@
+================================================================================
+ANGNATIVE v0.10.0 — READY-TO-POST SOCIAL DRAFTS (human posts externally)
+Release: https://github.com/moidiqbal/angnative/releases/tag/v0.10.0
+Portal:  https://moidiqbal.github.io/angnative/
+Rule: no speed/GPU/"faster than X" claim; no device claim beyond retained evidence.
+================================================================================
+
+--------------------------------------------------------------------------------
+1) LINKEDIN — main announcement
+--------------------------------------------------------------------------------
+
+🚀 AngNative v0.10.0 — design-system depth and a hosted docs portal.
+
+• Cupertino joined the native theme presets, with an app-level ThemeSwitch
+  descriptor and six-name Kotlin/TS parity tests. No UIKit runtime, OS dark-mode
+  detection or repaint claim.
+• na-card became a contract + Angular API + shared fixture, joining na-data-grid,
+  na-chart, na-calendar and na-rich-text. attr:card is HTML-free JSON. Native
+  composite widgets remain a viewCreator responsibility — promotion alone is not
+  a rendering claim.
+• The curated docs portal is now hosted: https://moidiqbal.github.io/angnative/
+  The GitHub Pages workflow builds it, runs the offline link checker and deploys.
+
+Gates (local replay): 430 JS tests / 30 files, 210 Rust passed / 19 ignored,
+17 Kotlin unit tests, web bundle 113,857 B / 128,000 B.
+
+Honest limits: the OnePlus test device was detached, so no new device, TalkBack
+or foldable claim. iOS verification remains Ammar's scope. No 60 FPS, GPU or
+speed-superiority claim. Social posting is manual.
+
+MIT licensed. Release + portal above.
+
+#Angular #RustLang #OpenSource #Android #DeveloperTools #Documentation
+
+--------------------------------------------------------------------------------
+2) X / TWITTER — 5-tweet thread
+--------------------------------------------------------------------------------
+
+1/5 AngNative v0.10.0 is out. Design-system depth plus a hosted docs portal. No
+device, iOS or performance claim. 🧵
+
+2/5 Cupertino is now a sixth native theme preset with an app-level ThemeSwitch
+descriptor and Kotlin/TS name parity tests. No OS dark-mode detection, UIKit
+runtime or repaint claim.
+
+3/5 na-card joins na-data-grid, na-chart, na-calendar and na-rich-text as a
+contract + Angular API + shared fixture. attr:card is HTML-free JSON; native
+rendering stays showcase-local via viewCreator.
+
+4/5 The curated 47-entry portal is live:
+https://moidiqbal.github.io/angnative/
+A GitHub Pages workflow builds it, checks all local links and deploys.
+
+5/5 Gates: 430 JS, 210 Rust passed / 19 ignored, 17 Kotlin tests, web 113,857 B
+/ 128 KB. Local replay for those gates; hosted run only for the portal. Device
+detached, iOS Ammar's scope, no "faster than" claim.
+https://github.com/moidiqbal/angnative/releases/tag/v0.10.0
+
+--------------------------------------------------------------------------------
+3) HACKER NEWS — Show HN (short)
+--------------------------------------------------------------------------------
+
+Title: Show HN: AngNative v0.10.0 – native Angular contracts, Cupertino tokens, hosted evidence portal
+
+Body:
+AngNative renders Angular components through a custom Renderer2, a Rust host
+engine and Taffy layout into real native widgets, with no WebView in native mode.
+
+v0.10.0 adds:
+- A sixth native theme preset (Cupertino) and an app-level ThemeSwitch contract.
+- na-card as a contract/API/fixture, joining four promoted native primitives.
+- A hosted, curated docs portal with honesty labels for current, historical and
+  phase-scoped evidence: https://moidiqbal.github.io/angnative/
+
+Gates: 430 JS tests, 210 Rust passed / 19 ignored, 17 Kotlin unit tests, web
+113,857 B / 128,000 B. Local replay; only the portal workflow ran on GitHub
+Actions.
+
+Limits: no device evidence in this release (device detached), no iOS claim, no
+speed/GPU/rendering claim, no third-party DOM-library compatibility.
+
+Repo + release: https://github.com/moidiqbal/angnative/releases/tag/v0.10.0
+
+--------------------------------------------------------------------------------
+NOTE (do not post — internal only)
+--------------------------------------------------------------------------------
+
+• External posting needs a human; no social credentials here.
+• GitHub release/tag execution is recorded in docs/releases/v0.10.0.md.
+• Do not resurrect stale v0.4.0 numbers or claim a device rerun in Phase 0.10.

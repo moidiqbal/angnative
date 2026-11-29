@@ -275,11 +275,18 @@
       "note": "No speed-superiority claim."
     },
     {
+      "id": "v0100",
+      "title": "v0.10.0 release notes",
+      "path": "docs/releases/v0.10.0.md",
+      "label": "latest release",
+      "note": "Current recommended snapshot; links to Phase 0.10 evidence."
+    },
+    {
       "id": "v090",
       "title": "v0.9.0 release notes",
       "path": "docs/releases/v0.9.0.md",
-      "label": "latest release",
-      "note": "Current recommended snapshot; links to Phase 0.9 evidence."
+      "label": "historical release",
+      "note": "Phase 0.9 snapshot, superseded by v0.10.0."
     },
     {
       "id": "v080",
