@@ -56,3 +56,16 @@ that 404'd on Pages. `build-docs-portal.mjs` now emits absolute
 checker skips external URLs, so the hosted copy must be re-checked with HTTP.
 Workflow trigger paths now include `README.md`, `STATUS.md` and `tasklist.txt`,
 and pnpm is pinned to `10.34.9` to match `.github/workflows/ci.yml`.
+
+Follow-up push run `46309465305` (`769f820`) completed **success**, and the
+hosted index now contains absolute GitHub source hrefs. Spot check:
+
+```
+$ curl -s https://moidiqbal.github.io/angnative/ | grep -o 'href=".../blob/master/STATUS.md"'
+href="https://github.com/moidiqbal/angnative/blob/master/STATUS.md"
+$ curl -s -o /dev/null -w '%{http_code}' https://github.com/moidiqbal/angnative/blob/master/STATUS.md
+200
+```
+
+Sample `STATUS.md`, `README.md`, `docs/ROADMAP.md` and
+`docs/evidence/PHASE-0.10.3-PORTAL-PAGES.md` all returned HTTP 200.
