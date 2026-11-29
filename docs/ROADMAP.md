@@ -99,7 +99,7 @@
 
 ## Phase 0.9: Device onboarding & truth closure 🟡 (in progress)
 - [~] 0.9.1 truth pass + HMR daemon seams (reconnect/replay, bound-port CLI instructions).
-- [ ] 0.9.2 `na-rich-text` contract promotion.
+- [x] 0.9.2 `na-rich-text` contract promotion (`attr:document`, contract tag, Angular API, shared fixture; no Spannable/device claim). Evidence: `docs/evidence/PHASE-0.9.2-RICH-TEXT.md`.
 - [ ] 0.9.3 device accessibility + foldable evidence probe.
 - [ ] 0.9.4 v0.9.0 release and evidence-only publishing package.
 - Design: `docs/plans/2026-11-29-phase-0.9-device-onboarding-and-truth-design.md`.

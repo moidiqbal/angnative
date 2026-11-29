@@ -226,6 +226,13 @@
       "note": "Tracker corrections, reconnect/replay and bound-port CLI instructions."
     },
     {
+      "id": "phase-092",
+      "title": "Phase 0.9.2 na-rich-text",
+      "path": "docs/evidence/PHASE-0.9.2-RICH-TEXT.md",
+      "label": "phase evidence",
+      "note": "Contract/API promotion; no Spannable or device rendering claim."
+    },
+    {
       "id": "ios-sim",
       "title": "iOS Simulator verification",
       "path": "docs/evidence/IOS-SIMULATOR.md",

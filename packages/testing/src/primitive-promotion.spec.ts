@@ -3,11 +3,17 @@
 
 import { mountNativeComponent } from './component-harness';
 import { Component } from '@angular/core';
-import { NaCalendarComponent, NaChartComponent, NaViewComponent } from '@angnative/common';
+import {
+  NaCalendarComponent,
+  NaChartComponent,
+  NaRichTextComponent,
+  NaViewComponent,
+} from '@angnative/common';
 import { describe, expect, it } from 'vitest';
 
 const SERIES = '{"kind":"bar","title":"Revenue","unit":"M USD","entries":[{"label":"Q1","value":12.4,"color":"#60A5FA"}]}';
 const EVENTS = '{"year":2026,"month":10,"events":[{"day":21,"time":"10:15","title":"Sprint planning","category":"Work"}]}';
+const DOCUMENT = '{"version":1,"selection":[0,4],"runs":[{"text":"Hello","marks":[{"type":"bold"}]}]}';
 
 @Component({
   standalone: true,
@@ -25,6 +31,15 @@ class ChartHost {
 })
 class CalendarHost {
   events = EVENTS;
+}
+
+@Component({
+  standalone: true,
+  imports: [NaViewComponent, NaRichTextComponent],
+  template: '<na-view><na-rich-text [document]="document"></na-rich-text></na-view>',
+})
+class RichTextHost {
+  document = DOCUMENT;
 }
 
 describe('promoted primitive Angular APIs', () => {
@@ -45,6 +60,16 @@ describe('promoted primitive Angular APIs', () => {
       const calendars = h.findNodes((n) => n.nodeType === 'Custom:na-calendar');
       expect(calendars.length).toBe(1);
       expect(calendars[0]!.properties.get('attr:events')).toBe(EVENTS);
+    } finally { h.destroy(); }
+  });
+
+  it('na-rich-text emits attr:document on a tagged custom node', () => {
+    const h = mountNativeComponent(RichTextHost);
+    try {
+      h.detectChanges();
+      const editors = h.findNodes((n) => n.nodeType === 'Custom:na-rich-text');
+      expect(editors.length).toBe(1);
+      expect(editors[0]!.properties.get('attr:document')).toBe(DOCUMENT);
     } finally { h.destroy(); }
   });
 });

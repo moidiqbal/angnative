@@ -30,6 +30,7 @@ export const ELEMENT_TAGS = {
   dataGrid: 'na-data-grid',
   chart: 'na-chart',
   calendar: 'na-calendar',
+  richText: 'na-rich-text',
   slot: 'na-slot',
 } as const;
 
@@ -142,6 +143,11 @@ const CHART_DEFAULTS: StyleMap = {
 const CALENDAR_DEFAULTS: StyleMap = {
   width: '320px',
   height: '320px',
+};
+
+const RICH_TEXT_DEFAULTS: StyleMap = {
+  width: '320px',
+  height: '220px',
 };
 
 const DATA_GRID_DEFAULTS: StyleMap = {
@@ -333,6 +339,20 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       capabilities: ['calendar'],
       recyclesView: false,
       hostsText: false,
+    },
+  ],
+  [
+    ELEMENT_TAGS.richText,
+    {
+      tag: ELEMENT_TAGS.richText,
+      kind: 'custom',
+      nodeType: 'Custom:na-rich-text', // native reimplementation, not unmodified Tiptap/CKEditor
+      defaultStyles: RICH_TEXT_DEFAULTS,
+      allowedChildren: [],
+      capabilities: ['rich-text'],
+      recyclesView: false,
+      hostsText: false,
+      accessibility: [ACCESSIBILITY_ATTRIBUTES.label, ACCESSIBILITY_ATTRIBUTES.hint],
     },
   ],
   [

@@ -94,11 +94,11 @@ FEATURE BACKLOG (after the above)
      ANB1 versioned binary mutations + borrowed direct-ByteBuffer JNI with JSON
      fallback; evidence docs/evidence/HMR-ZEROCOPY-BINARY-PROTOCOL.md.
 
-[x] Promote primitives from showcases to packages — CONTRACT WAVE (0.7.3 + 0.8.2)
-     na-data-grid, na-chart and na-calendar now have contract tags, Angular APIs,
-     JSON-string payloads and shared fixtures. Kotlin view-kind mapping is pure
-     JVM; Canvas/Spannable implementations stay showcase-local and device
-     rendering is not claimed. na-rich-text still showcase-local.
+[x] Promote primitives from showcases to packages — CONTRACT WAVE COMPLETE (0.7.3 + 0.8.2 + 0.9.2)
+     na-data-grid, na-chart, na-calendar and na-rich-text now have contract tags,
+     Angular APIs, JSON-string payloads and shared fixtures. Kotlin view-kind
+     mapping is pure JVM; Canvas/Spannable implementations stay showcase-local
+     and device rendering is not claimed. Evidence: PHASE-0.9.2-RICH-TEXT.md.
 
 [x] Runtime theming via DesignTokens presets — CONTRACT DONE (0.7.3 + 0.8.2)
      DesignTokens.byName(name) + NativeViewFactory.setTheme(theme) with pure-JVM

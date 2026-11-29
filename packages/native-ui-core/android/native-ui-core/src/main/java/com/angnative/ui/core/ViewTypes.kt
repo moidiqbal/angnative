@@ -15,6 +15,7 @@ enum class NativeViewKind {
   ACTIVITY_INDICATOR,
   CHART,
   CALENDAR,
+  RICH_TEXT,
   PLAIN
 }
 
@@ -30,6 +31,7 @@ object ViewTypes {
     "ActivityIndicator" -> NativeViewKind.ACTIVITY_INDICATOR
     "Custom:na-chart" -> NativeViewKind.CHART
     "Custom:na-calendar" -> NativeViewKind.CALENDAR
+    "Custom:na-rich-text" -> NativeViewKind.RICH_TEXT
     else -> NativeViewKind.PLAIN
   }
 }
