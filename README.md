@@ -192,7 +192,8 @@ If you can help, open an issue titled **"iOS Mac verification"** or reach out vi
 
 ## 📖 Documentation
 
-- [Verification report](docs/VERIFICATION-REPORT.md) — every command and result
+- [Static docs portal](docs/portal/index.html) — curated entry point; historical snapshots and phase evidence are explicitly labelled
+- [Verification report](docs/VERIFICATION-REPORT.md) — dated 2026-11-21 snapshot, not current numbers
 - [Compatibility evidence](docs/COMPATIBILITY-EVIDENCE.md) — per-library versions, APIs, tests, limits
 - [Library compatibility](docs/COMPATIBILITY.md) and [11-category ecosystem matrix](docs/ECOSYSTEM-COMPATIBILITY.md)
 - [Benchmarks](docs/BENCHMARKS.md) + [physical-device results](docs/benchmarks/physical/README.md)
