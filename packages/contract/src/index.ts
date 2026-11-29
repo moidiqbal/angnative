@@ -34,6 +34,14 @@ export {
 } from './style';
 
 export {
+  PRIMITIVE_PAYLOAD_KEYS,
+  primitiveErrorKey,
+  validatePrimitivePayload,
+  type PayloadValidation,
+  type PrimitiveKind,
+} from './payloads';
+
+export {
   DESIGN_TOKEN_NAMES,
   isDesignTokenName,
   themeSwitchFor,

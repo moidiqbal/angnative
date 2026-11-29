@@ -17,6 +17,7 @@ import {
   type SimpleChanges,
 } from '@angular/core';
 import { AngNativeRendererFactory2, NativeElement } from '@angnative/core';
+import { primitiveErrorKey, validatePrimitivePayload } from '@angnative/contract';
 
 @Component({
   selector: 'na-rich-text',
@@ -32,12 +33,22 @@ export class NaRichTextComponent implements OnInit, OnChanges {
   @Input() document = '{"version":1,"selection":[0,0],"runs":[]}';
 
   ngOnInit(): void {
-    this.renderer.setProperty(this.element, 'attr:document', this.document);
+    this.emit();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['document'] && !changes['document'].firstChange) {
-      this.renderer.setProperty(this.element, 'attr:document', this.document);
+      this.emit();
     }
+  }
+
+  private emit(): void {
+    this.renderer.setProperty(this.element, 'attr:document', this.document);
+    const result = validatePrimitivePayload('richText', this.document);
+    this.renderer.setProperty(
+      this.element,
+      primitiveErrorKey('richText'),
+      result.ok ? null : JSON.stringify(result.errors),
+    );
   }
 }

@@ -20,5 +20,6 @@
   "na-chart-series",
   "na-calendar-events",
   "na-rich-text-document",
-  "na-card"
+  "na-card",
+  "primitive-payloads-valid"
 ]
