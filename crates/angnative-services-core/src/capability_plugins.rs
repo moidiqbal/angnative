@@ -26,6 +26,45 @@ pub struct CapabilityTask {
     pub payload: Value,
 }
 
+/**
+ * Typed, declarative host-task envelope for capability probes. `kind` follows
+ * the `<capability>-probe` convention; no host callback or device API is
+ * implied. The existing fetch/timer host-task ABI is unchanged.
+ */
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CapabilityProbeTask {
+    pub id: String,
+    pub kind: String,
+    pub capability: String,
+    pub payload: Value,
+}
+
+impl CapabilityProbeTask {
+    pub fn new(id: impl Into<String>, capability: CapabilityToken, payload: Value) -> Self {
+        Self {
+            id: id.into(),
+            kind: format!("{}-probe", capability.as_str()),
+            capability: capability.as_str().to_string(),
+            payload,
+        }
+    }
+}
+
+/** Validate a probe envelope as data; unknown kinds/capabilities are diagnosed. */
+pub fn validate_probe_task(task: &CapabilityProbeTask) -> Result<(), DegradationDiagnostic> {
+    if !CapabilityPluginRegistry::is_known_host_task_kind(&task.kind) {
+        return Err(CapabilityPluginRegistry::unknown_kind_diagnostic(&task.kind));
+    }
+    if !CapabilityToken::ALL.iter().any(|t| t.as_str() == task.capability) {
+        return Err(DegradationDiagnostic {
+            capability_id: task.capability.clone(),
+            reason: format!("Capability '{}' is not a declared probe token", task.capability),
+            suggested_fallback: None,
+        });
+    }
+    Ok(())
+}
+
 pub struct CapabilityPluginRegistry {
     resolver: CapabilityResolver,
     task_kinds: HashMap<String, String>,
@@ -149,6 +188,30 @@ mod tests {
         assert_eq!(task.payload["status"], json!("Degraded"));
         assert_eq!(registry.diagnostics().len(), 1);
         assert_eq!(registry.diagnostics()[0].capability_id, token.as_str());
+    }
+
+    #[test]
+    fn probe_task_envelopes_validate_as_data() {
+        for token in CapabilityToken::ALL {
+            let task = CapabilityProbeTask::new("probe-1", token, json!({ "reason": "contract" }));
+            assert_eq!(task.kind, format!("{}-probe", token.as_str()));
+            assert!(validate_probe_task(&task).is_ok());
+            let json = serde_json::to_string(&task).unwrap();
+            assert_eq!(serde_json::from_str::<CapabilityProbeTask>(&json).unwrap(), task);
+        }
+    }
+
+    #[test]
+    fn probe_task_rejects_unknown_kind_and_capability() {
+        let mut task = CapabilityProbeTask::new("bad", CapabilityToken::Camera, json!({}));
+        task.kind = "camera-device-api".to_string();
+        let diag = validate_probe_task(&task).unwrap_err();
+        assert_eq!(diag.capability_id, "camera-device-api");
+
+        let mut task = CapabilityProbeTask::new("bad", CapabilityToken::Camera, json!({}));
+        task.capability = "unknown".to_string();
+        let diag = validate_probe_task(&task).unwrap_err();
+        assert_eq!(diag.capability_id, "unknown");
     }
 
     #[test]

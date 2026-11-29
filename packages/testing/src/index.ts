@@ -25,6 +25,9 @@ export {
   HOST_TASK_KINDS,
   allProbeKinds,
   capabilityProbeKind,
+  probeTaskFor,
+  isProbeTask,
+  type CapabilityProbeTask,
   type HostTaskKind,
 } from './capability-plugin-contract';
 // Phase 0.6.1 — Node-only standalone component harness (test-only API).

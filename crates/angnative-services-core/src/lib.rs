@@ -29,7 +29,8 @@ pub use capability::{
     CapabilityStatus, CapabilityToken, DegradationDiagnostic,
 };
 pub use capability_plugins::{
-    CapabilityPluginRegistry, CapabilityTask, HOST_TASK_KINDS,
+    validate_probe_task, CapabilityPluginRegistry, CapabilityProbeTask, CapabilityTask,
+    HOST_TASK_KINDS,
 };
 pub use diagnostics::{
     DiagnosticsChannel, DiagnosticsEvent, DiagnosticsLevel, PerformanceDiagnostics,
