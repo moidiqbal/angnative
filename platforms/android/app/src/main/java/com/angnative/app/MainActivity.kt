@@ -16,6 +16,7 @@ import androidx.core.view.WindowCompat
 class MainActivity : AppCompatActivity() {
 
   private lateinit var angNativeView: AngNativeView
+  private var hmrSubscriber: HmrDevSubscriber? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -38,6 +39,15 @@ class MainActivity : AppCompatActivity() {
     } else {
       angNativeView.loadAngularApp()
     }
+
+    // Opt-in dev wiring: `adb reverse tcp:5173 tcp:5173` then launch with
+    // `--ez hmr true`. Not enabled in normal builds; no device claim is made.
+    if (intent.getBooleanExtra("hmr", false)) {
+      val baseUrl = intent.getStringExtra("hmrBaseUrl") ?: "http://10.0.2.2:5173"
+      hmrSubscriber = HmrDevSubscriber(baseUrl) { id, source ->
+        angNativeView.reloadModule(id, source)
+      }.also { it.start() }
+    }
   }
 
   override fun onResume() {
@@ -51,6 +61,8 @@ class MainActivity : AppCompatActivity() {
   }
 
   override fun onDestroy() {
+    hmrSubscriber?.stop()
+    hmrSubscriber = null
     super.onDestroy()
     angNativeView.destroy()
   }

@@ -259,6 +259,9 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
   /** Last payload delivered by the host adapter (diagnostics/E2E assertions). */
   fun lastQuote(): String? = latestQuote
 
+  /** Dev-only HMR reload entry point; JniBridge marshals to the owner thread. */
+  fun reloadModule(moduleId: String, source: String): Int = jniBridge.hmrReload(moduleId, source)
+
   fun destroy() {
     destroyed = true
     hostCapabilities?.cancelAll()

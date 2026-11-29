@@ -8,8 +8,7 @@
  * SSE receive timestamps and a DOM element that makes the applied state
  * observable to Playwright. There is no second observer connection.
  */
-import { HmrRuntime, type HmrUpdate } from '@angnative/contract/hmr';
-import { startWebHmr } from '../../packages/web/src/hmr';
+import { HmrRuntime, startWebHmr, type HmrUpdate } from '../../packages/web/src/index';
 
 interface HarnessState {
   ready: boolean;
@@ -17,7 +16,7 @@ interface HarnessState {
   realmToken: string;
   navigationCount: number;
   startedAt: number;
-  sse: Array<{ version: number; url: string; at: number }>;
+  sse: Array<{ version: number; url: string; native: string; at: number }>;
   applied: Array<{ version: number; text: string; at: number }>;
 }
 
@@ -114,7 +113,12 @@ async function boot(): Promise<void> {
       super(url, config);
       this.addEventListener('hmr', (event: Event) => {
         const update = JSON.parse((event as MessageEvent<string>).data) as HmrUpdate;
-        state.sse.push({ version: update.version, url: update.bundles.web, at: Date.now() });
+        state.sse.push({
+          version: update.version,
+          url: update.bundles.web,
+          native: update.bundles.native,
+          at: Date.now(),
+        });
       });
     }
   }

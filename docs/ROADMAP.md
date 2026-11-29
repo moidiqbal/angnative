@@ -44,7 +44,7 @@
 - [x] Implement CLI scaffolding (`@angnative/cli create`).
 - [x] Implement dev server and doctor commands (`angnative doctor`).
 - [x] Implement native desktop shell via `winit` and `wgpu` (`angnative-desktop`) — 11 tests pass; `cargo run` opens a live window titled "AngNative Desktop" (a WGSL dynamic-index validation panic was found during the first live run and fixed).
-- [ ] Cross-platform Hot Module Replacement (HMR) daemon.
+- [ ] Cross-platform Hot Module Replacement (HMR) daemon — web call site + Android JNI subscriber wiring added in 0.7.2 (`docs/evidence/PHASE-0.7.2-HMR-WIRING.md`); device reload and full daemon automation remain unverified.
 - [x] Standalone component testing harness in Node.js without device emulator (Phase 0.6.1; `docs/evidence/PHASE-0.6.1-COMPONENT-HARNESS.md`).
 
 ---

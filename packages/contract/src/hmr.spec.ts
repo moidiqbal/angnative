@@ -102,6 +102,45 @@ describe('shared HMR contract', () => {
     expect(last.value).toBe(7);
   });
 
+  it('passes the native bundle URL to the loader and applies hooks in order', async () => {
+    const calls: string[] = [];
+    const hooks = {
+      snapshot: (instance: Counter) => { calls.push('snapshot'); return { value: instance.value }; },
+      dispose: () => { calls.push('dispose'); },
+      restore: (instance: Counter, state: unknown) => {
+        calls.push('restore');
+        instance.value = (state as { value: number }).value;
+      },
+    };
+    const runtime = new HmrRuntime();
+    runtime.register('counter', counterFactory(0, 'v1'), hooks);
+    runtime.instance<Counter>('counter')!.value = 12;
+    calls.length = 0; // registration snapshots once; measure only replacement
+
+    const update: HmrUpdate = {
+      type: 'hmr',
+      moduleId: 'counter',
+      version: 3,
+      bundles: { web: '/dev-bundle.js?v=3', native: '/dev-bundle.native.js?v=3' },
+    };
+    let loadedNative: string | undefined;
+    const applied = await applyHmrUpdate(
+      runtime,
+      update,
+      (u) => {
+        loadedNative = u.bundles.native;
+        return { factory: counterFactory(0, 'v3'), hooks };
+      },
+      { value: 0 },
+    );
+
+    expect(applied).toBe(true);
+    expect(loadedNative).toBe('/dev-bundle.native.js?v=3');
+    expect(calls).toEqual(['snapshot', 'dispose', 'restore']);
+    expect(runtime.instance<Counter>('counter')).toEqual({ value: 12, label: 'v3' });
+    expect(runtime.generation('counter')).toBe(2);
+  });
+
   it('validates reload messages strictly', () => {
     expect(
       isHmrUpdate({

@@ -153,6 +153,19 @@ def esbuild_entry() -> Path:
     return matches[-1]
 
 
+def esbuild_command(args: list[str]) -> list[str]:
+    """Invoke esbuild directly when it is a native binary (pnpm postinstall).
+
+    Older Windows checkouts had a JS shim here and needed `node <entry>`.
+    Detect the executable format instead of assuming either layout.
+    """
+    entry = esbuild_entry()
+    header = entry.open("rb").read(2)
+    if header in (b"\x7fE", b"MZ"):
+        return [str(entry), *args]
+    return ["node", str(entry), *args]
+
+
 def write_variant(variant: str) -> None:
     # Atomic save: truncate-in-place produces two ngc watch notifications (one
     # for the truncation, one for the content), which would add a whole extra
@@ -208,12 +221,12 @@ def main() -> int:
     RUNNER.write_text(RUNNER_TEMPLATE, encoding="utf-8", newline="\n")
 
     print("phase: esbuild start", flush=True)
-    esbuild = run([
-        "node", str(esbuild_entry()), "scripts/hmr-browser/harness-entry.ts",
+    esbuild = run(esbuild_command([
+        "scripts/hmr-browser/harness-entry.ts",
         "--bundle", f"--outfile={HARNESS.relative_to(REPO)}", "--format=esm",
         "--target=es2022", "--platform=browser", "--define:ngDevMode=true",
         "--log-level=warning",
-    ])
+    ]))
     if esbuild.returncode != 0:
         print(esbuild.stdout[-4000:], esbuild.stderr[-4000:], file=sys.stderr)
         return 1
@@ -421,6 +434,8 @@ def main() -> int:
                     )
                 if not sse["url"].endswith(f"?v={version}"):
                     raise AssertionError(f"run {index}: SSE url {sse['url']!r}")
+                if not sse.get("native", "").endswith(f"?v={version}"):
+                    raise AssertionError(f"run {index}: native SSE url {sse.get('native')!r}")
                 if not any(f"/dev-bundle.js?v={version}" in url for url in requested_urls):
                     raise AssertionError(f"run {index}: versioned bundle was not requested")
                 if state_after["realmToken"] != realm_token:
@@ -518,6 +533,14 @@ def main() -> int:
                 ),
                 "no_full_page_reload": all(r["realm_token_unchanged"] for r in records),
                 "product_dev_app_auto_reload": "not verified (library-only wiring)",
+                "native_reload_contract": {
+                    "verified_layer": (
+                        "shared HmrUpdate shape carries a versioned native bundle URL; "
+                        "Rust hmr_reload preserves state in the same QuickJS realm"
+                    ),
+                    "android_device_reload": "not executed",
+                    "note": "Kotlin subscriber and JNI hmrReload call site are wiring only.",
+                },
                 "anb1_on_web_sse_path": "not applicable (ANB1 is Host/JNI only)",
             },
             "warmup": {

@@ -132,5 +132,5 @@ Current status — 2026-11-29 (supersedes the stale roadmap question that was he
 [x] Contract-level candlestick chart: na-candlestick / Custom:na-candlestick with attr:bars JSON string, native Android Canvas view, MarketPulse AOT demo, emulator evidence and staged showcase. Evidence: docs/evidence/ANDROID-MARKETPULSE.md and dist/showcases/market-pulse/.
 [ ] Shared virtualization primitive (na-data-grid) is still showcase-local; no reusable native-ui-core component exists.
 [x] Binary/zero-copy mutation protocol implemented (ANB1 + borrowed direct-ByteBuffer JNI); runtime theming, foldable-aware layout and hardware accessibility remain deferred — see docs/UNSUPPORTED-FEATURES.md.
-[x] angnative test command, validate-build-tools CI gate, CONTRIBUTORS.md and web-demo AOT migration are DONE (0.7.1 / earlier evidence). HMR product wiring is the remaining item, planned as 0.7.2.
+[x] angnative test command, validate-build-tools CI gate, CONTRIBUTORS.md and web-demo AOT migration are DONE (0.7.1 / earlier evidence). HMR product call sites wired in 0.7.2 (web opt-in + Android JNI subscriber); device reload still unverified.
 See STATUS.md for the single source of truth; do not re-add stale "not created" claims.
