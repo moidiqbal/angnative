@@ -78,6 +78,8 @@ class JniBridge(private val context: Context) {
   external fun nativeRuntimeBridgeMetricsJson(handle: Long): String?
   external fun nativeRuntimeBridgeLastErrorJson(handle: Long): String?
   external fun nativeRuntimeBridgeTakeHostTasks(handle: Long): String?
+  /** Execute a device capability request. */
+  external fun nativeRuntimeBridgeExecuteCapability(handle: Long, requestId: Int, capability: String, optionsJson: String?): Int
 
   private var hostHandle: Long = 0
   private var runtimeBridgeHandle: Long = 0
@@ -227,6 +229,12 @@ class JniBridge(private val context: Context) {
   fun hmrReload(moduleId: String, source: String): Int = runOnMainForNative {
     check(isInitialized) { "AngNative host not initialized" }
     nativeRuntimeBridgeHmrReload(runtimeBridgeHandle, moduleId, source)
+  }
+
+  /** Execute a device capability request. */
+  fun executeCapability(requestId: Int, capability: String, optionsJson: String?): Int = runOnMainForNative {
+    check(isInitialized) { "AngNative host not initialized" }
+    nativeRuntimeBridgeExecuteCapability(runtimeBridgeHandle, requestId, capability, optionsJson)
   }
 
   /** Process a JSON command batch through the Rust host. */
