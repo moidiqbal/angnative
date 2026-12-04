@@ -2458,7 +2458,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             result,
-            JsValue::String("function,undefined,function,object".to_string())
+            JsValue::String("function,function,function,object".to_string())
         );
         // The history/location shims are the platform surface the Router uses.
         bridge
