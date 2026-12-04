@@ -63,21 +63,23 @@ class JniBridge(private val context: Context) {
   external fun nativeHostNodeCount(handle: Long): Int
   external fun nativeHostSnapshot(handle: Long): String?
 
-  // Runtime bridge methods (unified host + QuickJS runtime)
-  external fun nativeRuntimeBridgeCreate(): Long
-  external fun nativeRuntimeBridgeDestroy(handle: Long, hostHandle: Long)
-  external fun nativeRuntimeBridgeDispatchEvent(handle: Long, nodeId: Long, eventName: String, payloadJson: String?): Int
-  external fun nativeRuntimeBridgeGetHost(handle: Long): Long
-  external fun nativeRuntimeBridgeLoadScript(handle: Long, source: String): Int
-  /** Reload one module in the existing JS realm; local state is preserved. */
-  external fun nativeRuntimeBridgeHmrReload(handle: Long, moduleId: String, source: String): Int
-  external fun nativeRuntimeBridgeLifecycleState(handle: Long): Int
-  external fun nativeRuntimeBridgeSuspend(handle: Long): Int
-  external fun nativeRuntimeBridgeResume(handle: Long): Int
-  external fun nativeRuntimeBridgeStop(handle: Long): Int
-  external fun nativeRuntimeBridgeMetricsJson(handle: Long): String?
-  external fun nativeRuntimeBridgeLastErrorJson(handle: Long): String?
-  external fun nativeRuntimeBridgeTakeHostTasks(handle: Long): String?
+   // Runtime bridge methods (unified host + QuickJS runtime)
+   external fun nativeRuntimeBridgeCreate(): Long
+   external fun nativeRuntimeBridgeDestroy(handle: Long, hostHandle: Long)
+   external fun nativeRuntimeBridgeDispatchEvent(handle: Long, nodeId: Long, eventName: String, payloadJson: String?): Int
+   external fun nativeRuntimeBridgeGetHost(handle: Long): Long
+   external fun nativeRuntimeBridgeLoadScript(handle: Long, source: String): Int
+   /** Reload one module in the existing JS realm; local state is preserved. */
+   external fun nativeRuntimeBridgeHmrReload(handle: Long, moduleId: String, source: String): Int
+   external fun nativeRuntimeBridgeLifecycleState(handle: Long): Int
+   external fun nativeRuntimeBridgeSuspend(handle: Long): Int
+   external fun nativeRuntimeBridgeResume(handle: Long): Int
+   external fun nativeRuntimeBridgeStop(handle: Long): Int
+   external fun nativeRuntimeBridgeMetricsJson(handle: Long): String?
+   external fun nativeRuntimeBridgeLastErrorJson(handle: Long): String?
+   external fun nativeRuntimeBridgeTakeHostTasks(handle: Long): String?
+   /** Execute a device capability request. */
+   external fun nativeRuntimeBridgeExecuteCapability(handle: Long, requestId: Int, capability: String, optionsJson: String?): Int
 
   private var hostHandle: Long = 0
   private var runtimeBridgeHandle: Long = 0
@@ -229,6 +231,12 @@ class JniBridge(private val context: Context) {
     nativeRuntimeBridgeHmrReload(runtimeBridgeHandle, moduleId, source)
   }
 
+  /** Execute a device capability request. */
+  fun executeCapability(requestId: Int, capability: String, optionsJson: String?): Int = runOnMainForNative {
+    check(isInitialized) { "AngNative host not initialized" }
+    nativeRuntimeBridgeExecuteCapability(runtimeBridgeHandle, requestId, capability, optionsJson)
+  }
+
   /** Process a JSON command batch through the Rust host. */
   fun processBatch(batchJson: String): String {
     val result = runOnMainForNative<String?> {
@@ -338,6 +346,15 @@ class JniBridge(private val context: Context) {
 
   fun onNativeDestroyView(nodeId: Long) {
     viewFactory?.onNativeDestroyView(nodeId)
+  }
+
+  /** Callback from Rust to execute a device capability. */
+  fun onNativeExecuteCapability(requestId: Int, capability: String, optionsJson: String?) {
+    // This will be called from Rust to execute a capability
+    // The actual execution is handled by AngNativeView's CapabilityManager
+    // We need to find the AngNativeView instance somehow
+    // For now, this is a placeholder - the actual integration would need
+    // a reference to the AngNativeView
   }
 
   /**

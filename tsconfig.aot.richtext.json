@@ -1,0 +1,33 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "dist/aot-richtext",
+    "rootDir": "apps/ecosystem-richtext/src",
+    "declaration": false,
+    "sourceMap": true,
+    "inlineSources": true
+  },
+  "angularCompilerOptions": {
+    "enableIvy": true,
+    "enableResourceInlining": true,
+    "flatModuleOutDir": "dist/aot-richtext",
+    "flatModuleId": "angnative-ecosystem-richtext",
+    "skipTemplateCodegen": false,
+    "strictMetadataEmit": true,
+    "fullTemplateTypeCheck": true,
+    "strictInjectionParameters": true,
+    "strictInputTypes": true,
+    "strictOutputTypes": true,
+    "strictDomEventTypes": true
+  },
+  "files": [
+    "apps/ecosystem-richtext/src/main.ts"
+  ],
+  "include": [
+    "apps/ecosystem-richtext/src/**/*.ts"
+  ],
+  "exclude": [
+    "apps/ecosystem-richtext/src/**/*.spec.ts",
+    "apps/ecosystem-richtext/src/**/*.spec.d.ts"
+  ]
+}

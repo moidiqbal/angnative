@@ -117,11 +117,16 @@ function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promi
  *    vN+1 content. State is preserved by the shared HmrRuntime.
  *  - Framework/package edits still require a full process restart.
  */
+interface HmrClient {
+  res: ServerResponse;
+  lastEventId: number;
+}
+
 export class DevServer {
   private config: DevConfig;
   private server: Server | null = null;
   private watchers: FSWatcher[] = [];
-  private readonly hmrClients = new Set<ServerResponse>();
+  private readonly hmrClients = new Set<HmrClient>();
   private pendingChange: Promise<void> | null = null;
   private hmrQueue: Promise<void> = Promise.resolve();
   private hmrVersion = 0;
@@ -131,6 +136,8 @@ export class DevServer {
   private ngcWatch: ChildProcess | null = null;
   private bundlePaths = new Map<number, BundlePaths>();
   private lastBundledHash: string | null = null;
+  private heartbeatInterval: NodeJS.Timeout | null = null;
+  private readonly HEARTBEAT_INTERVAL_MS = 15_000;
 
   constructor(config: Partial<DevConfig> = {}) {
     this.config = { ...DEFAULT_DEV_CONFIG, ...config };
@@ -161,6 +168,10 @@ export class DevServer {
       }
     });
 
+    // Disable server timeouts for SSE connections (keep-alive)
+    this.server.keepAliveTimeout = 0;
+    this.server.headersTimeout = 0;
+
     await new Promise<void>((resolve) => this.server!.listen(this.config.port, resolve));
 
     if (this.config.compileHook) {
@@ -182,6 +193,9 @@ export class DevServer {
     }
 
     console.log(`[angnative dev] server running on http://localhost:${this.getPort()}`);
+
+    // Start heartbeat to keep SSE connections alive (especially for Android OkHttp)
+    this.startHeartbeat();
   }
 
   /** Port actually bound (non-zero even when the config requests ephemeral). */
@@ -213,8 +227,14 @@ export class DevServer {
       res.write(`id: ${replay.version}\nevent: hmr\ndata: ${JSON.stringify(replay)}\n\n`);
     }
 
-    this.hmrClients.add(res);
-    req.on('close', () => this.hmrClients.delete(res));
+    const client: HmrClient = { res, lastEventId: this.hmrVersion };
+    this.hmrClients.add(client);
+
+    // Send initial heartbeat to confirm connection is alive
+    this.sendHeartbeat(client);
+
+    req.on('close', () => this.hmrClients.delete(client));
+    req.on('error', () => this.hmrClients.delete(client));
   }
 
   private hmrEventForVersion(version: number): HmrEvent {
@@ -251,9 +271,39 @@ export class DevServer {
     this.hmrVersion = version;
     const event = this.hmrEventForVersion(version);
     for (const client of this.hmrClients) {
-      client.write(`id: ${version}\nevent: hmr\ndata: ${JSON.stringify(event)}\n\n`);
+      client.lastEventId = version;
+      client.res.write(`id: ${version}\nevent: hmr\ndata: ${JSON.stringify(event)}\n\n`);
     }
     return event;
+  }
+
+  private sendHeartbeat(client: HmrClient): void {
+    try {
+      // SSE comment line acts as a heartbeat - keeps connection alive without
+      // triggering any client event handlers
+      client.res.write(`: heartbeat ${Date.now()}\n\n`);
+    } catch {
+      // Client disconnected, will be cleaned up on next publish
+      this.hmrClients.delete(client);
+    }
+  }
+
+  private startHeartbeat(): void {
+    if (this.heartbeatInterval) return;
+    this.heartbeatInterval = setInterval(() => {
+      for (const client of this.hmrClients) {
+        this.sendHeartbeat(client);
+      }
+    }, this.HEARTBEAT_INTERVAL_MS);
+    // Don't prevent process exit
+    this.heartbeatInterval.unref?.();
+  }
+
+  private stopHeartbeat(): void {
+    if (this.heartbeatInterval) {
+      clearInterval(this.heartbeatInterval);
+      this.heartbeatInterval = null;
+    }
   }
 
   /** Run one real non-watch incremental AOT compile; exposed for tests/evidence. */
@@ -694,8 +744,9 @@ export const hmrModule = { factory, hooks };
     }
     await this.stopNgcWatch();
     await this.hmrQueue.catch(() => undefined);
-    for (const client of this.hmrClients) client.end();
+    for (const client of this.hmrClients) client.res.end();
     this.hmrClients.clear();
+    this.stopHeartbeat();
     if (this.server) {
       await new Promise<void>((resolve) => this.server!.close(() => resolve()));
       this.server = null;
@@ -735,4 +786,9 @@ export async function devMain(configOverride: Partial<DevConfig> = {}): Promise<
   for (const line of hmrDeviceInstructions(server.getPort())) {
     console.log(`[angnative dev] device: ${line}`);
   }
+
+  // Keep the process alive until SIGINT/SIGTERM.
+  // The server.start() completes after ngc watch is ready, but the child
+  // processes (ngc watch, HTTP server) need the main process to stay alive.
+  await new Promise<void>(() => {});
 }

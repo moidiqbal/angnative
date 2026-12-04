@@ -16,6 +16,7 @@ import androidx.core.view.WindowCompat
 class MainActivity : AppCompatActivity() {
 
   private lateinit var angNativeView: AngNativeView
+  private var hmrSubscriber: HmrDevSubscriber? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -30,8 +31,19 @@ class MainActivity : AppCompatActivity() {
     angNativeView = AngNativeView(this)
     setContentView(angNativeView)
 
-    // Load the Hello World interactive app (bridges to Rust host)
-    angNativeView.loadHelloWorldApp()
+    // Boot the compiled Angular AOT bundle into the native view tree
+    angNativeView.loadAngularApp()
+
+    // Opt-in dev wiring: `adb reverse tcp:5173 tcp:5173` then launch with
+    // `--ez hmr true`. Not enabled in normal builds; no device claim is made.
+    if (intent.getBooleanExtra("hmr", false)) {
+      val baseUrl = intent.getStringExtra("hmrBaseUrl") ?: "http://10.0.2.2:5173"
+      hmrSubscriber = HmrDevSubscriber(
+        baseUrl,
+        { moduleId: String, source: String -> angNativeView.reloadModule(moduleId, source) },
+        { angNativeView.lastErrorJson() },
+      ).also { it.start() }
+    }
   }
 
   override fun onResume() {
@@ -45,8 +57,9 @@ class MainActivity : AppCompatActivity() {
   }
 
   override fun onDestroy() {
+    hmrSubscriber?.stop()
+    hmrSubscriber = null
     super.onDestroy()
     angNativeView.destroy()
   }
 }
-

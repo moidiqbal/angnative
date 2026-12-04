@@ -48,4 +48,8 @@ class MainActivity : AppCompatActivity() {
     super.onDestroy()
     angNativeView.destroy()
   }
+
+  override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+    return angNativeView.handleKeyDown(keyCode, event) || super.onKeyDown(keyCode, event)
+  }
 }

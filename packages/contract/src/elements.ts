@@ -33,6 +33,12 @@ export const ELEMENT_TAGS = {
   richText: 'na-rich-text',
   card: 'na-card',
   slot: 'na-slot',
+  // Navigation elements
+  stackNavigator: 'na-stack-navigator',
+  tabNavigator: 'na-tab-navigator',
+  screen: 'na-screen',
+  tabBar: 'na-tab-bar',
+  tabItem: 'na-tab-item',
 } as const;
 
 export type ElementTag = (typeof ELEMENT_TAGS)[keyof typeof ELEMENT_TAGS];
@@ -45,11 +51,17 @@ export const ACCESSIBILITY_ATTRIBUTES = {
   label: 'attr:aria-label',
   role: 'attr:role',
   hint: 'attr:hint',
+  liveRegion: 'attr:aria-live',
+  disabled: 'attr:aria-disabled',
+  checked: 'attr:aria-checked',
+  expanded: 'attr:aria-expanded',
+  selected: 'attr:aria-selected',
+  focusable: 'attr:focusable',
 } as const;
 export type AccessibilityAttribute = (typeof ACCESSIBILITY_ATTRIBUTES)[keyof typeof ACCESSIBILITY_ATTRIBUTES];
 
 /** Element kinds mirroring Rust `NodeType` (crates/angnative-core/src/node.rs). */
-export type ElementKind = 'view' | 'text' | 'button' | 'image' | 'scroll-view' | 'text-input' | 'custom';
+export type ElementKind = 'view' | 'text' | 'button' | 'image' | 'scroll-view' | 'text-input' | 'custom' | 'stack-navigator' | 'tab-navigator' | 'screen' | 'tab-bar' | 'tab-item';
 
 export interface ElementContract {
   readonly tag: ElementTag;
@@ -167,6 +179,41 @@ const SLOT_DEFAULTS: StyleMap = {
   height: 'auto',
 };
 
+const STACK_NAVIGATOR_DEFAULTS: StyleMap = {
+  width: 'auto',
+  height: 'auto',
+  flexDirection: 'column',
+};
+
+const TAB_NAVIGATOR_DEFAULTS: StyleMap = {
+  width: 'auto',
+  height: 'auto',
+  flexDirection: 'column',
+};
+
+const SCREEN_DEFAULTS: StyleMap = {
+  width: 'auto',
+  height: 'auto',
+  flexDirection: 'column',
+};
+
+const TAB_BAR_DEFAULTS: StyleMap = {
+  width: 'auto',
+  height: '56px',
+  flexDirection: 'row',
+  alignItems: 'center',
+  justifyContent: 'space-around',
+};
+
+const TAB_ITEM_DEFAULTS: StyleMap = {
+  width: 'auto',
+  height: 'auto',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  padding: '8px',
+};
+
 /* ---------- contracts ---------- */
 
 export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new Map([
@@ -181,6 +228,12 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       capabilities: [],
       recyclesView: false,
       hostsText: false,
+      accessibility: [
+        ACCESSIBILITY_ATTRIBUTES.label,
+        ACCESSIBILITY_ATTRIBUTES.role,
+        ACCESSIBILITY_ATTRIBUTES.hint,
+        ACCESSIBILITY_ATTRIBUTES.focusable,
+      ],
     },
   ],
   [
@@ -194,7 +247,11 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       capabilities: [],
       recyclesView: false,
       hostsText: true,
-      accessibility: [ACCESSIBILITY_ATTRIBUTES.label, ACCESSIBILITY_ATTRIBUTES.hint],
+      accessibility: [
+        ACCESSIBILITY_ATTRIBUTES.label,
+        ACCESSIBILITY_ATTRIBUTES.hint,
+        ACCESSIBILITY_ATTRIBUTES.liveRegion,
+      ],
     },
   ],
   [
@@ -250,6 +307,11 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       capabilities: ['text-input', 'focus'],
       recyclesView: false,
       hostsText: true,
+      accessibility: [
+        ACCESSIBILITY_ATTRIBUTES.label,
+        ACCESSIBILITY_ATTRIBUTES.hint,
+        ACCESSIBILITY_ATTRIBUTES.disabled,
+      ],
     },
   ],
   [
@@ -267,6 +329,10 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
         ACCESSIBILITY_ATTRIBUTES.label,
         ACCESSIBILITY_ATTRIBUTES.role,
         ACCESSIBILITY_ATTRIBUTES.hint,
+        ACCESSIBILITY_ATTRIBUTES.disabled,
+        ACCESSIBILITY_ATTRIBUTES.checked,
+        ACCESSIBILITY_ATTRIBUTES.expanded,
+        ACCESSIBILITY_ATTRIBUTES.selected,
       ],
     },
   ],
@@ -281,6 +347,13 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       capabilities: ['toggle'],
       recyclesView: false,
       hostsText: false,
+      accessibility: [
+        ACCESSIBILITY_ATTRIBUTES.label,
+        ACCESSIBILITY_ATTRIBUTES.role,
+        ACCESSIBILITY_ATTRIBUTES.hint,
+        ACCESSIBILITY_ATTRIBUTES.checked,
+        ACCESSIBILITY_ATTRIBUTES.disabled,
+      ],
     },
   ],
   [
@@ -307,6 +380,11 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       capabilities: ['chart'],
       recyclesView: false,
       hostsText: false,
+      accessibility: [
+        ACCESSIBILITY_ATTRIBUTES.label,
+        ACCESSIBILITY_ATTRIBUTES.hint,
+        ACCESSIBILITY_ATTRIBUTES.role,
+      ],
     },
   ],
   [
@@ -333,6 +411,11 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       capabilities: ['chart'],
       recyclesView: false,
       hostsText: false,
+      accessibility: [
+        ACCESSIBILITY_ATTRIBUTES.label,
+        ACCESSIBILITY_ATTRIBUTES.hint,
+        ACCESSIBILITY_ATTRIBUTES.role,
+      ],
     },
   ],
   [
@@ -346,6 +429,11 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       capabilities: ['calendar'],
       recyclesView: false,
       hostsText: false,
+      accessibility: [
+        ACCESSIBILITY_ATTRIBUTES.label,
+        ACCESSIBILITY_ATTRIBUTES.hint,
+        ACCESSIBILITY_ATTRIBUTES.role,
+      ],
     },
   ],
   [
@@ -359,7 +447,11 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       capabilities: ['rich-text'],
       recyclesView: false,
       hostsText: false,
-      accessibility: [ACCESSIBILITY_ATTRIBUTES.label, ACCESSIBILITY_ATTRIBUTES.hint],
+      accessibility: [
+        ACCESSIBILITY_ATTRIBUTES.label,
+        ACCESSIBILITY_ATTRIBUTES.hint,
+        ACCESSIBILITY_ATTRIBUTES.role,
+      ],
     },
   ],
   [
@@ -373,7 +465,12 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       capabilities: ['card'],
       recyclesView: false,
       hostsText: false,
-      accessibility: [ACCESSIBILITY_ATTRIBUTES.label, ACCESSIBILITY_ATTRIBUTES.hint],
+      accessibility: [
+        ACCESSIBILITY_ATTRIBUTES.label,
+        ACCESSIBILITY_ATTRIBUTES.hint,
+        ACCESSIBILITY_ATTRIBUTES.role,
+        ACCESSIBILITY_ATTRIBUTES.focusable,
+      ],
     },
   ],
   [
@@ -387,6 +484,77 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       capabilities: ['slot'],
       recyclesView: false,
       hostsText: false,
+    },
+  ],
+  [
+    ELEMENT_TAGS.stackNavigator,
+    {
+      tag: ELEMENT_TAGS.stackNavigator,
+      kind: 'stack-navigator',
+      nodeType: 'Custom:na-stack-navigator',
+      defaultStyles: STACK_NAVIGATOR_DEFAULTS,
+      allowedChildren: ['na-screen'],
+      capabilities: ['navigation', 'stack'],
+      recyclesView: false,
+      hostsText: false,
+    },
+  ],
+  [
+    ELEMENT_TAGS.tabNavigator,
+    {
+      tag: ELEMENT_TAGS.tabNavigator,
+      kind: 'tab-navigator',
+      nodeType: 'Custom:na-tab-navigator',
+      defaultStyles: TAB_NAVIGATOR_DEFAULTS,
+      allowedChildren: ['na-screen', 'na-tab-bar'],
+      capabilities: ['navigation', 'tabs'],
+      recyclesView: false,
+      hostsText: false,
+    },
+  ],
+  [
+    ELEMENT_TAGS.screen,
+    {
+      tag: ELEMENT_TAGS.screen,
+      kind: 'screen',
+      nodeType: 'Custom:na-screen',
+      defaultStyles: SCREEN_DEFAULTS,
+      allowedChildren: 'any',
+      capabilities: ['screen', 'navigation'],
+      recyclesView: false,
+      hostsText: false,
+    },
+  ],
+  [
+    ELEMENT_TAGS.tabBar,
+    {
+      tag: ELEMENT_TAGS.tabBar,
+      kind: 'tab-bar',
+      nodeType: 'Custom:na-tab-bar',
+      defaultStyles: TAB_BAR_DEFAULTS,
+      allowedChildren: ['na-tab-item'],
+      capabilities: ['tab-bar'],
+      recyclesView: false,
+      hostsText: false,
+    },
+  ],
+  [
+    ELEMENT_TAGS.tabItem,
+    {
+      tag: ELEMENT_TAGS.tabItem,
+      kind: 'tab-item',
+      nodeType: 'Custom:na-tab-item',
+      defaultStyles: TAB_ITEM_DEFAULTS,
+      allowedChildren: ['na-text', 'na-image'],
+      capabilities: ['tab-item'],
+      recyclesView: false,
+      hostsText: false,
+      accessibility: [
+        ACCESSIBILITY_ATTRIBUTES.label,
+        ACCESSIBILITY_ATTRIBUTES.hint,
+        ACCESSIBILITY_ATTRIBUTES.selected,
+        ACCESSIBILITY_ATTRIBUTES.role,
+      ],
     },
   ],
 ]);

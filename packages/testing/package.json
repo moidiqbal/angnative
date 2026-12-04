@@ -1,6 +1,6 @@
 {
   "name": "@angnative/testing",
-  "version": "0.1.0",
+  "version": "0.11.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -19,22 +19,22 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "@angnative/core": "0.1.0",
-    "@angnative/contract": "0.1.0",
-    "@angnative/common": "0.1.0",
-    "@angnative/platform": "0.1.0"
+    "@angnative/core": "workspace:*",
+    "@angnative/contract": "workspace:*",
+    "@angnative/common": "workspace:*",
+    "@angnative/platform": "workspace:*"
   },
   "devDependencies": {
-    "@angnative/core": "0.1.0",
-    "@angnative/contract": "0.1.0",
-    "@angnative/common": "0.1.0",
-    "@angnative/platform": "0.1.0",
+    "@angnative/core": "workspace:*",
+    "@angnative/contract": "workspace:*",
+    "@angnative/common": "workspace:*",
+    "@angnative/platform": "workspace:*",
     "vitest": "5.1.2"
   },
   "dependencies": {
-    "@angnative/core": "0.1.0",
-    "@angnative/contract": "0.1.0",
-    "@angnative/common": "0.1.0",
-    "@angnative/platform": "0.1.0"
+    "@angnative/core": "workspace:*",
+    "@angnative/contract": "workspace:*",
+    "@angnative/common": "workspace:*",
+    "@angnative/platform": "workspace:*"
   }
 }

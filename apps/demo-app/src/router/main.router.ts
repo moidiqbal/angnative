@@ -83,6 +83,13 @@ bootstrapApplication(RouterAppComponent, {
     });
     router.initialNavigation();
     globalThis.__navigate = (url: string) => router.navigateByUrl(url);
+    // Expose router internals for test verification
+    (globalThis as any).__ngRouter = {
+      provideRouter,
+      RouterModule: undefined, // not used in standalone
+      Router,
+      ROUTES: routes,
+    };
   })
   .catch((err: unknown) => {
     globalThis.__routerError = String((err as { message?: string })?.message ?? err);

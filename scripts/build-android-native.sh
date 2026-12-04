@@ -64,6 +64,15 @@ esac
 DESTINATIONS=(
   "${REPO_ROOT}/platforms/android/app/src/main/jniLibs"
   "${REPO_ROOT}/showcases/ecosystem-core/app/src/main/jniLibs"
+  "${REPO_ROOT}/showcases/material/app/src/main/jniLibs"
+  "${REPO_ROOT}/showcases/ngzorro/app/src/main/jniLibs"
+  "${REPO_ROOT}/showcases/primeng/app/src/main/jniLibs"
+  "${REPO_ROOT}/showcases/spartan/app/src/main/jniLibs"
+  "${REPO_ROOT}/showcases/taiga/app/src/main/jniLibs"
+  "${REPO_ROOT}/showcases/ecosystem-calendar/app/src/main/jniLibs"
+  "${REPO_ROOT}/showcases/ecosystem-charts/app/src/main/jniLibs"
+  "${REPO_ROOT}/showcases/ecosystem-grid/app/src/main/jniLibs"
+  "${REPO_ROOT}/showcases/ecosystem-richtext/app/src/main/jniLibs"
 )
 
 for rust_target in "${TARGETS[@]}"; do

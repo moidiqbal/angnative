@@ -225,6 +225,16 @@ char* angnative_runtime_bridge_last_error_json(AngNativeRuntimeBridgeHandle hand
  * result with angnative_runtime_bridge_free_string. */
 char* angnative_runtime_bridge_take_host_tasks(AngNativeRuntimeBridgeHandle handle);
 
+/** Execute a device capability request from the JS runtime.
+ * Returns 0 on success, 1 on invalid handle / script-style error, 2
+ * (LOAD_SCRIPT_PANIC) when called from the wrong thread or on panic.
+ * The capability is executed asynchronously and the result is delivered
+ * via the JS callback `na_onCapabilityResult`. */
+int32_t angnative_runtime_bridge_execute_capability(AngNativeRuntimeBridgeHandle handle,
+                                                    int32_t request_id,
+                                                    const char* capability,
+                                                    const char* options_json);
+
 void angnative_runtime_bridge_free_string(char* ptr);
 
 /** Optional native callback for structured runtime errors. */

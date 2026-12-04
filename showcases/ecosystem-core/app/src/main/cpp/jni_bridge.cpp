@@ -675,3 +675,28 @@ Java_com_angnative_app_JniBridge_nativeRuntimeBridgeTakeHostTasks(JNIEnv* env, j
   const char* json = angnative_runtime_bridge_take_host_tasks(b);
   return runtimeStringToJString(env, json);
 }
+
+/** Execute a device capability request from the JS runtime. */
+extern "C" JNIEXPORT jint JNICALL
+Java_com_angnative_app_JniBridge_nativeRuntimeBridgeExecuteCapability(JNIEnv* env, jobject /*thiz*/,
+                                                                      jlong handle, jint requestId,
+                                                                      jstring capability, jstring optionsJson) {
+  AngNativeRuntimeBridgeHandle b = static_cast<AngNativeRuntimeBridgeHandle>(handle);
+  if (b == 0) return 1;
+  
+  const char* cap = env->GetStringUTFChars(capability, nullptr);
+  if (cap == nullptr) return 1;
+  
+  const char* options = optionsJson != nullptr
+      ? env->GetStringUTFChars(optionsJson, nullptr)
+      : nullptr;
+  
+  int rc = angnative_runtime_bridge_execute_capability(b, static_cast<int>(requestId), cap, options);
+  
+  env->ReleaseStringUTFChars(capability, cap);
+  if (options != nullptr) {
+    env->ReleaseStringUTFChars(optionsJson, options);
+  }
+  
+  return static_cast<jint>(rc);
+}

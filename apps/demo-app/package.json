@@ -15,11 +15,11 @@
     "@angular/core": "22.3.0",
     "@angular/common": "22.3.0",
     "@angular/compiler": "22.3.0",
-    "@angnative/core": "0.1.0",
-    "@angnative/common": "0.1.0",
-    "@angnative/platform": "0.1.0",
-    "@angnative/contract": "0.1.0",
-    "@angnative/web": "0.1.0",
+    "@angnative/core": "workspace:*",
+    "@angnative/common": "workspace:*",
+    "@angnative/platform": "workspace:*",
+    "@angnative/contract": "workspace:*",
+    "@angnative/web": "workspace:*",
     "rxjs": "7.8.2"
   },
   "devDependencies": {

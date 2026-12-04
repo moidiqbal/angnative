@@ -28,7 +28,7 @@ describe('element contracts (§8 / D9 na- prefix)', () => {
   });
 
   it('has 16 element contracts', () => {
-    expect(ELEMENT_CONTRACTS.size).toBe(16);
+    expect(ELEMENT_CONTRACTS.size).toBe(21);
     expect(getContract('na-card')!.nodeType).toBe('Custom:na-card');
     expect(getContract('na-rich-text')!.nodeType).toBe('Custom:na-rich-text');
     expect(getContract('na-chart')!.nodeType).toBe('Custom:na-chart');

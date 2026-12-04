@@ -56,3 +56,10 @@ date 14nov2026_google.txt
 *.swp
 .DS_Store
 Thumbs.db
+.temp_files/
+acp-sessions/
+
+.wrongstack/
+/.wrongstack/*
+!/.wrongstack/
+!/.wrongstack/project.json

@@ -1,6 +1,6 @@
 {
   "name": "angnative-monorepo",
-  "version": "0.1.0",
+  "version": "0.11.0",
   "private": true,
   "description": "High-performance Angular Native cross-platform application framework powered by Rust",
   "workspaces": [
@@ -50,9 +50,9 @@
   "author": "AngNative Team",
   "license": "MIT",
   "devDependencies": {
-    "@angnative/common": "0.1.0",
-    "@angnative/platform": "0.1.0",
-    "@angnative/web": "0.1.0",
+    "@angnative/common": "workspace:*",
+    "@angnative/platform": "workspace:*",
+    "@angnative/web": "workspace:*",
     "@angular/animations": "22.3.0",
     "@angular/compiler-cli": "22.3.0",
     "@angular/core": "22.3.0",

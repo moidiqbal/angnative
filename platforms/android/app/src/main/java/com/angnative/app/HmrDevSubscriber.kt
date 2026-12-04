@@ -71,41 +71,45 @@ class HmrDevSubscriber(
     }
   }
 
-  private fun streamOnce() {
-    var connection: HttpURLConnection? = null
-    try {
-      val endpoint = URL("${baseUrl.trimEnd('/')}/hmr")
-      connection = endpoint.openConnection() as HttpURLConnection
-      connection.setRequestProperty("Accept", "text/event-stream")
-      // Tell the dev server the last version we applied so a missed event can
-      // be replayed from the immutable versioned bundle.
-      connection.setRequestProperty("Last-Event-ID", lastAppliedVersion.toString())
-      connection.connectTimeout = 5_000
-      connection.readTimeout = 0
-      activeConnection = connection
-      Log.i(TAG, "connected to ${endpoint}")
-      val reader = BufferedReader(InputStreamReader(connection.inputStream))
-      var namedEvent = ""
-      while (running) {
-        // EOF is a dropped connection, not a clean exit: let consume() back off.
-        val line = reader.readLine() ?: throw IOException("HMR stream closed")
-        when {
-          line.startsWith("event:") -> namedEvent = line.removePrefix("event:").trim()
-          line.startsWith("data:") && namedEvent == "hmr" -> {
-            namedEvent = ""
-            val update = JSONObject(line.removePrefix("data:").trim())
-            // Only advance the replay cursor after a successful reload. A failed
-            // fetch/reload keeps the same Last-Event-ID so the server replays it.
-            applyUpdate(update)
-            lastAppliedVersion = update.optLong("version", lastAppliedVersion)
-          }
-        }
-      }
-    } finally {
-      connection?.disconnect()
-      if (activeConnection === connection) activeConnection = null
-    }
-  }
+   private fun streamOnce() {
+     var connection: HttpURLConnection? = null
+     try {
+       val endpoint = URL("${baseUrl.trimEnd('/')}/hmr")
+       connection = endpoint.openConnection() as HttpURLConnection
+       connection.setRequestProperty("Accept", "text/event-stream")
+       // Tell the dev server the last version we applied so a missed event can
+       // be replayed from the immutable versioned bundle.
+       connection.setRequestProperty("Last-Event-ID", lastAppliedVersion.toString())
+       connection.connectTimeout = 5_000
+       connection.readTimeout = 0
+       activeConnection = connection
+       Log.i(TAG, "connected to ${endpoint}")
+       val reader = BufferedReader(InputStreamReader(connection.inputStream))
+       var namedEvent = ""
+       while (running) {
+         // EOF is a dropped connection, not a clean exit: let consume() back off.
+         val line = reader.readLine() ?: throw IOException("HMR stream closed")
+         when {
+           line.startsWith(":") -> {
+             // Heartbeat/comment line - ignore but confirms connection is alive
+             Log.v(TAG, "HMR heartbeat: $line")
+           }
+           line.startsWith("event:") -> namedEvent = line.removePrefix("event:").trim()
+           line.startsWith("data:") && namedEvent == "hmr" -> {
+             namedEvent = ""
+             val update = JSONObject(line.removePrefix("data:").trim())
+             // Only advance the replay cursor after a successful reload. A failed
+             // fetch/reload keeps the same Last-Event-ID so the server replays it.
+             applyUpdate(update)
+             lastAppliedVersion = update.optLong("version", lastAppliedVersion)
+           }
+         }
+       }
+     } finally {
+       connection?.disconnect()
+       if (activeConnection === connection) activeConnection = null
+     }
+   }
 
   private fun applyUpdate(update: JSONObject) {
     val moduleId = update.getString("moduleId")

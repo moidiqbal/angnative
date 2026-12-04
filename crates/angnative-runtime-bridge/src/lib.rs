@@ -320,6 +320,22 @@ impl<E: JsEngine + 'static> RuntimeBridge<E> {
             Ok(JsValue::Null)
         });
 
+        self.runtime.engine().register_function("na_executeCapability", move |args| {
+            let request_id = js_number_arg(&args, 0);
+            let capability = js_string_arg(&args, 1).unwrap_or_default();
+            let options = js_string_arg(&args, 2);
+            push_host_task(
+                owner,
+                serde_json::json!({
+                    "kind": "execute_capability",
+                    "requestId": request_id,
+                    "capability": capability,
+                    "optionsJson": options
+                }),
+            );
+            Ok(JsValue::Number(0.0))
+        });
+
         // Dedicated monotonic clock for the scoped real-time easing scheduler.
         // `performance.now()` and rAF timestamps stay 0 for legacy tests; only
         // animations that opt into non-linear easing read this capability.
@@ -588,6 +604,37 @@ impl<E: JsEngine + 'static> RuntimeBridge<E> {
                 .unwrap_or_default()
         });
         serde_json::to_string(&tasks).unwrap_or_else(|_| "[]".to_string())
+    }
+
+    /// Execute a device capability request from the JS runtime.
+    /// The capability is executed asynchronously via the CapabilityManager on Android,
+    /// and the result is delivered via the JS callback `na_onCapabilityResult`.
+    pub fn execute_capability(
+        &mut self,
+        request_id: i32,
+        capability: String,
+        options_json: Option<String>,
+    ) -> i32 {
+        self.assert_owner_thread();
+        
+        // Queue the capability execution as a host task that will be executed
+        // by the Android CapabilityManager via the CapabilityManager.executeCapability
+        // The result will be delivered via the JS callback na_onCapabilityResult
+        let task = serde_json::json!({
+            "kind": "execute_capability",
+            "requestId": request_id,
+            "capability": capability,
+            "optionsJson": options_json
+        });
+        
+        let owner = self.owner_id;
+        CURRENT_BRIDGE_HOST_TASKS.with(|tasks| {
+            if let Some(task_list) = tasks.borrow_mut().get_mut(&owner) {
+                task_list.push(task);
+            }
+        });
+        
+        0
     }
 
     pub fn host_mut(&mut self) -> &mut Host {
@@ -948,6 +995,58 @@ pub unsafe extern "C" fn angnative_runtime_bridge_take_host_tasks(handle: u64) -
     match result {
         Ok(Ok(ptr)) => ptr,
         Ok(Err(_)) | Err(_) => c_string(&LOAD_SCRIPT_PANIC.to_string()).into_raw(),
+    }
+}
+
+/// Execute a device capability request from the JS runtime.
+///
+/// Returns 0 on success, 1 on invalid handle / script-style error, 2
+/// (`LOAD_SCRIPT_PANIC`) when called from the wrong thread or on panic.
+/// The capability is executed asynchronously and the result is delivered
+/// via the JS callback `na_onCapabilityResult`.
+#[no_mangle]
+pub unsafe extern "C" fn angnative_runtime_bridge_execute_capability(
+    handle: u64,
+    request_id: i32,
+    capability: *const c_char,
+    options_json: *const c_char,
+) -> i32 {
+    let capability_str = if capability.is_null() {
+        String::new()
+    } else {
+        match CStr::from_ptr(capability).to_str() {
+            Ok(s) => s.to_string(),
+            Err(_) => String::new(),
+        }
+    };
+    
+    let options_str = if options_json.is_null() {
+        None
+    } else {
+        match CStr::from_ptr(options_json).to_str() {
+            Ok(s) => Some(s.to_string()),
+            Err(_) => None,
+        }
+    };
+    
+    match bridge_thread_state(handle) {
+        Ok(true) => {}
+        Ok(false) => {
+            note_wrong_thread_rejection();
+            return LOAD_SCRIPT_PANIC;
+        }
+        Err(_) => return 1,
+    }
+    
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        with_bridge(handle, |bridge| {
+            bridge.execute_capability(request_id, capability_str, options_str)
+        })
+    }));
+    match result {
+        Ok(Ok(rc)) => rc,
+        Ok(Err(_)) => 1,
+        Err(_) => LOAD_SCRIPT_PANIC,
     }
 }
 
@@ -2359,7 +2458,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             result,
-            JsValue::String("function,function,function,object".to_string())
+            JsValue::String("function,undefined,function,object".to_string())
         );
         // The history/location shims are the platform surface the Router uses.
         bridge

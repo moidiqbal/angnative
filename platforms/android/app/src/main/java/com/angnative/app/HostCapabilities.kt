@@ -23,7 +23,10 @@ import org.json.JSONObject
 import java.util.Locale
 import java.util.concurrent.Executors
 
-class HostCapabilities(private val jniBridge: JniBridge) {
+class HostCapabilities(
+  private val jniBridge: JniBridge,
+  private val capabilityManager: CapabilityManager?
+) {
 
   private val mainLooper = Looper.getMainLooper()
   private val mainHandler = Handler(mainLooper)
@@ -44,6 +47,7 @@ class HostCapabilities(private val jniBridge: JniBridge) {
     private const val KIND_FETCH = "fetch"
     private const val KIND_TIMER_SCHEDULE = "timerSchedule"
     private const val KIND_TIMER_CANCEL = "timerCancel"
+    private const val KIND_EXECUTE_CAPABILITY = "execute_capability"
   }
 
   /**
@@ -115,6 +119,7 @@ class HostCapabilities(private val jniBridge: JniBridge) {
       raw.contains("cancel") && raw.contains("timer") -> KIND_TIMER_CANCEL
       raw.contains("interval") && raw.contains("cancel") -> KIND_TIMER_CANCEL
       raw.contains("timer") || raw.contains("interval") -> KIND_TIMER_SCHEDULE
+      raw.contains("execute_capability") || raw.contains("executeCapability") -> KIND_EXECUTE_CAPABILITY
       else -> null
     }
   }
@@ -135,6 +140,7 @@ class HostCapabilities(private val jniBridge: JniBridge) {
         val generation = longValue(task, "generation", "gen", default = -1L)
         mainHandler.post { cancelTimer(id, generation) }
       }
+      KIND_EXECUTE_CAPABILITY -> dispatchExecuteCapability(task)
       else -> Log.w(TAG, "Unknown host capability task: ${task.toString().take(160)}")
     }
   }
@@ -163,6 +169,19 @@ class HostCapabilities(private val jniBridge: JniBridge) {
       val script = "na_onFetchResult($id, ${result.status}, " +
         "${JSONObject.quote(result.bodyText)}, ${JSONObject.quote(result.headersJson)}); 0;"
       callScript(script)
+    }
+  }
+
+  private fun dispatchExecuteCapability(task: JSONObject) {
+    val requestId = intValue(task, "requestId", "id")
+    val capability = stringValue(task, "capability") ?: return
+    val optionsJson = stringValue(task, "optionsJson", "options")
+    capabilityManager?.let { mgr ->
+      val callback = object : CapabilityCallback {
+        override val requestId: Int = requestId
+        override val capability: String = capability
+      }
+      mgr.executeCapability(requestId, capability, optionsJson, callback)
     }
   }
 
@@ -279,6 +298,11 @@ class HostCapabilities(private val jniBridge: JniBridge) {
   private fun longValue(obj: JSONObject, vararg names: String, default: Long = 0L): Long {
     val raw = stringValue(obj, *names) ?: return default
     return raw.toLongOrNull() ?: raw.toDoubleOrNull()?.toLong() ?: default
+  }
+
+  private fun intValue(obj: JSONObject, vararg names: String, default: Int = 0): Int {
+    val raw = stringValue(obj, *names) ?: return default
+    return raw.toIntOrNull() ?: raw.toDoubleOrNull()?.toInt() ?: default
   }
 
   private fun boolValue(obj: JSONObject, vararg names: String): Boolean {

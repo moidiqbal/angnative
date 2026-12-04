@@ -15,8 +15,11 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -30,10 +33,25 @@ class NativeViewFactory(
   private val context: Context,
   private val rootContainer: ViewGroup,
   private val onPress: (Long) -> Unit = {}
-) {
+) : NativeViewSink {
   private val views = mutableMapOf<Long, View>()
   private val rootIds = mutableSetOf<Long>()
+  private val childParents = mutableMapOf<Long, Long>()
+  /** Angular-declared actions, recorded from `attr:data-action` properties. */
+  private val actionByNode = mutableMapOf<Long, String>()
   private val density = context.resources.displayMetrics.density
+  /** Focus order for keyboard navigation (Tab order). */
+  private val focusOrder = mutableListOf<Long>()
+  /** Currently focused node ID. */
+  private var currentFocusNodeId: Long? = null
+
+  companion object {
+    /** Canonical tags emitted by the Angular native renderer for custom primitives. */
+    const val CUSTOM_LIST_TAG = "Custom:na-list"
+    const val CUSTOM_SWITCH_TAG = "Custom:na-switch"
+    const val CUSTOM_ACTIVITY_INDICATOR_TAG = "Custom:na-activity-indicator"
+    const val CUSTOM_CANDLESTICK_TAG = "Custom:na-candlestick"
+  }
 
   /** Mark a node as a root: it will be attached directly to [rootContainer]. */
   fun setRootNode(nodeId: Long) {
@@ -49,18 +67,29 @@ class NativeViewFactory(
   }
 
   /** PlatformOp::Create */
-  fun onNativeCreateView(nodeId: Long, viewType: String) {
+  override fun onNativeCreateView(nodeId: Long, viewType: String) {
     if (views.containsKey(nodeId)) return
     val view = createViewForType(nodeId, viewType)
     view.layoutParams = frameParams()
     views[nodeId] = view
+    // Angular registers (click) listeners on component host nodes, which may
+    // be ancestors of the tappable text view. Make every node clickable so a
+    // real tap can be dispatched up the ancestor chain.
+    view.isClickable = true
+    view.setOnClickListener { onPress(nodeId) }
+    // Keyboard navigation: add focusable views to focus order
+    if (view.isFocusable || view is EditText || view is Button || view is Switch) {
+      view.isFocusable = true
+      view.isFocusableInTouchMode = true
+      focusOrder.add(nodeId)
+    }
     if (nodeId in rootIds && view.parent == null) {
       rootContainer.addView(view, frameParams())
     }
   }
 
   /** PlatformOp::SetFrame — geometry from LayoutResponseJson (dp -> px). */
-  fun onNativeSetFrame(nodeId: Long, x: Float, y: Float, width: Float, height: Float) {
+  override fun onNativeSetFrame(nodeId: Long, x: Float, y: Float, width: Float, height: Float) {
     val view = views[nodeId] ?: return
     val lp = view.layoutParams as? FrameLayout.LayoutParams ?: frameParams()
     // Keep WRAP_CONTENT when layout reports no usable dimension (e.g. text).
@@ -72,17 +101,17 @@ class NativeViewFactory(
   }
 
   /** PlatformOp::SetProps — ViewProps JSON { text, styles, properties }. */
-  fun onNativeSetProps(nodeId: Long, propsJson: String) {
+  override fun onNativeSetProps(nodeId: Long, propsJson: String) {
     val view = views[nodeId] ?: return
     try {
       val props = JSONObject(propsJson)
       val styles = props.optJSONObject("styles")
       if (styles != null) {
-        for (key in styles.keys()) applyStyle(view, key, styles.optString(key))
+        for (key in styles.keys()) applyProp(nodeId, view, key, styles.optString(key))
       }
       val properties = props.optJSONObject("properties")
       if (properties != null) {
-        for (key in properties.keys()) applyStyle(view, key, properties.optString(key))
+        for (key in properties.keys()) applyProp(nodeId, view, key, properties.optString(key))
       }
       // `optString` returns the literal "null" for JSON null. Only a real
       // string value may overwrite text set by a SetText op.
@@ -96,39 +125,41 @@ class NativeViewFactory(
   }
 
   /** PlatformOp::SetText */
-  fun onNativeSetText(nodeId: Long, text: String) {
+  override fun onNativeSetText(nodeId: Long, text: String) {
     val view = views[nodeId] ?: return
     if (view is TextView) view.text = text
   }
 
   /** PlatformOp::Append */
-  fun onNativeAppendChild(parentId: Long, childId: Long) {
+  override fun onNativeAppendChild(parentId: Long, childId: Long) {
     attachChild(parentId, childId, -1)
   }
 
   /** PlatformOp::Insert */
-  fun onNativeInsertChild(parentId: Long, childId: Long, index: Int) {
+  override fun onNativeInsertChild(parentId: Long, childId: Long, index: Int) {
     attachChild(parentId, childId, index)
   }
 
   /** PlatformOp::Remove */
-  fun onNativeRemoveChild(parentId: Long, childId: Long) {
+  override fun onNativeRemoveChild(parentId: Long, childId: Long) {
     val parent = views[parentId] as? ViewGroup ?: return
     val child = views[childId] ?: return
     parent.removeView(child)
   }
 
   /** PlatformOp::Destroy */
-  fun onNativeDestroyView(nodeId: Long) {
+  override fun onNativeDestroyView(nodeId: Long) {
     val view = views.remove(nodeId) ?: return
     (view.parent as? ViewGroup)?.removeView(view)
   }
 
   /** Apply a LayoutResponseJson to the registry: { "nodes": [rects] }. */
-  fun applyLayoutResult(layoutJson: String) {
+  fun applyLayoutResult(layoutJson: String): Boolean {
     try {
       val response = JSONObject(layoutJson)
-      val rects = response.optJSONArray("nodes") ?: return
+      if (response.has("error")) return false
+      val rects = response.optJSONArray("nodes") ?: return false
+      if (rects.length() == 0) return false
       for (i in 0 until rects.length()) {
         val rect = rects.getJSONObject(i)
         onNativeSetFrame(
@@ -139,18 +170,38 @@ class NativeViewFactory(
           rect.optDouble("height").toFloat()
         )
       }
+      return true
     } catch (e: Exception) {
-      // Layout error surfaced in the host's last_error; nothing to apply.
+      // Caller logs bridge.lastError(); report the failed apply explicitly.
+      return false
     }
   }
+
+  /** Node id of the first Button whose text matches (used by E2E tap proofs). */
+  fun findButtonIdByText(text: String): Long? =
+    views.entries.firstOrNull { (_, v) -> v is TextView && v.text.toString() == text }?.key
+
+  /** Current text of a native TextView node (used by E2E assertions). */
+  fun textOf(nodeId: Long): String? = (views[nodeId] as? TextView)?.text?.toString()
 
   fun clear() {
     views.clear()
     rootIds.clear()
+    childParents.clear()
+    actionByNode.clear()
     rootContainer.removeAllViews()
   }
 
+  fun parentOf(nodeId: Long): Long? = childParents[nodeId]
+
+  /** Angular-declared action for a node (e.g. `refresh` on a pressable). */
+  fun actionOf(nodeId: Long): String? = actionByNode[nodeId]
+
+  /** Live view for a node id (used by instrumentation tag/type assertions). */
+  fun viewFor(nodeId: Long): View? = views[nodeId]
+
   private fun attachChild(parentId: Long, childId: Long, index: Int) {
+    childParents[childId] = parentId
     val parent = views[parentId] as? ViewGroup ?: return
     val child = views[childId] ?: return
     (child.parent as? ViewGroup)?.removeView(child)
@@ -170,6 +221,16 @@ class NativeViewFactory(
 
   private fun createViewForType(nodeId: Long, viewType: String): View {
     return when (viewType) {
+      CUSTOM_LIST_TAG -> FrameLayout(context).apply { markCanonicalTag(CUSTOM_LIST_TAG) }
+      CUSTOM_SWITCH_TAG, "Switch" ->
+        Switch(context).apply { markCanonicalTag(CUSTOM_SWITCH_TAG) }
+      CUSTOM_ACTIVITY_INDICATOR_TAG, "ActivityIndicator" ->
+        ProgressBar(context).apply {
+          isIndeterminate = true
+          markCanonicalTag(CUSTOM_ACTIVITY_INDICATOR_TAG)
+        }
+      CUSTOM_CANDLESTICK_TAG ->
+        CandlestickView(context).apply { markCanonicalTag(CUSTOM_CANDLESTICK_TAG) }
       "View", "Custom", "ScrollView" -> FrameLayout(context)
       "Text" -> TextView(context).apply {
         gravity = Gravity.CENTER_VERTICAL
@@ -190,9 +251,31 @@ class NativeViewFactory(
         setOnClickListener { onPress(nodeId) }
       }
       "Image" -> ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
-      "Switch" -> Switch(context)
-      "ActivityIndicator" -> ProgressBar(context).apply { isIndeterminate = true }
       else -> View(context)
+    }
+  }
+
+  /** Tag the view (and its accessibility label) with the canonical primitive id. */
+  private fun View.markCanonicalTag(canonicalTag: String) {
+    tag = canonicalTag
+    contentDescription = canonicalTag
+  }
+
+  /** Route element-specific properties before the generic style mapping. */
+  private fun applyProp(nodeId: Long, view: View, key: String, value: String) {
+    when {
+      (key == "bars" || key == "attr:bars") && view is CandlestickView -> view.setBars(value)
+      key == "data-action" || key == "attr:data-action" -> actionByNode[nodeId] = value
+      key == "attr:aria-label" -> applyAccessibilityLabel(view, value)
+      key == "attr:aria-hint" -> applyAccessibilityHint(view, value)
+      key == "attr:aria-role" -> applyAccessibilityRole(view, value)
+      key == "attr:aria-live" -> applyAccessibilityLiveRegion(view, value)
+      key == "attr:aria-disabled" -> applyAccessibilityDisabled(view, value)
+      key == "attr:aria-checked" -> applyAccessibilityChecked(view, value)
+      key == "attr:aria-expanded" -> applyAccessibilityExpanded(view, value)
+      key == "attr:aria-selected" -> applyAccessibilitySelected(view, value)
+      key == "attr:focusable" -> applyFocusable(view, value)
+      else -> applyStyle(view, key, value)
     }
   }
 
@@ -278,6 +361,217 @@ class NativeViewFactory(
       "gray", "grey" -> Color.GRAY
       "transparent" -> Color.TRANSPARENT
       else -> Color.BLACK
+    }
+  }
+
+  /** Apply aria-label for TalkBack/VoiceOver. */
+  private fun applyAccessibilityLabel(view: View, value: String) {
+    view.contentDescription = if (value.isNotEmpty()) value else null
+  }
+
+  /** Apply aria-hint for TalkBack/VoiceOver. */
+  private fun applyAccessibilityHint(view: View, value: String) {
+    // Android uses contentDescription for hints in many cases, but we can also use
+    // setTooltipText for API 26+ as a more appropriate hint mechanism
+    if (android.os.Build.VERSION.SDK_INT >= 26) {
+      view.tooltipText = if (value.isNotEmpty()) value else null
+    }
+  }
+
+  /** Apply aria-role for TalkBack/VoiceOver. */
+  private fun applyAccessibilityRole(view: View, value: String) {
+    // Map ARIA roles to Android accessibility classes
+    val role = when (value.lowercase()) {
+      "button" -> "android.widget.Button"
+      "link" -> "android.widget.TextView" // Links often rendered as text
+      "heading" -> "android.widget.TextView"
+      "textbox", "searchbox" -> "android.widget.EditText"
+      "switch" -> "android.widget.Switch"
+      "checkbox" -> "android.widget.CheckBox"
+      "radio" -> "android.widget.RadioButton"
+      "tab" -> "android.widget.TabWidget\$TabView"
+      "listitem" -> "android.widget.ListView"
+      "gridcell" -> "android.widget.GridView"
+      "treeitem" -> "android.widget.ExpandableListView"
+      "menuitem" -> "android.view.MenuItem"
+      "dialog", "alertdialog" -> "android.app.Dialog"
+      "tooltip" -> "android.widget.PopupWindow"
+      "progressbar" -> "android.widget.ProgressBar"
+      "slider" -> "android.widget.SeekBar"
+      "spinbutton" -> "android.widget.NumberPicker"
+      "separator" -> "android.view.View"
+      "img", "image" -> "android.widget.ImageView"
+      else -> null
+    }
+    if (role != null) {
+      // Note: We can't easily change the class name at runtime, but we can
+      // set important accessibility properties. For now, we log the role.
+      // In a full implementation, we'd use AccessibilityDelegate or custom views.
+    }
+  }
+
+  /** Apply aria-live for TalkBack/VoiceOver. */
+  private fun applyAccessibilityLiveRegion(view: View, value: String) {
+    val mode = when (value.lowercase()) {
+      "polite" -> View.ACCESSIBILITY_LIVE_REGION_POLITE
+      "assertive" -> View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE
+      else -> View.ACCESSIBILITY_LIVE_REGION_NONE
+    }
+    view.accessibilityLiveRegion = mode
+  }
+
+  /** Apply aria-disabled for TalkBack/VoiceOver. */
+  private fun applyAccessibilityDisabled(view: View, value: String) {
+    val disabled = parseBoolean(value) ?: false
+    view.isEnabled = !disabled
+    // For API 28+, also set accessibility state
+    if (android.os.Build.VERSION.SDK_INT >= 28) {
+      view.setAccessibilityDelegate(object : View.AccessibilityDelegate() {
+        override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+          super.onInitializeAccessibilityNodeInfo(host, info)
+          info.isEnabled = !disabled
+        }
+      })
+    }
+  }
+
+  /** Apply aria-checked for TalkBack/VoiceOver. */
+  private fun applyAccessibilityChecked(view: View, value: String) {
+    val checked = parseBoolean(value) ?: false
+    if (view is android.widget.CompoundButton) {
+      view.isChecked = checked
+    }
+    // For other views, set accessibility state
+    if (android.os.Build.VERSION.SDK_INT >= 28) {
+      view.setAccessibilityDelegate(object : View.AccessibilityDelegate() {
+        override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+          super.onInitializeAccessibilityNodeInfo(host, info)
+          val compat = AccessibilityNodeInfoCompat.wrap(info)
+          compat.isCheckable = true
+          compat.isChecked = checked
+        }
+      })
+    }
+  }
+
+  /** Apply aria-expanded for TalkBack/VoiceOver. */
+  private fun applyAccessibilityExpanded(view: View, value: String) {
+    val expanded = parseBoolean(value) ?: false
+    // Note: isExpandable/isExpanded require API 28+ AccessibilityNodeInfoCompat
+    // For now, we set the expanded state via content description
+    if (expanded) {
+      view.contentDescription = "${view.contentDescription ?: ""} (expanded)"
+    } else {
+      view.contentDescription = (view.contentDescription as? String)?.replace(" (expanded)", "")
+    }
+  }
+
+  /** Apply aria-selected for TalkBack/VoiceOver. */
+  private fun applyAccessibilitySelected(view: View, value: String) {
+    val selected = parseBoolean(value) ?: false
+    view.isSelected = selected
+    if (android.os.Build.VERSION.SDK_INT >= 28) {
+      view.setAccessibilityDelegate(object : View.AccessibilityDelegate() {
+        override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+          super.onInitializeAccessibilityNodeInfo(host, info)
+          val compat = AccessibilityNodeInfoCompat.wrap(info)
+          compat.isSelected = selected
+        }
+      })
+    }
+  }
+
+  /** Apply focusable attribute. */
+  private fun applyFocusable(view: View, value: String) {
+    val focusable = parseBoolean(value) ?: true
+    view.isFocusable = focusable
+    view.isFocusableInTouchMode = focusable
+    if (focusable && !focusOrder.contains(view.tag as? Long ?: -1)) {
+      focusOrder.add(view.tag as Long)
+    } else if (!focusable) {
+      focusOrder.remove(view.tag as? Long)
+    }
+  }
+
+  /** Parse boolean string safely. */
+  private fun parseBoolean(value: String): Boolean? {
+    return when (value.lowercase()) {
+      "true" -> true
+      "false" -> false
+      else -> null
+    }
+  }
+
+  /** Move focus to the next focusable view (Tab key). */
+  fun focusNext(): Boolean {
+    return moveFocus(1)
+  }
+
+  /** Move focus to the previous focusable view (Shift+Tab). */
+  fun focusPrevious(): Boolean {
+    return moveFocus(-1)
+  }
+
+  private fun moveFocus(direction: Int): Boolean {
+    if (focusOrder.isEmpty()) return false
+    val currentIndex = currentFocusNodeId?.let { focusOrder.indexOf(it) } ?: -1
+    val nextIndex = if (direction > 0) {
+      if (currentIndex >= focusOrder.size - 1) 0 else currentIndex + 1
+    } else {
+      if (currentIndex <= 0) focusOrder.size - 1 else currentIndex - 1
+    }
+    val nextNodeId = focusOrder[nextIndex]
+    val nextView = views[nextNodeId]
+    if (nextView != null) {
+      nextView.requestFocus()
+      currentFocusNodeId = nextNodeId
+      return true
+    }
+    return false
+  }
+
+  /** Handle key events for keyboard navigation. */
+  fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+    return when (keyCode) {
+      KeyEvent.KEYCODE_TAB -> {
+        val shiftPressed = event.isShiftPressed
+        if (shiftPressed) focusPrevious() else focusNext()
+        true
+      }
+      KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_DPAD_CENTER -> {
+        // Activate the focused view (click)
+        currentFocusNodeId?.let { onPress(it) }
+        true
+      }
+      KeyEvent.KEYCODE_DPAD_UP -> {
+        focusPrevious()
+        true
+      }
+      KeyEvent.KEYCODE_DPAD_DOWN -> {
+        focusNext()
+        true
+      }
+      KeyEvent.KEYCODE_DPAD_LEFT -> {
+        // Navigate left (could be previous in some layouts)
+        focusPrevious()
+        true
+      }
+      KeyEvent.KEYCODE_DPAD_RIGHT -> {
+        // Navigate right (could be next in some layouts)
+        focusNext()
+        true
+      }
+      else -> false
+    }
+  }
+
+  /** Get the currently focused node ID. */
+  fun getCurrentFocusNodeId(): Long? = currentFocusNodeId
+
+  /** Called when a view gains focus. */
+  fun onFocusChange(view: View, hasFocus: Boolean) {
+    if (hasFocus) {
+      currentFocusNodeId = view.tag as? Long
     }
   }
 }

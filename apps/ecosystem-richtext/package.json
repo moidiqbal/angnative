@@ -1,0 +1,25 @@
+{
+  "name": "@angnative/ecosystem-richtext",
+  "version": "0.11.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "AngNative Angular rich-text showcase — uses <na-rich-text> primitive",
+  "scripts": {
+    "start": "echo 'Run via platform shell'",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@angular/core": "22.3.0",
+    "@angular/common": "22.3.0",
+    "@angular/compiler": "22.3.0",
+    "@angnative/core": "workspace:*",
+    "@angnative/common": "workspace:*",
+    "@angnative/platform": "workspace:*",
+    "@angnative/contract": "workspace:*",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  }
+}

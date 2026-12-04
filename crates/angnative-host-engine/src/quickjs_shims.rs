@@ -839,6 +839,86 @@ pub fn install_dom_shims<E: JsEngine>(engine: &mut E) -> Result<(), crate::engin
         }
     "#)?;
 
+    // Capability shims. When the host registers na_executeCapability,
+    // capabilities are host-owned: JS calls executeCapability with a requestId,
+    // capability name, and options JSON. The host drives na_onCapabilityResult
+    // back into the JS runtime.
+    engine.eval(r#"
+        var _angCapabilityNextId = 1;
+        var _angCapabilities = Object.create(null);
+        var _angHostCapabilities = typeof na_executeCapability === 'function';
+
+        function _angExecuteCapability(capability, options) {
+            var id = _angCapabilityNextId++;
+            var promise = new Promise(function(resolve, reject) {
+                _angCapabilities[id] = { resolve: resolve, reject: reject };
+            });
+            if (_angHostCapabilities) {
+                try {
+                    na_executeCapability(id, capability, options ? JSON.stringify(options) : null);
+                } catch (e) {
+                    delete _angCapabilities[id];
+                    reject(e);
+                }
+            } else {
+                // No host capability: reject with unavailable
+                delete _angCapabilities[id];
+                reject(new Error('Capability not available: ' + capability));
+            }
+            return promise;
+        }
+
+        globalThis.na_onCapabilityResult = function (requestId, capability, resultJson, errorJson) {
+            var entry = _angCapabilities[requestId];
+            if (!entry) return;
+            delete _angCapabilities[requestId];
+            try {
+                var result = resultJson === null || resultJson === undefined
+                    ? null : (typeof resultJson === 'string' ? JSON.parse(resultJson) : resultJson);
+                var error = errorJson === null || errorJson === undefined
+                    ? null : (typeof errorJson === 'string' ? JSON.parse(errorJson) : errorJson);
+                if (error) {
+                    entry.reject(error);
+                } else {
+                    entry.resolve(result);
+                }
+            } catch (e) {
+                entry.reject(e);
+            }
+        };
+
+        // Standardized navigator.capabilities API
+        globalThis.navigator = globalThis.navigator || {};
+        globalThis.navigator.capabilities = {
+            camera: {
+                check: function() { return _angExecuteCapability('camera', { action: 'check' }); },
+                takePhoto: function(opts) { return _angExecuteCapability('camera', Object.assign({ action: 'takePhoto' }, opts)); },
+                startRecording: function(opts) { return _angExecuteCapability('camera', Object.assign({ action: 'startRecording' }, opts)); },
+                stopRecording: function() { return _angExecuteCapability('camera', { action: 'stopRecording' }); },
+                getInfo: function() { return _angExecuteCapability('camera', { action: 'getInfo' }); }
+            },
+            biometric: {
+                isAvailable: function(opts) { return _angExecuteCapability('biometric', Object.assign({ action: 'isAvailable' }, opts)); },
+                authenticate: function(opts) { return _angExecuteCapability('biometric', Object.assign({ action: 'authenticate' }, opts)); },
+                cancelAuthentication: function() { return _angExecuteCapability('biometric', { action: 'cancel' }); }
+            },
+            location: {
+                getCurrentPosition: function(opts) { return _angExecuteCapability('location', Object.assign({ action: 'getCurrentPosition' }, opts)); },
+                watchPosition: function(callback, opts) { return _angExecuteCapability('location', Object.assign({ action: 'watchPosition', callback: callback }, opts)); },
+                clearWatch: function(watchId) { return _angExecuteCapability('location', { action: 'clearWatch', watchId: watchId }); },
+                checkPermission: function() { return _angExecuteCapability('location', { action: 'checkPermission' }); }
+            },
+            notification: {
+                requestPermission: function() { return _angExecuteCapability('notification', { action: 'requestPermission' }); },
+                checkPermission: function() { return _angExecuteCapability('notification', { action: 'checkPermission' }); },
+                show: function(opts) { return _angExecuteCapability('notification', Object.assign({ action: 'show' }, opts)); },
+                cancel: function(id) { return _angExecuteCapability('notification', { action: 'cancel', id: id }); },
+                cancelAll: function() { return _angExecuteCapability('notification', { action: 'cancelAll' }); },
+                schedule: function(opts) { return _angExecuteCapability('notification', Object.assign({ action: 'schedule' }, opts)); }
+            }
+        };
+    "#)?;
+
     // DOM node type constants. Angular's i18n instructions compare
     // `node.nodeType` against these globals when creating text/comment nodes.
     // A plain constants object is enough; no object graph/cycles.

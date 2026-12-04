@@ -90,6 +90,14 @@ dependencies {
   implementation("androidx.appcompat:appcompat:1.6.1")
   implementation("com.google.android.material:material:1.11.0")
   implementation("androidx.constraintlayout:constraintlayout:2.1.4")
+  // Jetpack WindowManager for foldable/hinge posture detection
+  implementation("androidx.window:window:1.3.0")
+  // Coroutines for WindowManager flow
+  implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+  // Google Play Services Location for fused location provider
+  implementation("com.google.android.gms:play-services-location:21.2.0")
+  // AndroidX Biometric for biometric authentication
+  implementation("androidx.biometric:biometric:1.2.0-alpha04")
 
   androidTestImplementation("androidx.test:runner:1.5.2")
   androidTestImplementation("androidx.test:core:1.5.0")

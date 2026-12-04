@@ -1,7 +1,7 @@
 {
   "name": "@angnative/cli",
-  "version": "0.1.0",
-  "private": true,
+  "version": "0.11.0",
+  "private": false,
   "type": "module",
   "license": "MIT",
   "description": "AngNative CLI — doctor, create, test, build, dev",
@@ -15,7 +15,20 @@
     "build": "node ../../scripts/tsc7.mjs -b",
     "test": "vitest run"
   },
+  "peerDependencies": {
+    "@angular/core": ">=22.0.0 <23.0.0",
+    "@angular/compiler-cli": ">=22.0.0 <23.0.0"
+  },
   "devDependencies": {
+    "@angular/core": "22.3.0",
+    "@angular/compiler-cli": "22.3.0",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@angnative/core": "workspace:*",
+    "@angnative/common": "workspace:*",
+    "@angnative/platform": "workspace:*",
+    "@angnative/contract": "workspace:*",
     "esbuild": "0.28.2"
   }
 }

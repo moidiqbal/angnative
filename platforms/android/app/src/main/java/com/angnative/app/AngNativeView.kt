@@ -19,6 +19,11 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.widget.NestedScrollView
+import androidx.fragment.app.FragmentActivity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 class AngNativeView(context: Context, attrs: AttributeSet? = null) :
@@ -29,11 +34,15 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
   private var viewFactory: NativeViewFactory? = null
   private lateinit var statusView: TextView
   private var destroyed = false
-  private var latestQuote: String? = null
-  private var hostCapabilities: HostCapabilities? = null
-  private var marketPulseStreaming = false
   private var layoutWidthDp = 0f
   private var layoutHeightDp = 600f
+  private var foldableObserver: FoldableObserver? = null
+  private var foldableScope: CoroutineScope? = null
+  private var foldableJob: Job? = null
+  private var capabilityManager: CapabilityManager? = null
+  private var hostCapabilities: HostCapabilities? = null
+  private var latestQuote: String? = null
+  private var marketPulseStreaming = false
 
   companion object {
     /** Angular's root component node id, emitted by the AOT renderer. */
@@ -108,6 +117,15 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
     jniBridge.viewFactory = factory
     factory.setRootNode(ROOT_NODE_ID)
 
+    // Initialize foldable observer
+    initFoldableObserver()
+
+    // Initialize capability manager
+    val activity = context as? FragmentActivity
+    if (activity != null) {
+      capabilityManager = CapabilityManager(context, activity, jniBridge)
+    }
+
     try {
       val marketPulse = initialQuote != null || hasMarketPulseBundle()
       val bundleAsset = if (marketPulse) MARKET_PULSE_ASSET else BUNDLE_ASSET
@@ -115,7 +133,7 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
       // the bundle is live; no REST fetch and no seeded bars happen at boot.
       val bootQuote = initialQuote ?: if (marketPulse) MarketPulseFeed.initialPayload() else null
       bootQuote?.let { latestQuote = it }
-      hostCapabilities = HostCapabilities(jniBridge)
+      hostCapabilities = HostCapabilities(jniBridge, capabilityManager)
       val bundle = readAngularBundle(bundleAsset)
       val rc = jniBridge.loadScript(bundle)
       if (rc != 0) {
@@ -267,13 +285,73 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
 
   fun destroy() {
     destroyed = true
-    hostCapabilities?.cancelAll()
-    hostCapabilities = null
-    MarketPulseFeed.stopStreaming()
-    marketPulseStreaming = false
+    // Stop foldable observer
+    foldableJob?.cancel()
+    foldableJob = null
+    foldableScope = null
+    foldableObserver?.stop()
+    foldableObserver = null
+    // Destroy capability manager
+    capabilityManager?.destroy()
+    capabilityManager = null
     jniBridge.destroyHost()
     viewFactory?.clear()
     viewFactory = null
     removeAllViews()
+  }
+
+  /** Execute a capability request from the JS runtime. */
+  fun executeCapability(requestId: Int, capability: String, optionsJson: String?) {
+    capabilityManager?.let { mgr ->
+      val callback = object : CapabilityCallback {
+        override val requestId: Int = requestId
+        override val capability: String = capability
+      }
+      mgr.executeCapability(requestId, capability, optionsJson, callback)
+    }
+  }
+
+  /** Initialize foldable observer using Jetpack WindowManager. */
+  private fun initFoldableObserver() {
+    foldableObserver = FoldableObserver(context)
+    foldableScope = CoroutineScope(Dispatchers.Main)
+    foldableJob = foldableScope?.launch {
+      foldableObserver?.start { posture, bounds ->
+        pushPostureToAngular(posture, bounds)
+      }
+    }
+  }
+
+  /** Push foldable posture change to Angular runtime. */
+  private fun pushPostureToAngular(posture: FoldingPosture, bounds: FoldingBounds?) {
+    if (destroyed) return
+    val postureJson = JSONObject().apply {
+      put("type", "foldable_posture_change")
+      put("posture", posture.name)
+      bounds?.let { b ->
+        put("bounds", JSONObject().apply {
+          put("left", b.left)
+          put("top", b.top)
+          put("right", b.right)
+          put("bottom", b.bottom)
+          put("orientation", b.orientation.name)
+        })
+      }
+    }.toString()
+
+    // Execute JS to notify Angular of posture change
+    val script = """
+      if (typeof __angnativeOnFoldablePostureChange === 'function') {
+        __angnativeOnFoldablePostureChange(${JSONObject.quote(postureJson)});
+      }
+      0;
+    """.trimIndent()
+    jniBridge.loadScript(script)
+    Log.i(tag, "Foldable posture pushed to Angular: ${posture.name}")
+  }
+
+  /** Handle keyboard navigation from MainActivity. */
+  override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+    return viewFactory?.onKeyDown(keyCode, event) ?: false
   }
 }

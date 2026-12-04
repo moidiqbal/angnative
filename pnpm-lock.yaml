@@ -9,13 +9,13 @@ importers:
   .:
     devDependencies:
       '@angnative/common':
-        specifier: 0.1.0
+        specifier: workspace:*
         version: link:packages/common
       '@angnative/platform':
-        specifier: 0.1.0
+        specifier: workspace:*
         version: link:packages/platform
       '@angnative/web':
-        specifier: 0.1.0
+        specifier: workspace:*
         version: link:packages/web
       '@angular/animations':
         specifier: 22.3.0
@@ -60,19 +60,19 @@ importers:
   apps/demo-app:
     dependencies:
       '@angnative/common':
-        specifier: 0.1.0
+        specifier: workspace:*
         version: link:../../packages/common
       '@angnative/contract':
-        specifier: 0.1.0
+        specifier: workspace:*
         version: link:../../packages/contract
       '@angnative/core':
-        specifier: 0.1.0
+        specifier: workspace:*
         version: link:../../packages/core
       '@angnative/platform':
-        specifier: 0.1.0
+        specifier: workspace:*
         version: link:../../packages/platform
       '@angnative/web':
-        specifier: 0.1.0
+        specifier: workspace:*
         version: link:../../packages/web
       '@angular/common':
         specifier: 22.3.0
@@ -91,19 +91,165 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.11)(happy-dom@21.0.4)(vite@7.3.8(@types/node@26.6.11))
 
-  packages/cli:
+  apps/ecosystem-calendar:
+    dependencies:
+      '@angnative/common':
+        specifier: workspace:*
+        version: link:../../packages/common
+      '@angnative/contract':
+        specifier: workspace:*
+        version: link:../../packages/contract
+      '@angnative/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@angnative/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      '@angular/common':
+        specifier: 22.3.0
+        version: 22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/compiler':
+        specifier: 22.3.0
+        version: 22.3.0
+      '@angular/core':
+        specifier: 22.3.0
+        version: 22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)
+      rxjs:
+        specifier: 7.8.2
+        version: 7.8.2
     devDependencies:
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.11)(happy-dom@21.0.4)(vite@7.3.8(@types/node@26.6.11))
+
+  apps/ecosystem-charts:
+    dependencies:
+      '@angnative/common':
+        specifier: workspace:*
+        version: link:../../packages/common
+      '@angnative/contract':
+        specifier: workspace:*
+        version: link:../../packages/contract
+      '@angnative/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@angnative/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      '@angular/common':
+        specifier: 22.3.0
+        version: 22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/compiler':
+        specifier: 22.3.0
+        version: 22.3.0
+      '@angular/core':
+        specifier: 22.3.0
+        version: 22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)
+      rxjs:
+        specifier: 7.8.2
+        version: 7.8.2
+    devDependencies:
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.11)(happy-dom@21.0.4)(vite@7.3.8(@types/node@26.6.11))
+
+  apps/ecosystem-grid:
+    dependencies:
+      '@angnative/common':
+        specifier: workspace:*
+        version: link:../../packages/common
+      '@angnative/contract':
+        specifier: workspace:*
+        version: link:../../packages/contract
+      '@angnative/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@angnative/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      '@angular/common':
+        specifier: 22.3.0
+        version: 22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/compiler':
+        specifier: 22.3.0
+        version: 22.3.0
+      '@angular/core':
+        specifier: 22.3.0
+        version: 22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)
+      rxjs:
+        specifier: 7.8.2
+        version: 7.8.2
+    devDependencies:
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.11)(happy-dom@21.0.4)(vite@7.3.8(@types/node@26.6.11))
+
+  apps/ecosystem-richtext:
+    dependencies:
+      '@angnative/common':
+        specifier: workspace:*
+        version: link:../../packages/common
+      '@angnative/contract':
+        specifier: workspace:*
+        version: link:../../packages/contract
+      '@angnative/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@angnative/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      '@angular/common':
+        specifier: 22.3.0
+        version: 22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/compiler':
+        specifier: 22.3.0
+        version: 22.3.0
+      '@angular/core':
+        specifier: 22.3.0
+        version: 22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)
+      rxjs:
+        specifier: 7.8.2
+        version: 7.8.2
+    devDependencies:
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.11)(happy-dom@21.0.4)(vite@7.3.8(@types/node@26.6.11))
+
+  packages/cli:
+    dependencies:
+      '@angnative/common':
+        specifier: workspace:*
+        version: link:../common
+      '@angnative/contract':
+        specifier: workspace:*
+        version: link:../contract
+      '@angnative/core':
+        specifier: workspace:*
+        version: link:../core
+      '@angnative/platform':
+        specifier: workspace:*
+        version: link:../platform
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
+    devDependencies:
+      '@angular/compiler-cli':
+        specifier: 22.3.0
+        version: 22.3.0(@angular/compiler@22.3.0)(typescript@6.0.3)
+      '@angular/core':
+        specifier: 22.3.0
+        version: 22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.11)(happy-dom@21.0.4)(vite@7.3.8(@types/node@26.6.11))
 
   packages/common:
     dependencies:
       '@angnative/contract':
-        specifier: 0.1.0
+        specifier: workspace:*
         version: link:../contract
       '@angnative/core':
-        specifier: 0.1.0
+        specifier: workspace:*
         version: link:../core
     devDependencies:
       '@angular/core':
@@ -122,7 +268,7 @@ importers:
   packages/core:
     dependencies:
       '@angnative/contract':
-        specifier: 0.1.0
+        specifier: workspace:*
         version: link:../contract
     devDependencies:
       '@angular/core':
@@ -137,10 +283,10 @@ importers:
   packages/platform:
     dependencies:
       '@angnative/contract':
-        specifier: 0.1.0
+        specifier: workspace:*
         version: link:../contract
       '@angnative/core':
-        specifier: 0.1.0
+        specifier: workspace:*
         version: link:../core
       '@angular/animations':
         specifier: 22.3.0
@@ -159,19 +305,44 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.11)(happy-dom@21.0.4)(vite@7.3.8(@types/node@26.6.11))
 
+  packages/router:
+    dependencies:
+      '@angnative/common':
+        specifier: workspace:*
+        version: link:../common
+      '@angnative/contract':
+        specifier: workspace:*
+        version: link:../contract
+      '@angnative/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@angular/common':
+        specifier: 22.3.0
+        version: 22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/core':
+        specifier: 22.3.0
+        version: 22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)
+      '@angular/router':
+        specifier: 22.3.0
+        version: 22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/animations@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(rxjs@7.8.2)
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.11)(happy-dom@21.0.4)(vite@7.3.8(@types/node@26.6.11))
+
   packages/testing:
     dependencies:
       '@angnative/common':
-        specifier: 0.1.0
+        specifier: workspace:*
         version: link:../common
       '@angnative/contract':
-        specifier: 0.1.0
+        specifier: workspace:*
         version: link:../contract
       '@angnative/core':
-        specifier: 0.1.0
+        specifier: workspace:*
         version: link:../core
       '@angnative/platform':
-        specifier: 0.1.0
+        specifier: workspace:*
         version: link:../platform
     devDependencies:
       vitest:

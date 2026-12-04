@@ -1,27 +1,22 @@
 /**
- * MainActivity.kt — Entry point for the AngNative native rich-text showcase.
+ * MainActivity.kt — Entry point for the AngNative Android shell.
  *
- * The Rust JNI bridge is kept intact and is deliberately exercised at startup:
- * nativeHostCreate logs "AngNative host created" (logcat tag "AngNative") and a
- * command batch is dispatched through the C ABI with its response logged here.
- * The visible editor itself is 100% native Android (EditText + Spannable spans) —
- * no WebView, no DOM, no HTML rendering.
+ * Hosts the AngNativeView which renders the native view tree via JNI
+ * to the Rust host (angnative-host-ffi C ABI).
  */
 
 package com.angnative.app
 
 import android.os.Bundle
-import android.util.Log
+import android.view.Window
+import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 
 class MainActivity : AppCompatActivity() {
 
-  companion object {
-    private const val TAG = "AngNativeRichText"
-  }
-
-  private lateinit var bridge: JniBridge
+  private lateinit var angNativeView: AngNativeView
+  private var hmrSubscriber: HmrDevSubscriber? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -29,30 +24,42 @@ class MainActivity : AppCompatActivity() {
     WindowCompat.setDecorFitsSystemWindows(window, true)
     supportActionBar?.hide()
 
-    // Loads libangnative.so, built from jni_bridge.cpp + prebuilt Rust FFI libs.
+    // Initialize the AngNative native host
     AngNativeApp.initialize(applicationContext)
 
-    // Exercise the Rust JNI bridge at startup (host creation + batch response).
-    // jni_bridge.cpp emits: "AngNative host created: 0x..." under tag "AngNative".
-    bridge = JniBridge(this)
-    bridge.initHost()
+    // Create the native view that bridges to the Rust host
+    angNativeView = AngNativeView(this)
+    setContentView(angNativeView)
 
-    val batch = buildBatch {
-      createNode(1, "View")
-      setStyle(1, "width", "100%")
-      setText(1, "richtext-bridge-bootstrap")
+    // Boot the compiled Angular AOT bundle into the native view tree
+    angNativeView.loadAngularApp()
+
+    // Opt-in dev wiring: `adb reverse tcp:5173 tcp:5173` then launch with
+    // `--ez hmr true`. Not enabled in normal builds; no device claim is made.
+    if (intent.getBooleanExtra("hmr", false)) {
+      val baseUrl = intent.getStringExtra("hmrBaseUrl") ?: "http://10.0.2.2:5173"
+      hmrSubscriber = HmrDevSubscriber(
+        baseUrl,
+        { moduleId: String, source: String -> angNativeView.reloadModule(moduleId, source) },
+        { angNativeView.lastErrorJson() },
+      ).also { it.start() }
     }
-    val response = bridge.processBatch(batch)
-    Log.i(TAG, "Startup JNI batch response: $response")
-    Log.i(TAG, "Rust shadow-tree node count: ${bridge.nodeCount()}")
+  }
 
-    // All visible content is native Android; the bridge is alive but not used
-    // to render the editor (Tiptap/CKEditor cannot run unchanged natively).
-    setContentView(RichTextEditorView(this, bridge.nodeCount()))
+  override fun onResume() {
+    super.onResume()
+    angNativeView.onResume()
+  }
+
+  override fun onPause() {
+    super.onPause()
+    angNativeView.onPause()
   }
 
   override fun onDestroy() {
-    bridge.destroyHost()
+    hmrSubscriber?.stop()
+    hmrSubscriber = null
     super.onDestroy()
+    angNativeView.destroy()
   }
 }

@@ -1,10 +1,11 @@
 /**
- * AngNativeView.kt ΓÇö Native container for AngNative on Android.
+ * AngNativeView.kt — Native container for the Angular-driven Android shell.
  *
- * The demo still dispatches a command batch to the Rust host, but the visible
- * UI is built exclusively from the PlatformOps Rust emits through the
- * registered ViewFactory (nodeId -> View registry, hierarchy, frames, props,
- * text). Kotlin only provides a thin decorative card around that content.
+ * The UI is not hardcoded in Kotlin. A real Angular AOT bundle is read from the
+ * app assets, executed in the Rust-owned QuickJS runtime, and the resulting
+ * command batches are materialized as Android views by NativeViewFactory.
+ * Taps are dispatched back through the runtime bridge to live Angular listeners.
+ * No WebView is involved.
  */
 
 package com.angnative.app
@@ -14,12 +15,16 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.util.Log
-import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.core.widget.NestedScrollView
-
-fun buildBatch(block: BatchBuilder.() -> Unit): String = BatchBuilder().apply(block).build()
+import androidx.fragment.app.FragmentActivity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 class AngNativeView(context: Context, attrs: AttributeSet? = null) :
   FrameLayout(context, attrs) {
@@ -27,9 +32,24 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
   private val tag = "AngNative"
   private lateinit var jniBridge: JniBridge
   private var viewFactory: NativeViewFactory? = null
+  private lateinit var statusView: TextView
+  private var destroyed = false
+  private var layoutWidthDp = 0f
+  private var layoutHeightDp = 600f
+  private var latestQuote: String? = null
+  private var marketPulseStreaming = false
+  private var foldableObserver: FoldableObserver? = null
+  private var foldableScope: CoroutineScope? = null
+  private var foldableJob: Job? = null
+  private var capabilityManager: CapabilityManager? = null
 
   companion object {
+    /** Angular's root component node id, emitted by the AOT renderer. */
     private const val ROOT_NODE_ID = 1L
+    /** Stable counter asset name asserted by the instrumentation suite. */
+    private const val BUNDLE_ASSET = "angnative-bundle.js"
+    /** MarketPulse demo asset, staged separately by the Gradle build. */
+    private const val MARKET_PULSE_ASSET = "market-pulse-bundle.js"
   }
 
   init {
@@ -43,20 +63,15 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
     setBackgroundColor(Color.parseColor("#F8FAFC"))
   }
 
-  /**
-   * Loads the "Hello World" interactive demo.
-   *
-   * Dispatches a command batch to the Rust host; Rust then emits Create /
-   * Insert / SetProps / SetText ops that materialize the real native views.
-   */
-  fun loadHelloWorldApp() {
+  /** Boot the compiled Angular app into the native view tree. */
+  fun loadAngularApp(initialQuote: String? = null) {
     removeAllViews()
 
     val density = resources.displayMetrics.density
     fun toPx(dp: Int): Int = (dp * density).toInt()
 
-    // Thin decorative shell. All visible content (nodes, text, hierarchy)
-    // comes from the Rust ops applied by NativeViewFactory below.
+    // Thin decorative shell. All visible app content comes from native ops
+    // emitted by the Angular renderer inside the Rust runtime.
     val scrollView = NestedScrollView(context).apply {
       layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
       isFillViewport = true
@@ -68,6 +83,11 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
         LinearLayout.LayoutParams.WRAP_CONTENT
       )
       setPadding(toPx(16), toPx(16), toPx(16), toPx(24))
+    }
+    statusView = TextView(context).apply {
+      textSize = 13f
+      setTextColor(Color.parseColor("#64748B"))
+      setPadding(0, 0, 0, toPx(8))
     }
     val card = FrameLayout(context).apply {
       layoutParams = LinearLayout.LayoutParams(
@@ -83,139 +103,238 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
       elevation = 4f * density
       setPadding(toPx(20), toPx(22), toPx(20), toPx(22))
     }
+    shell.addView(statusView)
     shell.addView(card)
     scrollView.addView(shell)
     addView(scrollView)
 
-    // Route Rust-emitted PlatformOps into real Android views.
-    val factory = NativeViewFactory(
-      context,
-      card,
-      onPress = { nodeId -> jniBridge.onNativePress(nodeId) }
-    )
-    factory.setRootNode(ROOT_NODE_ID)
+    var factory: NativeViewFactory? = null
+    factory = NativeViewFactory(context, card) { nodeId ->
+      dispatchClickWithAncestors(nodeId, factory)
+    }
     viewFactory = factory
     jniBridge.viewFactory = factory
+    factory.setRootNode(ROOT_NODE_ID)
 
-    // Demo command batch ΓÇö the content of the UI lives here, not in Kotlin View code.
-    // Explicit heights are required because intrinsic text measurement is still a
-    // stub in the Rust layout engine (it reports 0 for text nodes).
-    val initialBatch = buildBatch {
-      // Root container (id=1)
-      createNode(1, "View")
-      setStyle(1, "flexDirection", "column")
-      setStyle(1, "padding", "16px")
-      // 82% leaves symmetric breathing room inside the card; 90/100% pushed
-      // every child flush against the card's right edge (looked clipped).
-      setStyle(1, "width", "82%")
+    // Initialize foldable observer
+    initFoldableObserver()
 
-      // Badge (id=2)
-      createNode(2, "Text")
-      setText(2, "ANGNATIVE ΓÇó SPARTAN UI SHOWCASE (NATIVE REIMPLEMENTATION)")
-      setStyle(2, "fontSize", "11px")
-      setStyle(2, "fontWeight", "bold")
-      setStyle(2, "color", "#4338CA")
-      setStyle(2, "height", "30px")
-      insertChild(1, 2, 0)
-
-      // Title (id=3)
-      createNode(3, "Text")
-      setText(3, "Spartan UI ΓÇö Native Showcase")
-      setStyle(3, "fontSize", "26px")
-      setStyle(3, "fontWeight", "bold")
-      setStyle(3, "color", "#0F172A")
-      setStyle(3, "height", "72px")
-      insertChild(1, 3, 1)
-
-      // Subtitle (id=4)
-      createNode(4, "Text")
-      setText(4, "Tap the button below to dispatch a native event through the AngNative Rust host.")
-      setStyle(4, "fontSize", "14px")
-      setStyle(4, "color", "#64748B")
-      setStyle(4, "height", "64px")
-      insertChild(1, 4, 2)
-
-      // Button (id=5)
-      createNode(5, "Button")
-      setText(5, "Click Me!")
-      setStyle(5, "height", "50px")
-      insertChild(1, 5, 3)
-
-      // Output text (id=6)
-      createNode(6, "Text")
-      setText(6, "")
-      setStyle(6, "fontSize", "18px")
-      setStyle(6, "color", "#1D4ED8")
-      setStyle(6, "height", "40px")
-      insertChild(1, 6, 4)
-
-      // Reset button (id=7)
-      createNode(7, "Button")
-      setText(7, "Reset")
-      setStyle(7, "height", "44px")
-      insertChild(1, 7, 5)
-
-      // Footer (id=8) ΓÇö neutral wording, no stale layout-engine claim.
-      createNode(8, "Text")
-      setText(8, "AngNative Runtime v0.1.0 ΓÇó Rust FFI ΓÇó Android shell")
-      setStyle(8, "fontSize", "12px")
-      setStyle(8, "color", "#94A3B8")
-      setStyle(8, "height", "30px")
-      insertChild(1, 8, 6)
+    // Initialize capability manager
+    val activity = context as? FragmentActivity
+    if (activity != null) {
+      capabilityManager = CapabilityManager(context, activity, jniBridge)
     }
 
-    val initResponse = jniBridge.processBatch(initialBatch)
-    Log.i(tag, "Initial batch dispatched to Rust host. Ops: $initResponse")
-    Log.i(tag, "Total nodes in Rust shadow tree: ${jniBridge.nodeCount()}")
+    try {
+      val bundle = readAngularBundle(BUNDLE_ASSET)
+      val rc = jniBridge.loadScript(bundle)
+      if (rc != 0) {
+        throw IllegalStateException("QuickJS rejected the Angular bundle (rc=$rc)")
+      }
 
-    factory.attachRoot(ROOT_NODE_ID)
+      // Layout is produced by the Rust host from the real shadow tree.
+      layoutWidthDp = resources.displayMetrics.widthPixels / density
+      val layoutJson = jniBridge.runLayout(layoutWidthDp, layoutHeightDp)
+      val applied = factory.applyLayoutResult(layoutJson)
+      if (!applied) {
+        Log.w(tag, "Angular layout was not applied: $layoutJson; ${jniBridge.lastError()}")
+      }
 
-    // Run layout on the real tree: nativeHostRunLayout builds its request from
-    // angnative_host_snapshot(), then the returned rects are applied as frames.
-    val widthDp = resources.displayMetrics.widthPixels / density
-    val heightDp = resources.displayMetrics.heightPixels / density
-    val layoutJson = jniBridge.runLayout(widthDp, heightDp)
-    factory.applyLayoutResult(layoutJson)
-    Log.i(tag, "Layout response: $layoutJson")
+      val plusId = factory.findButtonIdByText("+")
+      statusView.text = "Angular in Rust: nodes=${jniBridge.nodeCount()} rc=$rc plusNode=$plusId"
+      card.tag = "angular-native-ui"
+      plusId?.let { card.setTag(0x7F000001, it) }
+      Log.i(tag, "Angular boot complete. nodes=${jniBridge.nodeCount()} plusNode=$plusId")
+    } catch (e: Exception) {
+      statusView.text = "Angular bundle unavailable: ${e.message}"
+      Log.e(tag, "Angular boot failed", e)
+    }
   }
 
-  /** Alias to load the demo app. */
+  /**
+   * Angular may register (click) on a component host above the tappable view,
+   * so walk the native ancestor chain until a listener actually responds.
+   */
+  private fun dispatchClickWithAncestors(nodeId: Long, factory: NativeViewFactory?) {
+    var current: Long? = nodeId
+    var hops = 0
+    while (current != null && current != 0L && hops < 32) {
+      val action = factory?.actionOf(current)
+      val isRefresh = action == "refresh"
+      if (isRefresh) refreshFromCache()
+      // na-pressable listens for `press`; keep `click` for existing (click) bindings.
+      val clicked = jniBridge.dispatchNativeEvent(current, "click")
+      val pressed = jniBridge.dispatchNativeEvent(current, "press")
+      Log.i(
+        tag,
+        "Angular tap node=$current action=$action click=$clicked press=$pressed refresh=$isRefresh",
+      )
+      if (clicked > 0 || pressed > 0 || isRefresh) break
+      current = factory?.parentOf(current)
+      hops++
+    }
+  }
+
+  /** Start the socket stream only after the Angular bundle is booted. */
+  private fun startMarketPulseStreaming() {
+    if (marketPulseStreaming || destroyed) return
+    marketPulseStreaming = true
+    // MarketPulseFeed not available in material showcase
+  }
+
+  /** Refresh uses the latest cached socket payload; it never opens REST. */
+  private fun refreshFromCache() {
+    if (destroyed) return
+    // MarketPulseFeed not available in material showcase
+  }
+
+  /**
+   * Push a quote into the existing Angular signal/native nodes. No views are
+   * created here: `__marketPulseApplyQuote` mutates the already-booted tree.
+   */
+  private fun applyHostQuote(quoteJson: String, announce: Boolean = true) {
+    if (destroyed) return
+    latestQuote = quoteJson
+    if (announce) {
+      val quoted = JSONObject.quote(quoteJson)
+      val script = """
+        if (typeof __marketPulseApplyQuote === 'function') __marketPulseApplyQuote($quoted);
+        0;
+      """.trimIndent()
+      val rc = jniBridge.loadScript(script)
+      if (rc != 0) {
+        Log.e(tag, "MarketPulse quote push failed (rc=$rc): ${jniBridge.lastError()}")
+        statusView.text = "quote push failed (rc=$rc)"
+        return
+      }
+    }
+    val layoutJson = jniBridge.runLayout(layoutWidthDp, layoutHeightDp)
+    viewFactory?.applyLayoutResult(layoutJson)
+
+    val quote = runCatching { JSONObject(quoteJson) }.getOrNull()
+    val feed = quote?.optString("feed")?.takeIf { it.isNotBlank() } ?: "unknown feed"
+    val bars = quote?.optJSONArray("bars")?.length() ?: 0
+    val fresh = quote?.optBoolean("fresh", false) == true
+    val state = quote?.optString("streamState")?.takeIf { it.isNotBlank() } ?: "connecting"
+    val error = quote?.optString("error")?.takeIf { it.isNotBlank() }
+    val freshness = if (fresh) "fresh" else if (bars > 0) "last-good" else "waiting"
+
+    statusView.text = buildString {
+      append("Angular in Rust: nodes=${jniBridge.nodeCount()} · $feed · ")
+      append("$bars 30m bars · $freshness · $state")
+      if (!error.isNullOrBlank()) append(" · error: $error")
+    }
+    Log.i(
+      tag,
+      "MarketPulse $freshness quote pushed: bars=$bars state=$state feed=$feed " +
+        "error=${error ?: "none"}",
+    )
+  }
+
+  /** True when the MarketPulse demo bundle was staged into app assets. */
+  fun hasMarketPulseBundle(): Boolean =
+    context.assets.list("")?.contains(MARKET_PULSE_ASSET) == true
+
+  private fun readAngularBundle(asset: String): String = try {
+    context.assets.open(asset).bufferedReader().use { it.readText() }
+  } catch (e: Exception) {
+    throw IllegalStateException(
+      "Angular bundle '$asset' is missing; run the matching pnpm compile/bundle script",
+      e
+    )
+  }
+
+  /** Compatibility aliases used by older tooling/scripts. */
   fun loadDemoApp() {
-    loadHelloWorldApp()
+    loadAngularApp()
+  }
+
+  @Deprecated("The shell now boots a compiled Angular bundle; use loadAngularApp().")
+  fun loadHelloWorldApp() {
+    loadAngularApp()
   }
 
   fun onResume() {}
   fun onPause() {}
 
+  /** Last payload delivered by the host adapter (diagnostics/E2E assertions). */
+  fun lastQuote(): String? = latestQuote
+
+  /** Dev-only HMR reload entry point; JniBridge marshals to the owner thread. */
+  fun reloadModule(moduleId: String, source: String): Int = jniBridge.hmrReload(moduleId, source)
+
+  /** Last runtime-bridge error as JSON, for dev HMR diagnostics. */
+  fun lastErrorJson(): String = jniBridge.lastErrorJson()
+
   fun destroy() {
+    destroyed = true
+    // Stop foldable observer
+    foldableJob?.cancel()
+    foldableJob = null
+    foldableScope = null
+    foldableObserver?.stop()
+    foldableObserver = null
+    // Destroy capability manager
+    capabilityManager?.destroy()
+    capabilityManager = null
     jniBridge.destroyHost()
     viewFactory?.clear()
     viewFactory = null
     removeAllViews()
   }
-}
 
-/** Helper to build a command batch as JSON. */
-class BatchBuilder {
-  private val commands: MutableList<String> = mutableListOf()
-
-  fun createNode(id: Long, nodeType: String) {
-    commands.add("""{"kind":"CreateNode","id":$id,"nodeType":"$nodeType"}""")
+  /** Execute a capability request from the JS runtime. */
+  fun executeCapability(requestId: Int, capability: String, optionsJson: String?) {
+    capabilityManager?.let { mgr ->
+      val callback = object : CapabilityCallback {
+        override val requestId: Int = requestId
+        override val capability: String = capability
+      }
+      mgr.executeCapability(requestId, capability, optionsJson, callback)
+    }
   }
 
-  fun setStyle(id: Long, key: String, value: String) {
-    commands.add("""{"kind":"SetStyle","id":$id,"key":"$key","value":"$value"}""")
+  /** Initialize foldable observer using Jetpack WindowManager. */
+  private fun initFoldableObserver() {
+    foldableObserver = FoldableObserver(context)
+    foldableScope = CoroutineScope(Dispatchers.Main)
+    foldableJob = foldableScope?.launch {
+      foldableObserver?.start { posture, bounds ->
+        pushPostureToAngular(posture, bounds)
+      }
+    }
   }
 
-  fun setText(id: Long, text: String) {
-    commands.add("""{"kind":"SetTextContent","id":$id,"text":"$text"}""")
+  /** Push foldable posture change to Angular runtime. */
+  private fun pushPostureToAngular(posture: FoldingPosture, bounds: FoldingBounds?) {
+    if (destroyed) return
+    val postureJson = JSONObject().apply {
+      put("type", "foldable_posture_change")
+      put("posture", posture.name)
+      bounds?.let { b ->
+        put("bounds", JSONObject().apply {
+          put("left", b.left)
+          put("top", b.top)
+          put("right", b.right)
+          put("bottom", b.bottom)
+          put("orientation", b.orientation.name)
+        })
+      }
+    }.toString()
+
+    // Execute JS to notify Angular of posture change
+    val script = """
+      if (typeof __angnativeOnFoldablePostureChange === 'function') {
+        __angnativeOnFoldablePostureChange(${JSONObject.quote(postureJson)});
+      }
+      0;
+    """.trimIndent()
+    jniBridge.loadScript(script)
+    Log.i(tag, "Foldable posture pushed to Angular: ${posture.name}")
   }
 
-  fun insertChild(parentId: Long, childId: Long, index: Int) {
-    commands.add("""{"kind":"InsertChild","parentId":$parentId,"childId":$childId,"index":$index}""")
-  }
-
-  fun build(): String {
-    return """{"protocolVersion":1,"frameId":0,"timestampMs":${System.currentTimeMillis()},"commands":[${commands.joinToString(",")}]}"""
+  /** Handle keyboard navigation from MainActivity. */
+  override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+    return viewFactory?.onKeyDown(keyCode, event) ?: false
   }
 }
