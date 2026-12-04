@@ -192,31 +192,22 @@ class CapabilityManager(
       })
       return
     }
-    val biometricManagerClass = Class.forName("android.hardware.biometrics.BiometricManager")
-    val fromMethod = biometricManagerClass.getMethod("from", Context::class.java)
-    val biometricManager = fromMethod.invoke(null, context)
+    val biometricManager = context.getSystemService(Context.BIOMETRIC_SERVICE) as android.hardware.biometrics.BiometricManager
     val authTypes = options.optJSONArray("types")?.let { arr ->
       (0 until arr.length()).map { arr.optString(it) }
     } ?: listOf("fingerprint", "face")
-    val canAuthenticateMethod = biometricManagerClass.getMethod("canAuthenticate", Int::class.java)
-    val canAuthenticate = canAuthenticateMethod.invoke(biometricManager, getBiometricAuthType(authTypes)) as Int
+    val authType = getBiometricAuthType(authTypes)
+    val canAuthenticate = biometricManager.canAuthenticate(authType)
     val result = JSONObject().apply {
       put("success", true)
-      put("available", canAuthenticate == 0)
-      put("enrolled", canAuthenticate == 0)
+      put("available", canAuthenticate == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS)
+      put("enrolled", canAuthenticate == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS)
       put("types", JSONArray().apply {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-          val authenticatorsField = biometricManagerClass.getField("authenticators")
-          val auths = authenticatorsField.get(biometricManager) as Int
-          if ((auths and BiometricManager.Authenticators.BIOMETRIC_STRONG) != 0) put("fingerprint")
-          if ((auths and BiometricManager.Authenticators.BIOMETRIC_WEAK) != 0) put("face")
-        } else {
-          if (hasFingerprintHardware()) put("fingerprint")
-          if (hasFaceHardware()) put("face")
-        }
+        if (hasFingerprintHardware()) put("fingerprint")
+        if (hasFaceHardware()) put("face")
       })
     }
-    if (canAuthenticate != 0) {
+    if (canAuthenticate != android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS) {
       result.put("error", getBiometricErrorString(canAuthenticate))
     }
     completeCallback(requestId, result)
@@ -263,13 +254,11 @@ class CapabilityManager(
       })
       return
     }
-    val biometricManagerClass = Class.forName("android.hardware.biometrics.BiometricManager")
-    val fromMethod = biometricManagerClass.getMethod("from", Context::class.java)
-    val biometricManager = fromMethod.invoke(null, context)
+    val biometricManager = context.getSystemService(Context.BIOMETRIC_SERVICE) as android.hardware.biometrics.BiometricManager
     val authTypes = options.optJSONArray("allowedTypes")?.let { arr ->
       (0 until arr.length()).map { arr.optString(it) }
     } ?: listOf("fingerprint", "face")
-    val canAuthenticateMethod = biometricManagerClass.getMethod("canAuthenticate", Int::class.java)
+    val canAuthenticateMethod = biometricManager.javaClass.getMethod("canAuthenticate", Int::class.java)
     val canAuthenticate = canAuthenticateMethod.invoke(biometricManager, getBiometricAuthType(authTypes)) as Int
     if (canAuthenticate != 0) {
       completeCallback(requestId, JSONObject().apply {

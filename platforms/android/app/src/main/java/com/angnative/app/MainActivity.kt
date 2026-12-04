@@ -34,7 +34,8 @@ class MainActivity : AppCompatActivity() {
     // Boot immediately with the honest pre-stream payload. Market data comes
     // only from the Coinbase Exchange WebSocket started by AngNativeView after
     // the bundle boots; there is no host-side REST fetch or seeded history.
-    if (angNativeView.hasMarketPulseBundle()) {
+    val skipMarketPulse = intent.getBooleanExtra("skipMarketPulse", false)
+    if (!skipMarketPulse && angNativeView.hasMarketPulseBundle()) {
       angNativeView.loadAngularApp(MarketPulseFeed.initialPayload())
     } else {
       angNativeView.loadAngularApp()

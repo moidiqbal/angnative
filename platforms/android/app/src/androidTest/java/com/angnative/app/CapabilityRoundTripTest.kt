@@ -1,5 +1,6 @@
 package com.angnative.app
 
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.biometrics.BiometricManager
 import android.os.Build
@@ -19,7 +20,8 @@ class CapabilityRoundTripTest {
     @Test
     fun cameraCheckReturnsAndroidAvailabilityToQuickJs() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        val scenario: ActivityScenario<MainActivity> = ActivityScenario.launch(Intent(instrumentation.targetContext, MainActivity::class.java).putExtra("skipMarketPulse", true))
+        scenario.use { scenario ->
             lateinit var bridge: JniBridge
             lateinit var manager: CapabilityManager
             lateinit var host: HostCapabilities
@@ -58,7 +60,8 @@ class CapabilityRoundTripTest {
     @Test
     fun biometricIsAvailableReturnsEnrollmentStatusToQuickJs() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        val scenario: ActivityScenario<MainActivity> = ActivityScenario.launch(Intent(instrumentation.targetContext, MainActivity::class.java).putExtra("skipMarketPulse", true))
+        scenario.use { scenario ->
             lateinit var bridge: JniBridge
             lateinit var manager: CapabilityManager
             lateinit var host: HostCapabilities
@@ -68,7 +71,7 @@ class CapabilityRoundTripTest {
                 manager = CapabilityManager(activity, activity, bridge)
                 host = HostCapabilities(bridge, manager)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    val biometricManager = androidx.biometric.BiometricManager.from(activity)
+                    val biometricManager = activity.getSystemService(android.content.Context.BIOMETRIC_SERVICE) as android.hardware.biometrics.BiometricManager
                     biometricAvailable = biometricManager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.BIOMETRIC_WEAK) == BiometricManager.BIOMETRIC_SUCCESS
                 }
             }
@@ -100,7 +103,8 @@ class CapabilityRoundTripTest {
     @Test
     fun notificationCheckPermissionReturnsStatusToQuickJs() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        val scenario: ActivityScenario<MainActivity> = ActivityScenario.launch(Intent(instrumentation.targetContext, MainActivity::class.java).putExtra("skipMarketPulse", true))
+        scenario.use { scenario ->
             lateinit var bridge: JniBridge
             lateinit var manager: CapabilityManager
             lateinit var host: HostCapabilities
@@ -143,7 +147,8 @@ class CapabilityRoundTripTest {
     @Test
     fun locationCheckPermissionReturnsStatusToQuickJs() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        val scenario: ActivityScenario<MainActivity> = ActivityScenario.launch(Intent(instrumentation.targetContext, MainActivity::class.java).putExtra("skipMarketPulse", true))
+        scenario.use { scenario ->
             lateinit var bridge: JniBridge
             lateinit var manager: CapabilityManager
             lateinit var host: HostCapabilities
