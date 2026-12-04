@@ -241,7 +241,7 @@ jobs:
         run: |
           adb install -r showcases/ecosystem-core/app/build/outputs/apk/debug/app-debug.apk
           adb logcat -c
-          adb shell monkey -p com.angnative.demo.ecosystem.core \
+          adb shell monkey -p com.angnative.app \
             -c android.intent.category.LAUNCHER 1
           sleep 20
 
