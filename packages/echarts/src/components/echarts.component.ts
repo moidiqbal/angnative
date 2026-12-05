@@ -16,12 +16,13 @@ import {
   type OnDestroy,
   EventEmitter,
   ViewChild,
+  Renderer2,
 } from '@angular/core';
 import {
   AngNativeRendererFactory2,
   NativeElement,
 } from '@angnative/core';
-import { EChartsOption, EChartsInstance, EChartsInitOptions } from '../interfaces';
+import type { EChartsOption, EChartsInstance, EChartsInitOptions } from '../interfaces/index.js';
 
 @Component({
   selector: 'na-echarts',
@@ -30,10 +31,8 @@ import { EChartsOption, EChartsInstance, EChartsInitOptions } from '../interface
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EChartsComponent implements OnInit, OnDestroy {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
-    null,
-    null,
-  );
+  private readonly rendererFactory: AngNativeRendererFactory2 = inject(AngNativeRendererFactory2);
+  private readonly renderer: Renderer2 = this.rendererFactory.createRenderer(null, null) as Renderer2;
   private readonly container = inject(ElementRef).nativeElement as NativeElement;
   private chartInstance: EChartsInstance | null = null;
   private chartOptions: EChartsOption = {};
@@ -89,6 +88,13 @@ export class EChartsComponent implements OnInit, OnDestroy {
     }
   }
 
+  private destroyChart(): void {
+    if (this.chartInstance) {
+      this.chartInstance.dispose();
+      this.chartInstance = null;
+    }
+  }
+
   ngOnChanges(changes: any): void {
     if (changes.options && this.chartInstance) {
       this.updateOptions(this.options);
@@ -105,8 +111,8 @@ export class EChartsComponent implements OnInit, OnDestroy {
   private async initChart(): Promise<void> {
     await new Promise(resolve => setTimeout(resolve, 0));
 
-    const chartDiv = this.chartContainer?.nativeElement;
-    if (!chartDiv) {
+    const container = this.chartContainer?.nativeElement;
+    if (!container) {
       console.error('ECharts: Container element not found');
       return;
     }
@@ -123,8 +129,8 @@ export class EChartsComponent implements OnInit, OnDestroy {
   }
 
   private renderFallbackChart(): void {
-    const chartDiv = this.chartContainer?.nativeElement;
-    if (!chartDiv) return;
+    const container = this.chartContainer?.nativeElement;
+    if (!container) return;
 
     // Create canvas element
     const canvas = this.renderer.createElement('canvas');
@@ -135,11 +141,8 @@ export class EChartsComponent implements OnInit, OnDestroy {
     this.renderer.setStyle(canvas, 'display', 'block');
 
     // Clear container and append canvas
-    const chartDiv = this.chartContainer?.nativeElement;
-    if (chartDiv) {
-      chartDiv.innerHTML = '';
-      this.renderer.appendChild(chartDiv, canvas);
-    }
+    container.innerHTML = '';
+    this.renderer.appendChild(container, canvas);
 
     // Setup resize observer
     this.resizeObserver = new ResizeObserver(() => {
@@ -147,7 +150,7 @@ export class EChartsComponent implements OnInit, OnDestroy {
         this.chartInstance.resize();
       }
     });
-    this.resizeObserver.observe(chartDiv);
+    this.resizeObserver.observe(container);
   }
 
   private getMockInstance(): EChartsInstance {

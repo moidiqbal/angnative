@@ -1,0 +1,41 @@
+{
+  "name": "@angnative/ag-grid",
+  "version": "0.13.1",
+  "private": false,
+  "type": "module",
+  "license": "MIT",
+  "description": "AG Grid - Native AG Grid integration for AngNative",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist/**"],
+  "scripts": {
+    "build": "node ../../scripts/tsc7.mjs -b",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@angular/core": "22.3.0",
+    "@angnative/core": "workspace:*",
+    "@angnative/common": "workspace:*",
+    "ag-grid-community": "33.0.0",
+    "ag-grid-angular": "33.0.0"
+  },
+  "devDependencies": {
+    "@angular/core": "22.3.0",
+    "@angnative/core": "workspace:*",
+    "@angnative/common": "workspace:*",
+    "ag-grid-community": "33.0.0",
+    "ag-grid-angular": "33.0.0",
+    "typescript": "5.3.3",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@angnative/core": "workspace:*",
+    "@angnative/common": "workspace:*"
+  }
+}

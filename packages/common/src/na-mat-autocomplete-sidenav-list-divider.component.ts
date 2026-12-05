@@ -198,6 +198,7 @@ export class NaMatListItemComponent implements OnInit {
 
   @Input() disabled = false;
   @Input() lines: 1 | 2 | 3 = 1;
+  @Input() dense = false;
 
   ngOnInit(): void {
     this.renderer.setStyle(this.element, 'display', 'flex');

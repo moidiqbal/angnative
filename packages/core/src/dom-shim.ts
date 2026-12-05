@@ -96,6 +96,19 @@ function dispatchEvent(nodeId: NodeId, eventName: string, event: any): boolean {
  * Base Node class — mirrors DOM Node interface minimally
  */
 class Node {
+  static readonly ELEMENT_NODE = 1;
+  static readonly ATTRIBUTE_NODE = 2;
+  static readonly TEXT_NODE = 3;
+  static readonly CDATA_SECTION_NODE = 4;
+  static readonly ENTITY_REFERENCE_NODE = 5;
+  static readonly ENTITY_NODE = 6;
+  static readonly PROCESSING_INSTRUCTION_NODE = 7;
+  static readonly COMMENT_NODE = 8;
+  static readonly DOCUMENT_NODE = 9;
+  static readonly DOCUMENT_TYPE_NODE = 10;
+  static readonly DOCUMENT_FRAGMENT_NODE = 11;
+  static readonly NOTATION_NODE = 12;
+
   readonly nodeType: number;
   readonly nodeName: string;
   parentNode: Node | null = null;
@@ -328,10 +341,10 @@ class Element extends Node {
  * HTMLElement — adds common HTML element properties
  */
 class HTMLElement extends Element {
-  innerHTML: string = '';
-  outerHTML: string = '';
-  textContent: string = '';
-  dataset: DOMStringMap = {};
+  _innerHTML: string = '';
+  _outerHTML: string = '';
+  _textContent: string = '';
+  dataset: DOMStringMap = new DOMStringMap();
   hidden: boolean = false;
   title: string = '';
   lang: string = '';
@@ -343,6 +356,23 @@ class HTMLElement extends Element {
 
   constructor(tagName: string) {
     super(tagName);
+  }
+
+  set innerHTML(html: string) {
+    this._innerHTML = html;
+    // In real DOM this would parse HTML; we just set textContent for simplicity
+    this.textContent = html.replace(/<[^>]*>/g, '');
+  }
+
+  get innerHTML(): string {
+    return this._innerHTML;
+  }
+
+  get outerHTML(): string {
+    const attrs = Array.from(this.attributes.entries())
+      .map(([k, v]) => `${k}="${v}"`)
+      .join(' ');
+    return `<${this.tagName.toLowerCase()}${attrs ? ' ' + attrs : ''}>${this._innerHTML}</${this.tagName.toLowerCase()}>`;
   }
 
   set textContent(value: string) {
@@ -358,20 +388,6 @@ class HTMLElement extends Element {
 
   get textContent(): string {
     return this._textContent ?? '';
-  }
-  private _textContent: string = '';
-
-  set innerHTML(html: string) {
-    this.innerHTML = html;
-    // In real DOM this would parse HTML; we just set textContent for simplicity
-    this.textContent = html.replace(/<[^>]*>/g, '');
-  }
-
-  get outerHTML(): string {
-    const attrs = Array.from(this.attributes.entries())
-      .map(([k, v]) => `${k}="${v}"`)
-      .join(' ');
-    return `<${this.tagName.toLowerCase()}${attrs ? ' ' + attrs : ''}>${this.innerHTML}</${this.tagName.toLowerCase()}>`;
   }
 }
 
@@ -577,7 +593,38 @@ class DOMTokenList {
  */
 class DOMStringMap {
   private data: Map<string, string> = new Map();
-  [key: string]: string | undefined;
+
+  get(key: string): string | undefined {
+    return this.data.get(key);
+  }
+
+  set(key: string, value: string): void {
+    this.data.set(key, value);
+  }
+
+  delete(key: string): boolean {
+    return this.data.delete(key);
+  }
+
+  has(key: string): boolean {
+    return this.data.has(key);
+  }
+
+  keys(): IterableIterator<string> {
+    return this.data.keys();
+  }
+
+  values(): IterableIterator<string> {
+    return this.data.values();
+  }
+
+  entries(): IterableIterator<[string, string]> {
+    return this.data.entries();
+  }
+
+  [Symbol.iterator](): IterableIterator<[string, string]> {
+    return this.data.entries();
+  }
 }
 
 /**
@@ -592,6 +639,15 @@ class Event {
   defaultPrevented: boolean = false;
   timeStamp: number = Date.now();
   isTrusted: boolean = false;
+  eventPhase: number = 0;
+  cancelBubble: boolean = false;
+  composed: boolean = false;
+  returnValue: boolean = true;
+  srcElement: EventTarget | null = null;
+  static readonly AT_TARGET = 2;
+  static readonly BUBBLING_PHASE = 3;
+  static readonly CAPTURING_PHASE = 1;
+  static readonly NONE = 0;
 
   constructor(type: string, options?: { bubbles?: boolean; cancelable?: boolean }) {
     this.type = type;
@@ -601,14 +657,25 @@ class Event {
 
   preventDefault(): void {
     this.defaultPrevented = true;
+    this.returnValue = false;
   }
 
   stopPropagation(): void {
-    // No-op
+    this.cancelBubble = true;
   }
 
   stopImmediatePropagation(): void {
-    // No-op
+    this.cancelBubble = true;
+  }
+
+  composedPath(): EventTarget[] {
+    return this.target ? [this.target] : [];
+  }
+
+  initEvent(type: string, bubbles?: boolean, cancelable?: boolean): void {
+    this.type = type;
+    this.bubbles = bubbles ?? false;
+    this.cancelable = cancelable ?? false;
   }
 }
 
@@ -619,13 +686,17 @@ class CustomEvent<T = any> extends Event {
   detail: T;
   constructor(type: string, options?: { detail?: T; bubbles?: boolean; cancelable?: boolean }) {
     super(type, options);
-    this.detail = options?.detail;
+    this.detail = options?.detail as T;
   }
 }
 
 /**
  * EventTarget base
  */
+type EventListener = (event: Event) => void;
+type EventListenerObject = { handleEvent: (event: Event) => void };
+type EventListenerOrEventListenerObject = EventListener | EventListenerObject;
+
 class EventTarget {
   private listeners: Map<string, Set<EventListenerOrEventListenerObject>> = new Map();
 
@@ -838,9 +909,6 @@ class Window extends EventTarget {
   setInterval: (handler: TimerHandler, timeout?: number, ...args: any[]) => number;
   clearInterval: (handle: number) => void;
   queueMicrotask: (callback: () => void) => void;
-  addEventListener: EventTarget['addEventListener'];
-  removeEventListener: EventTarget['removeEventListener'];
-  dispatchEvent: EventTarget['dispatchEvent'];
   btoa: (data: string) => string;
   atob: (data: string) => string;
   fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
@@ -905,12 +973,13 @@ class Window extends EventTarget {
     this.history = new History();
     this.location = new Location(this.document);
     this.performance = new Performance();
+    this.crypto = new Crypto();
 
     // Timer shims using native timer capability
     let timerId = 1;
     const timers = new Map<number, { callback: TimerHandler; args: any[]; repeat: boolean }>();
 
-    this.setTimeout = ((handler, timeout = 0, ...args) => {
+    this.setTimeout = ((handler: TimerHandler, timeout = 0, ...args: any[]) => {
       const id = timerId++;
       timers.set(id, { callback: handler, args, repeat: false });
       // In real implementation, use na_setTimer native capability
@@ -925,11 +994,11 @@ class Window extends EventTarget {
       return id;
     }) as any;
 
-    this.clearTimeout = ((handle) => {
+    this.clearTimeout = ((handle: number) => {
       timers.delete(handle);
     }) as any;
 
-    this.setInterval = ((handler, timeout = 0, ...args) => {
+    this.setInterval = ((handler: TimerHandler, timeout = 0, ...args: any[]) => {
       const id = timerId++;
       timers.set(id, { callback: handler, args, repeat: true });
       setInterval(() => {
@@ -942,19 +1011,19 @@ class Window extends EventTarget {
       return id;
     }) as any;
 
-    this.clearInterval = ((handle) => {
+    this.clearInterval = ((handle: number) => {
       timers.delete(handle);
     }) as any;
 
-    this.requestAnimationFrame = ((callback) => {
+    this.requestAnimationFrame = ((callback: FrameRequestCallback) => {
       return setTimeout(callback, 16);
     }) as any;
 
-    this.cancelAnimationFrame = ((handle) => {
+    this.cancelAnimationFrame = ((handle: number) => {
       clearTimeout(handle);
     }) as any;
 
-    this.queueMicrotask = ((callback) => {
+    this.queueMicrotask = ((callback: () => void) => {
       Promise.resolve().then(callback);
     }) as any;
 
@@ -1346,10 +1415,10 @@ class DocumentType {
  * MediaCapabilities
  */
 class MediaCapabilities {
-  decodingInfo(config: MediaDecodingConfiguration): Promise<MediaCapabilitiesDecodingInfo> {
-    return Promise.resolve({ supported: true, smooth: true, powerEfficient: true });
+  decodingInfo(config: any): Promise<any> {
+    return Promise.resolve({ supported: true, smooth: true, powerEfficient: true, keySystemAccess: null });
   }
-  encodingInfo(config: MediaEncodingConfiguration): Promise<MediaCapabilitiesEncodingInfo> {
+  encodingInfo(config: any): Promise<any> {
     return Promise.resolve({ supported: true, smooth: true, powerEfficient: true });
   }
 }
@@ -1369,8 +1438,15 @@ class StorageManager {
  * Permissions
  */
 class Permissions {
-  query(permissionDesc: PermissionDescriptor): Promise<PermissionStatus> {
-    return Promise.resolve({ state: 'granted', onchange: null });
+  query(permissionDesc: any): Promise<any> {
+    return Promise.resolve({ 
+      state: 'granted', 
+      onchange: null,
+      name: 'unknown',
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => true
+    });
   }
 }
 
@@ -1390,8 +1466,8 @@ class ServiceWorkerContainer {
  * Clipboard
  */
 class Clipboard {
-  read(): Promise<ClipboardItems> { return Promise.resolve([]); }
-  write(data: ClipboardData): Promise<void> { return Promise.resolve(); }
+  read(): Promise<any[]> { return Promise.resolve([]); }
+  write(data: any): Promise<void> { return Promise.resolve(); }
   readText(): Promise<string> { return Promise.resolve(''); }
   writeText(data: string): Promise<void> { return Promise.resolve(); }
 }
@@ -1555,7 +1631,7 @@ class ReadableStream {
  * ReadableStreamDefaultReader
  */
 class ReadableStreamDefaultReader {
-  read(): Promise<ReadableStreamReadResult> { return Promise.resolve({ done: true, value: undefined }); }
+  read(): Promise<ReadableStreamReadResult<any>> { return Promise.resolve({ done: true, value: undefined }); }
   releaseLock(): void {}
   closed: Promise<void> = Promise.resolve();
 }
@@ -1598,22 +1674,6 @@ class SubtleCrypto {
   wrapKey(): Promise<ArrayBuffer> { return Promise.resolve(new ArrayBuffer(0)); }
   unwrapKey(): Promise<CryptoKey> { return Promise.resolve({} as CryptoKey); }
 }
-
-/**
- * Constants for Node types
- */
-Node.ELEMENT_NODE = 1;
-Node.ATTRIBUTE_NODE = 2;
-Node.TEXT_NODE = 3;
-Node.CDATA_SECTION_NODE = 4;
-Node.ENTITY_REFERENCE_NODE = 5;
-Node.ENTITY_NODE = 6;
-Node.PROCESSING_INSTRUCTION_NODE = 7;
-Node.COMMENT_NODE = 8;
-Node.DOCUMENT_NODE = 9;
-Node.DOCUMENT_TYPE_NODE = 10;
-Node.DOCUMENT_FRAGMENT_NODE = 11;
-Node.NOTATION_NODE = 12;
 
 /**
  * Initialize the global DOM shim

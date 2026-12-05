@@ -5,8 +5,8 @@
  */
 
 import { Injectable, inject } from '@angular/core';
-import { FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
-import { FormlyFieldConfig, FormlyFormConfig, FormlyFormOptions, FormlyFieldConfig, FormlyTemplateOptions } from '../interfaces';
+import { FormBuilder, FormGroup, Validators, AbstractControl, type ValidationErrors } from '@angular/forms';
+import type { FormlyFieldConfig, FormlyFormConfig, FormlyFormOptions, FormlyTemplateOptions, FormlyValidator, FormlyAsyncValidator } from '../interfaces/index.js';
 
 @Injectable({
   providedIn: 'root',
@@ -19,14 +19,14 @@ export class FormlyService {
     required: Validators.required,
     email: Validators.email,
     minLength: (length: number) => Validators.minLength(length),
-    maxLength: Validators.maxLength(length: number),
+    maxLength: (length: number) => Validators.maxLength(length),
     pattern: (pattern: string | RegExp) => Validators.pattern(pattern),
     min: (min: number) => Validators.min(min),
     max: (max: number) => Validators.max(max),
   };
 
   /** Built-in async validators */
-  private builtInAsyncValidators = {
+  private builtInAsyncValidators: Record<string, (validator: any) => any> = {
     // Custom async validators would go here
   };
 
@@ -75,11 +75,11 @@ export class FormlyService {
     }
 
     if (templateOptions.minLength) {
-      validators.push(Validators.minLength(templateOptions.minLength));
+      validators.push(Validators.minLength(Number(templateOptions.minLength)));
     }
 
     if (templateOptions.maxLength) {
-      validators.push(Validators.maxLength(templateOptions.maxLength));
+      validators.push(Validators.maxLength(Number(templateOptions.maxLength)));
     }
 
     if (templateOptions.pattern) {
@@ -87,27 +87,24 @@ export class FormlyService {
     }
 
     if (templateOptions.min !== undefined) {
-      validators.push(Validators.min(templateOptions.min));
+      validators.push(Validators.min(Number(templateOptions.min)));
     }
 
     if (templateOptions.max !== undefined) {
-      validators.push(Validators.max(templateOptions.max));
+      validators.push(Validators.max(Number(templateOptions.max)));
     }
 
     // Custom validators
     if (field.validators?.validation) {
-      field.validators.validation.forEach(v => {
-        if (this.builtInValidators[v.name as keyof typeof this.builtInValidators]) {
-          validators.push(this.builtInValidators[v.name as keyof typeof this.builtInValidators](v.validator));
-        } else {
-          validators.push((control: AbstractControl) => {
-            const result = v.validator(control);
-            return result === true ? null : { [v.name]: true };
-          });
+      field.validators.validation.forEach((v: FormlyValidator) => {
+        validators.push((control: AbstractControl) => {
+          const result = v.validator(control);
+          return result === true ? null : { [v.name]: true };
         });
+      });
     }
 
-    return validators.length > 0 ? validators : null;
+    return validators.length > 0 ? validators : [];
   }
 
   /** Build async validators from field config */
@@ -115,23 +112,21 @@ export class FormlyService {
     const validators: any[] = [];
 
     if (field.asyncValidators?.validation) {
-      field.asyncValidators.validation.forEach(v => {
-        if (this.builtInAsyncValidators[v.name as keyof typeof this.builtInAsyncValidators]) {
-          validators.push(this.builtInAsyncValidators[v.name as keyof typeof this.builtInAsyncValidators](v.validator));
-        } else {
-          validators.push((control: any) => 
-            Promise.resolve(v.validator(control)).then(result => result === true ? null : { [v.name]: true })
-          );
-        }
+      field.asyncValidators.validation.forEach((v: FormlyAsyncValidator) => {
+        validators.push((control: any) => 
+          Promise.resolve(v.validator(control)).then(result => result === true ? null : { [v.name]: true })
+        );
       });
     }
 
-    return validators.length > 0 ? validators : null;
+    return validators.length > 0 ? validators : [];
   }
 
   /** Get validation message for error */
   getValidationMessage(error: any, field: FormlyFieldConfig): string {
     const errorKey = Object.keys(error)[0];
+    if (!errorKey) return 'Invalid value';
+    
     const errorValue = error[errorKey];
     
     // Check custom messages
@@ -181,9 +176,9 @@ export class FormlyService {
   }
 
   /** Get field value from model */
-  getFieldValue(model: any, key: string): any {
+  getFieldValue(model: Record<string, any>, key: string): any {
     const keys = key.split('.');
-    let value = model;
+    let value: any = model;
     for (const k of keys) {
       if (value === null || value === undefined) return undefined;
       value = value[k];
@@ -192,14 +187,19 @@ export class FormlyService {
   }
 
   /** Set field value in model */
-  setFieldValue(model: any, key: string, value: any): void {
+  setFieldValue(model: Record<string, any>, key: string, value: any): void {
     const keys = key.split('.');
-    let obj = model;
+    if (keys.length === 0) return;
+    
+    let obj: Record<string, any> = model;
     for (let i = 0; i < keys.length - 1; i++) {
-      if (!obj[keys[i]]) obj[keys[i]] = {};
-      obj = obj[keys[i]];
+      const k = keys[i];
+      if (k === undefined) continue;
+      if (!obj[k]) obj[k] = {};
+      obj = obj[k] as Record<string, any>;
     }
-    obj[keys[keys.length - 1]] = value;
+    const lastKey = keys[keys.length - 1];
+    if (lastKey) obj[lastKey] = value;
   }
 
   /** Create form config from JSON schema */

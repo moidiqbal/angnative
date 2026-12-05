@@ -156,7 +156,6 @@ export interface LegendOption {
   inactiveColor?: string;
   selected?: Record<string, boolean>;
   tooltip?: TooltipOption;
-  selectedMode?: boolean | 'single' | 'multiple';
   data?: LegendDataItem[];
   textStyle?: TextStyleOption;
   icon?: string;
@@ -224,39 +223,8 @@ export interface AxisOption {
   minorTick?: MinorTickOption;
   minorSplitLine?: MinorSplitLineOption;
   type?: 'value' | 'category' | 'time' | 'log';
-  boundaryGap?: boolean | string[];
-  min?: number | string | 'dataMin' | 'auto';
-  max?: number | string | 'dataMax' | 'auto';
-  scale?: boolean;
-  splitNumber?: number;
-  minInterval?: number;
-  maxInterval?: number;
-  interval?: number | 'auto';
-  logBase?: number;
-  silent?: boolean;
-  triggerEvent?: boolean;
-  axisLine?: AxisLineOption;
-  axisTick?: AxisTickOption;
-  axisLabel?: AxisLabelOption;
-  axisPointer?: AxisPointerOption;
-  splitLine?: SplitLineOption;
-  splitArea?: SplitAreaOption;
-  minorTick?: MinorTickOption;
-  minorSplitLine?: MinorSplitLineOption;
   data?: any[];
   categories?: string[];
-  inverse?: boolean;
-  boundaryGap?: boolean | string[];
-  min?: number | string | 'dataMin' | 'auto';
-  max?: number | string | 'dataMax' | 'auto';
-  scale?: boolean;
-  splitNumber?: number;
-  minInterval?: number;
-  maxInterval?: number;
-  interval?: number | 'auto';
-  logBase?: number;
-  silent?: boolean;
-  triggerEvent?: boolean;
 }
 
 /** Axis line option */
@@ -290,8 +258,6 @@ export interface AxisLabelOption {
   showMaxLabel?: boolean;
   hideOverlap?: boolean;
   interval?: 'auto' | number | Function;
-  rotate?: number;
-  margin?: number;
   fontSize?: number;
   fontStyle?: string;
   fontWeight?: string | number;
@@ -572,10 +538,6 @@ export interface TooltipOption {
   renderMode?: 'html' | 'richText';
   className?: string;
   showContent?: boolean;
-  hideDelay?: number;
-  enterable?: boolean;
-  transitionDuration?: number;
-  formatter?: string | ((params: any) => string);
 }
 
 /** Toolbox option */
@@ -689,11 +651,6 @@ export interface BrushFeatureOption {
   z?: number;
   brushType?: string[];
   brushMode?: 'single' | 'multiple';
-  transformable?: boolean;
-  brushStyle?: BrushStyleOption;
-  removeOnClick?: boolean;
-  throttleType?: 'fixRate' | 'debounce';
-  throttleDelay?: number;
 }
 
 /** Brush style option */
@@ -847,24 +804,8 @@ export interface SeriesOption {
   symbolRotate?: number;
   symbolKeepAspect?: boolean;
   showAllSymbol?: boolean;
-  connectNulls?: boolean;
   sampling?: 'lttb' | 'average' | 'max' | 'min' | 'sum' | 'nearest' | Function;
   hoverAnimation?: boolean;
-  legendHoverLink?: boolean;
-  colorBy?: 'series' | 'data';
-  layout?: 'horizontal' | 'vertical';
-  clockwise?: boolean;
-  startAngle?: number;
-  minAngle?: number;
-  minShowLabelAngle?: number;
-  selectedMode?: boolean | 'single' | 'multiple';
-  selectedOffset?: number;
-  avoidLabelOverlap?: boolean;
-  label?: LabelOption;
-  itemStyle?: ItemStyleOption;
-  emphasis?: EmphasisOption;
-  select?: SelectOption;
-  blur?: BlurOption;
 }
 
 /** Mark point option */
@@ -1085,6 +1026,20 @@ export interface RadarIndicator {
   color?: string;
 }
 
+/** Polar option */
+export interface PolarOption {
+  zlevel?: number;
+  z?: number;
+  center?: string[];
+  radius?: string | number;
+  axisLine?: AxisLineOption;
+  axisTick?: AxisTickOption;
+  axisLabel?: AxisLabelOption;
+  splitLine?: SplitLineOption;
+  splitArea?: SplitAreaOption;
+  indicator?: RadarIndicator[];
+}
+
 /** Angle axis option */
 export interface AngleAxisOption {
   show?: boolean;
@@ -1092,9 +1047,9 @@ export interface AngleAxisOption {
   z?: number;
   startAngle?: number;
   clockwise?: boolean;
-  boundaryGap?: boolean;
-  min?: number;
-  max?: number;
+  boundaryGap?: boolean | string[];
+  min?: number | string | 'dataMin' | 'auto';
+  max?: number | string | 'dataMax' | 'auto';
   scale?: boolean;
   splitNumber?: number;
   axisLine?: AxisLineOption;
@@ -1104,11 +1059,6 @@ export interface AngleAxisOption {
   splitLine?: SplitLineOption;
   splitArea?: SplitAreaOption;
   type?: 'value' | 'category' | 'time' | 'log';
-  boundaryGap?: boolean | string[];
-  min?: number | string | 'dataMin' | 'auto';
-  max?: number | string | 'dataMax' | 'auto';
-  scale?: boolean;
-  splitNumber?: number;
   minInterval?: number;
   maxInterval?: number;
   interval?: number | 'auto';
@@ -1122,8 +1072,8 @@ export interface RadiusAxisOption {
   show?: boolean;
   zlevel?: number;
   z?: number;
-  min?: number;
-  max?: number;
+  min?: number | string | 'dataMin' | 'auto';
+  max?: number | string | 'dataMax' | 'auto';
   scale?: boolean;
   splitNumber?: number;
   axisLine?: AxisLineOption;
@@ -1134,10 +1084,6 @@ export interface RadiusAxisOption {
   splitArea?: SplitAreaOption;
   type?: 'value' | 'category' | 'time' | 'log';
   boundaryGap?: boolean | string[];
-  min?: number | string | 'dataMin' | 'auto';
-  max?: number | string | 'dataMax' | 'auto';
-  scale?: boolean;
-  splitNumber?: number;
   minInterval?: number;
   maxInterval?: number;
   interval?: number | 'auto';
@@ -1238,16 +1184,6 @@ export interface SingleAxisOption {
   axisPointer?: AxisPointerOption;
   splitLine?: SplitLineOption;
   splitArea?: SplitAreaOption;
-  type?: 'value' | 'category' | 'time' | 'log';
-  boundaryGap?: boolean | string[];
-  min?: number | string | 'dataMin' | 'auto';
-  max?: number | string | 'dataMax' | 'auto';
-  scale?: boolean;
-  splitNumber?: number;
-  minInterval?: number;
-  maxInterval?: number;
-  interval?: number | 'auto';
-  logBase?: number;
   silent?: boolean;
   triggerEvent?: boolean;
 }
@@ -1525,9 +1461,6 @@ export interface EChartsInitOptions {
   locale?: string | object;
   localeData?: object;
   useDirtyRect?: boolean;
-  useCoarsePointer?: boolean;
-  pointerSize?: number;
-  localeData?: object;
   useCoarsePointer?: boolean;
   pointerSize?: number;
 }

@@ -108,8 +108,6 @@ export interface FormlyTemplateOptions {
   /** Timezone */
   timezone?: string;
   /** Step for time */
-  step?: number;
-  /** Hours step */
   hourStep?: number;
   /** Minute step */
   minuteStep?: number;
@@ -121,12 +119,6 @@ export interface FormlyTemplateOptions {
   showMeridian?: boolean;
   /** Format 24h */
   format24h?: boolean;
-  /** Placeholder */
-  placeholder?: string;
-  /** Rows for select */
-  rows?: number;
-  /** Multiple for select */
-  multiple?: boolean;
   /** Compare with for select */
   compareWith?: (a: any, b: any) => boolean;
   /** Option label key */
@@ -184,7 +176,6 @@ export interface FormlyLifecycleHooks {
   onInit?: (field: FormlyFieldConfig) => void;
   onChanges?: (field: FormlyFieldConfig) => void;
   onDestroy?: (field: FormlyFieldConfig) => void;
-  onInit?: (field: FormlyFieldConfig) => void;
   onSubmit?: (field: FormlyFieldConfig) => void;
   onReset?: (field: FormlyFieldConfig) => void;
 }
@@ -227,6 +218,8 @@ export interface FormlyFormOptions {
   labelWidth?: number | string;
   /** Control width */
   controlWidth?: number | string;
+  /** Form state */
+  formState?: Record<string, any>;
 }
 
 /** Submit button options */
@@ -235,7 +228,6 @@ export interface FormlySubmitButtonOptions {
   className?: string;
   type?: 'submit' | 'button';
   disabled?: boolean;
-  className?: string;
 }
 
 /** Reset button options */
@@ -244,7 +236,6 @@ export interface FormlyResetButtonOptions {
   className?: string;
   type?: 'reset' | 'button';
   disabled?: boolean;
-  className?: string;
 }
 
 /** Formly field */
@@ -272,7 +263,6 @@ export interface FormlyField {
   parent: FormlyField | null;
   id: string;
   options: FormlyFormOptions;
-  type: string;
 }
 
 /** Formly config */
@@ -341,7 +331,6 @@ export interface FormlyFieldController {
   model: any;
   formState: any;
   id: string;
-  options: FormlyFormOptions;
   showError: boolean;
   errorMessage: string;
   validate(): boolean;

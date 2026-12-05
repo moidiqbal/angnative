@@ -18,7 +18,7 @@ import {
   AngNativeRendererFactory2,
   NativeElement,
 } from '@angnative/core';
-import { FormlyFieldConfig, FormlyFormOptions, FormlyFormConfig } from '../interfaces';
+import type { FormlyFieldConfig, FormlyFormOptions, FormlyFormConfig } from '../interfaces/index.js';
 
 @Component({
   selector: 'na-formly-form',
@@ -319,7 +319,9 @@ export class FormlyFieldComponent {
   }
 
   getFieldArrayValue(): any[] {
-    const value = this.model[this.field.key];
+    const key = this.field.key;
+    if (!key) return [];
+    const value = this.model[key];
     return Array.isArray(value) ? value : [];
   }
 

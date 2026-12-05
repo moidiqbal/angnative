@@ -89,10 +89,5 @@ export type {
   GraphicStyleOption,
   GraphicKeyframeAnimationOption,
   GraphicKeyframeOption,
-  EChartsConfig,
-  EChartsInitOptions,
   EChartsConnectOptions,
 } from './interfaces/index.js';
-
-export { EChartsComponent } from './components/echarts.component.js';
-export { EChartsComponent as NaEChartsComponent } from './components/echarts.component.js';

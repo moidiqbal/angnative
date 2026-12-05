@@ -1,6 +1,6 @@
 {
   "name": "angnative-monorepo",
-  "version": "0.13.1",
+  "version": "0.13.2",
   "private": true,
   "description": "High-performance Angular Native cross-platform application framework powered by Rust",
   "workspaces": [
@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "build": "pnpm run build:packages",
-    "build:packages": "pnpm --filter @angnative/contract build && pnpm --filter @angnative/core build && pnpm --filter @angnative/common build && pnpm --filter @angnative/platform build && pnpm --filter @angnative/testing build && pnpm --filter @angnative/web build && pnpm --filter @angnative/cli build && pnpm --filter @angnative/schematics build && pnpm --filter @angnative/nx build && pnpm --filter @angnative/gsap build && pnpm --filter @angnative/signal-store build && pnpm --filter @angnative/plugin-sdk build && pnpm --filter @angnative/vscode-extension build",
+    "build:packages": "pnpm --filter @angnative/contract build && pnpm --filter @angnative/core build && pnpm --filter @angnative/common build && pnpm --filter @angnative/platform build && pnpm --filter @angnative/testing build && pnpm --filter @angnative/web build && pnpm --filter @angnative/cli build && pnpm --filter @angnative/schematics build && pnpm --filter @angnative/nx build && pnpm --filter @angnative/gsap build && pnpm --filter @angnative/signal-store build && pnpm --filter @angnative/plugin-sdk build && pnpm --filter @angnative/vscode-extension build && pnpm --filter @angnative/ag-grid build && pnpm --filter @angnative/echarts build && pnpm --filter @angnative/formly build",
     "test": "vitest run",
     "lint": "pnpm --recursive run lint",
     "check:toolchain": "node scripts/check-toolchain.mjs",
@@ -60,6 +60,9 @@
     "@angnative/signal-store": "workspace:*",
     "@angnative/plugin-sdk": "workspace:*",
     "@angnative/vscode-extension": "workspace:*",
+    "@angnative/ag-grid": "workspace:*",
+    "@angnative/echarts": "workspace:*",
+    "@angnative/formly": "workspace:*",
     "@angular/animations": "22.3.0",
     "@angular/compiler-cli": "22.3.0",
     "@angular/core": "22.3.0",

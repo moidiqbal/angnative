@@ -50,6 +50,3 @@ export type {
   FormlyValidationError,
   FormlyValidationResult,
 } from './interfaces/index.js';
-
-// Services
-export { FormlyService } from './core/formly.service.js';
