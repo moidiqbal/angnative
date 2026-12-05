@@ -27,8 +27,8 @@ describe('element contracts (§8 / D9 na- prefix)', () => {
     expect(ELEMENT_TAGS.slot).toBe('na-slot');
   });
 
-  it('has 16 element contracts', () => {
-    expect(ELEMENT_CONTRACTS.size).toBe(21);
+  it('has 303 element contracts', () => {
+    expect(ELEMENT_CONTRACTS.size).toBe(303);
     expect(getContract('na-card')!.nodeType).toBe('Custom:na-card');
     expect(getContract('na-rich-text')!.nodeType).toBe('Custom:na-rich-text');
     expect(getContract('na-chart')!.nodeType).toBe('Custom:na-chart');
@@ -37,6 +37,12 @@ describe('element contracts (§8 / D9 na- prefix)', () => {
     expect(grid.nodeType).toBe('Custom:na-data-grid');
     expect(grid.recyclesView).toBe(true);
     expect(grid.capabilities).toContain('recycle');
+    // Material contracts
+    expect(getContract('na-mat-button')!.nodeType).toBe('Custom:na-mat-button');
+    expect(getContract('na-mat-card')!.nodeType).toBe('Custom:na-mat-card');
+    expect(getContract('na-mat-input')!.nodeType).toBe('Custom:na-mat-input');
+    expect(getContract('na-mat-select')!.nodeType).toBe('Custom:na-mat-select');
+    expect(getContract('na-mat-table')!.nodeType).toBe('Custom:na-mat-table');
   });
 
   it('declares contract-level accessibility attributes (no device claim)', () => {

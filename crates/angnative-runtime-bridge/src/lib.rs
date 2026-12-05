@@ -2243,8 +2243,9 @@ mod tests {
         );
     }
 
-    /// MarketPulse AOT bundle: heavy windowed rows, real Angular animation
-    /// samples and the `na-candlestick` JSON-string OHLC property. Requires:
+    /// MarketPulse AOT bundle: responsive market dashboard, session insights,
+    /// real Angular animation samples and the `na-candlestick` JSON-string
+    /// OHLC property. Requires:
     ///   pnpm compile:aot:marketpulse && pnpm bundle:marketpulse
     #[test]
     #[ignore = "requires generated dist/aot/market-pulse-bundle.js"]
@@ -2271,9 +2272,7 @@ mod tests {
         bridge
             .load_script(
                 r#"
-                __angnativeRegisterFetchHandler(function (req) {
-                    if (req.url.indexOf('/marketpulse/quote') >= 0) {
-                        return { status: 200, body: {
+                var marketPulseFixture = {
                             symbol: 'BTC/USD', feed: 'deterministic BTC/USD fixture (not live)',
                             fetchedAt: '2026-11-25T00:00:00Z',
                             bars: [
@@ -2281,7 +2280,10 @@ mod tests {
                                 {t:2,o:11,h:13,l:10,c:12,v:120},
                                 {t:3,o:12,h:14,l:11,c:13,v:140}
                             ]
-                        }};
+                };
+                __angnativeRegisterFetchHandler(function (req) {
+                    if (req.url.indexOf('/marketpulse/quote') >= 0) {
+                        return { status: 200, body: marketPulseFixture };
                     }
                     return { status: 502, body: { error: 'unhandled url' } };
                 });
@@ -2302,12 +2304,6 @@ mod tests {
             JsValue::Null,
             "MarketPulse AOT bootstrap rejected"
         );
-        assert_eq!(
-            bridge.runtime_mut().eval("__marketPulseRowCount()").unwrap(),
-            JsValue::Number(200.0),
-            "windowed native row count must be the measured 200 rows, not 10,000"
-        );
-
         let quote = match bridge.runtime_mut().eval("__marketPulseQuote()").unwrap() {
             JsValue::String(value) => value,
             other => panic!("expected a JSON-string quote payload, got {:?}", other),
@@ -2326,6 +2322,12 @@ mod tests {
             ),
             "signal-backed status must be driven by the stream"
         );
+        let initial_snapshot = bridge.host_mut().engine().snapshot();
+        for expected in ["+$3.00", "Observed move · +30.00%", "$14.00", "$9.00", "0.360 BTC"] {
+            assert!(initial_snapshot.nodes.iter().any(|node|
+                node.text_content.as_deref() == Some(expected)
+            ), "session insight must include {expected}");
+        }
 
         let bars_mutations = bridge
             .runtime_mut()
@@ -2367,7 +2369,7 @@ mod tests {
         let price_before = snapshot
             .nodes
             .iter()
-            .find(|node| node.text_content.as_deref() == Some("BTC/USD 13"))
+            .find(|node| node.text_content.as_deref() == Some("$13.00"))
             .expect("price text node must show the fetched last close");
         let price_id = price_before.id;
         let node_count_before = snapshot.nodes.len();
@@ -2390,7 +2392,7 @@ mod tests {
             .iter()
             .find(|node| node.id == price_id)
             .expect("price node id must be stable after quote update");
-        assert_eq!(price_after.text_content.as_deref(), Some("BTC/USD 99.5"));
+        assert_eq!(price_after.text_content.as_deref(), Some("$99.50"));
         assert_eq!(
             bridge.runtime_mut().eval("__marketPulseStreamEvents()").unwrap(),
             JsValue::Number(2.0),
@@ -2435,6 +2437,92 @@ mod tests {
             opacity[midpoint..].contains("0.55"),
             "end sample must follow midpoint in {opacity}"
         );
+
+        // Dispatch real native presses. Sample prices stay visible while the
+        // host continues sending quotes, until the user explicitly returns to live.
+        let button = |label| {
+            after.nodes.iter().find(|node| node.tag == "na-button" && node.text_content.as_deref() == Some(label))
+                .unwrap_or_else(|| panic!("missing real button label {label}"))
+                .id
+        };
+        let sample_button = button("Sample data");
+        let refresh_button = button("Refresh live");
+        assert_eq!(bridge.dispatch_event(sample_button, "press", "{}").unwrap(), 1);
+        bridge.load_script(
+            r#"marketPulseFixture = {symbol:'BTC/USD',feed:'Coinbase Exchange',fresh:true,bars:[{t:10,o:99,h:102,l:98,c:101,v:1}]}; __marketPulseApplyQuote(JSON.stringify(marketPulseFixture)); 0;"#,
+        ).unwrap();
+        assert!(bridge.host_mut().engine().snapshot().nodes.iter().any(|node|
+            node.text_content.as_deref() == Some("Sample data · simulated prices")
+        ));
+        assert_eq!(bridge.dispatch_event(refresh_button, "press", "{}").unwrap(), 1);
+        assert!(bridge.host_mut().engine().snapshot().nodes.iter().any(|node|
+            node.text_content.as_deref() == Some("$101.00")
+        ));
+
+        for (width, height, font_scale, wide) in [
+            (288, 640, 1.0, false),
+            (382, 850, 1.0, false),
+            (640, 320, 1.0, true),
+            (665, 710, 1.15, true),
+            (760, 450, 1.0, true),
+            (1100, 800, 1.0, true),
+            (288, 640, 2.0, false),
+        ] {
+            bridge.load_script(&format!("__marketPulseSetViewport({width}, {height}, {font_scale}); 0;")).unwrap();
+            assert_market_pulse_layout(&mut bridge, width, height, wide, [refresh_button, sample_button]);
+        }
+    }
+
+    fn assert_market_pulse_layout(bridge: &mut RuntimeBridge, width: u32, height: u32, wide: bool, actions: [u64; 2]) {
+        use angnative_host_ffi::bridge::{LayoutNodeInputJson, LayoutRequestJson};
+        use std::collections::HashMap;
+
+        let snapshot = bridge.host_mut().engine().snapshot();
+        let request = LayoutRequestJson {
+            root_id: 1,
+            nodes: snapshot.nodes.iter().map(|node| LayoutNodeInputJson {
+                node_id: node.id,
+                styles: node.styles.clone(),
+                children: node.children.clone(),
+                text_content: (node.node_type == "Text").then(|| node.text_content.clone()).flatten(),
+            }).collect(),
+            available_width: width as f32,
+            available_height: height as f32,
+        };
+        let layout = bridge.host_mut().run_layout_json(&serde_json::to_string(&request).unwrap()).unwrap();
+        let layout: serde_json::Value = serde_json::from_str(&layout).unwrap();
+        let rects: HashMap<_, _> = layout["nodes"].as_array().unwrap().iter()
+            .map(|rect| (rect["node_id"].as_u64().unwrap(), rect)).collect();
+        let parents: HashMap<_, _> = snapshot.nodes.iter().map(|node| (node.id, node.parent_id)).collect();
+        let absolute = |id| {
+            let mut x = 0.0;
+            let mut y = 0.0;
+            let mut current = Some(id);
+            while let Some(id) = current {
+                x += rects[&id]["x"].as_f64().unwrap();
+                y += rects[&id]["y"].as_f64().unwrap();
+                current = parents[&id];
+            }
+            (x, y, rects[&id]["width"].as_f64().unwrap(), rects[&id]["height"].as_f64().unwrap())
+        };
+        let chart_id = snapshot.nodes.iter().find(|node| node.node_type == "Custom:na-candlestick").unwrap().id;
+        let details_id = snapshot.nodes.iter().find(|node| node.text_content.as_deref() == Some("Session overview")).unwrap().id;
+        let chart = absolute(chart_id);
+        let details = absolute(details_id);
+        let refresh = absolute(actions[0]);
+        let sample = absolute(actions[1]);
+        for rect in [chart, details, refresh, sample] {
+            assert!(rect.0 >= -1.0 && rect.0 + rect.2 <= f64::from(width) + 1.0 && rect.2 > 0.0 && rect.3 > 0.0,
+                "content escaped the viewport at {width} × {height}: {rect:?}");
+        }
+        assert!(refresh.3 >= 48.0 && sample.3 >= 48.0, "action target shrank: {refresh:?} {sample:?}");
+        assert!(refresh.0 + refresh.2 <= sample.0 + 1.0 || refresh.1 + refresh.3 <= sample.1 + 1.0,
+            "actions overlap at {width} × {height}: {refresh:?} {sample:?}");
+        if wide {
+            assert!(chart.0 + chart.2 < details.0, "wide layout must put the detail panel beside the chart");
+        } else {
+            assert!(chart.1 + chart.3 < details.1, "compact layout must put the detail panel below the chart");
+        }
     }
 
     /// Router API compatibility. Requires: pnpm bundle:framework

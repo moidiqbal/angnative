@@ -494,4 +494,142 @@ mod tests {
         assert!(matches!(err, EngineError::Bytecode(_)));
         assert!(err.to_string().contains("magic") || err.to_string().contains("short"));
     }
+
+    #[test]
+    fn quickjs_dom_shim_installs_document_and_window() {
+        let mut engine = QuickJsEngine::new().unwrap();
+        let mut runtime = crate::runtime::AngNativeRuntime::new_default(engine);
+        runtime.install_full().unwrap();
+        let result = runtime.eval(r#"
+            typeof document !== 'undefined' && typeof window !== 'undefined'
+        "#).unwrap();
+        assert_eq!(result, crate::engine::JsValue::Boolean(true));
+    }
+
+    #[test]
+    fn quickjs_dom_shim_creates_elements() {
+        let mut engine = QuickJsEngine::new().unwrap();
+        let mut runtime = crate::runtime::AngNativeRuntime::new_default(engine);
+        runtime.install_full().unwrap();
+        let result = runtime.eval(r#"
+            var div = document.createElement('div');
+            div && typeof div === 'object' && div.tagName === 'DIV'
+        "#).unwrap();
+        assert_eq!(result, crate::engine::JsValue::Boolean(true));
+    }
+
+    #[test]
+    fn quickjs_dom_shim_element_attributes() {
+        let mut engine = QuickJsEngine::new().unwrap();
+        let mut runtime = crate::runtime::AngNativeRuntime::new_default(engine);
+        runtime.install_full().unwrap();
+        let result = runtime.eval(r#"
+            var input = document.createElement('input');
+            input.setAttribute('type', 'text');
+            input.setAttribute('value', 'hello');
+            input.getAttribute('type') === 'text' && input.getAttribute('value') === 'hello'
+        "#).unwrap();
+        assert_eq!(result, crate::engine::JsValue::Boolean(true));
+    }
+
+    #[test]
+    fn quickjs_dom_shim_element_style() {
+        let mut engine = QuickJsEngine::new().unwrap();
+        let mut runtime = crate::runtime::AngNativeRuntime::new_default(engine);
+        runtime.install_full().unwrap();
+        let result = runtime.eval(r#"
+            var div = document.createElement('div');
+            div.style.color = 'red';
+            div.style.fontSize = '16px';
+            div.style.color === 'red' && div.style.fontSize === '16px'
+        "#).unwrap();
+        assert_eq!(result, crate::engine::JsValue::Boolean(true));
+    }
+
+    #[test]
+    fn quickjs_dom_shim_element_classlist() {
+        let mut engine = QuickJsEngine::new().unwrap();
+        let mut runtime = crate::runtime::AngNativeRuntime::new_default(engine);
+        runtime.install_full().unwrap();
+        let result = runtime.eval(r#"
+            var div = document.createElement('div');
+            div.setAttribute('class', 'foo bar');
+            div.getAttribute('class') === 'foo bar'
+        "#).unwrap();
+        assert_eq!(result, crate::engine::JsValue::Boolean(true));
+    }
+
+    #[test]
+    fn quickjs_dom_shim_text_node() {
+        let mut engine = QuickJsEngine::new().unwrap();
+        let mut runtime = crate::runtime::AngNativeRuntime::new_default(engine);
+        runtime.install_full().unwrap();
+        let result = runtime.eval(r#"
+            var text = document.createTextNode('hello');
+            text && typeof text === 'object' && text.nodeValue === 'hello'
+        "#).unwrap();
+        assert_eq!(result, crate::engine::JsValue::Boolean(true));
+    }
+
+    #[test]
+    fn quickjs_dom_shim_append_child() {
+        let mut engine = QuickJsEngine::new().unwrap();
+        let mut runtime = crate::runtime::AngNativeRuntime::new_default(engine);
+        runtime.install_full().unwrap();
+        let result = runtime.eval(r#"
+            var parent = document.createElement('div');
+            var child = document.createElement('span');
+            parent.appendChild(child);
+            parent.childNodes.length === 1 && parent.firstChild === child
+        "#).unwrap();
+        assert_eq!(result, crate::engine::JsValue::Boolean(true));
+    }
+
+    #[test]
+    fn quickjs_dom_shim_event_target() {
+        let mut engine = QuickJsEngine::new().unwrap();
+        let mut runtime = crate::runtime::AngNativeRuntime::new_default(engine);
+        runtime.install_full().unwrap();
+        let result = runtime.eval(r#"
+            var div = document.createElement('div');
+            var clicked = false;
+            div.addEventListener('click', function() { clicked = true; });
+            div.dispatchEvent(new Event('click'));
+            clicked === true
+        "#).unwrap();
+        assert_eq!(result, crate::engine::JsValue::Boolean(true));
+    }
+
+    #[test]
+    fn quickjs_dom_shim_navigator_user_agent() {
+        let mut engine = QuickJsEngine::new().unwrap();
+        let mut runtime = crate::runtime::AngNativeRuntime::new_default(engine);
+        runtime.install_full().unwrap();
+        let result = runtime.eval(r#"
+            typeof navigator !== 'undefined' && navigator.userAgent && navigator.userAgent.includes('AngNative')
+        "#).unwrap();
+        assert_eq!(result, crate::engine::JsValue::Boolean(true));
+    }
+
+    #[test]
+    fn quickjs_dom_shim_console() {
+        let mut engine = QuickJsEngine::new().unwrap();
+        let mut runtime = crate::runtime::AngNativeRuntime::new_default(engine);
+        runtime.install_full().unwrap();
+        let result = runtime.eval(r#"
+            typeof console !== 'undefined' && typeof console.log === 'function'
+        "#).unwrap();
+        assert_eq!(result, crate::engine::JsValue::Boolean(true));
+    }
+
+    #[test]
+    fn quickjs_dom_shim_promise() {
+        let mut engine = QuickJsEngine::new().unwrap();
+        let mut runtime = crate::runtime::AngNativeRuntime::new_default(engine);
+        runtime.install_full().unwrap();
+        let result = runtime.eval(r#"
+            typeof Promise !== 'undefined'
+        "#).unwrap();
+        assert_eq!(result, crate::engine::JsValue::Boolean(true));
+    }
 }

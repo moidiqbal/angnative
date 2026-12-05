@@ -1,5 +1,5 @@
 /**
- * MarketPulse AOT crypto demo — heavy windowed OHLC rows + Angular Signals +
+ * MarketPulse AOT crypto dashboard — Angular Signals +
  * an RxJS quote stream + the `na-candlestick` contract element.
  *
  * BTC/USD data comes only from the Android host's Coinbase Exchange WebSocket
@@ -32,7 +32,7 @@ import {
 import { bootstrapApplication } from '@angular/platform-browser';
 import {
   NaCandlestickComponent,
-  NaPressableComponent,
+  NaButtonComponent,
   NaTextComponent,
   NaViewComponent,
 } from '@angnative/common';
@@ -58,9 +58,9 @@ interface QuotePayload {
   error?: string;
 }
 
-interface DatasetRow {
-  i: number;
-  label: string;
+function priceLabel(value: number | undefined): string {
+  if (value === undefined || !Number.isFinite(value)) return '—';
+  return '$' + value.toFixed(2).replace(/\B(?=(\d{3})+\.)/g, ',');
 }
 
 const EMPTY_QUOTE_JSON =
@@ -69,7 +69,7 @@ const EMPTY_QUOTE_JSON =
 @Component({
   selector: 'market-pulse-app',
   standalone: true,
-  imports: [NaViewComponent, NaTextComponent, NaPressableComponent, NaCandlestickComponent],
+  imports: [NaViewComponent, NaTextComponent, NaButtonComponent, NaCandlestickComponent],
   animations: [
     trigger('flash', [
       state('idle', style({ opacity: 1 })),
@@ -87,116 +87,167 @@ const EMPTY_QUOTE_JSON =
     ]),
   ],
   template: `
-    <na-view
-      [style.flexDirection]="'column'"
-      [style.width]="'360px'"
-      [style.height]="'3600px'"
-      [style.padding]="'12px'"
-      [style.gap]="'8px'"
-    >
-      <na-text
-        [style.width]="'340px'"
-        [style.height]="'30px'"
-        [style.fontSize]="'18px'"
-        [style.fontWeight]="'bold'"
-        [text]="'MarketPulse — BTC/USD OHLC'"
-      ></na-text>
-      <na-text
-        [style.width]="'340px'"
-        [style.height]="'36px'"
-        [style.fontSize]="'13px'"
-        [text]="status()"
-      ></na-text>
-      <div
-        [@flash]="flashState()"
-        (@flash.done)="onFlashDone()"
-        [style.width]="'340px'"
-        [style.height]="'30px'"
+    <na-view [style.width]="viewport().width + 'px'" [style.flexDirection]="'column'" [style.gap]="'14px'">
+      <na-view
+        [style.flexDirection]="'column'"
+        [style.padding]="'18px'"
+        [style.gap]="'4px'"
+        [style.borderRadius]="'18px'"
+        [style.backgroundColor]="'#163B32'"
       >
-        <na-text
-          [style.width]="'330px'"
-          [style.height]="'30px'"
-          [style.fontSize]="'18px'"
-          [text]="symbol() + ' ' + lastPrice()"
-        ></na-text>
-      </div>
-      <na-candlestick
-        [attr.bars]="quoteJson()"
-        [style.width]="'340px'"
-        [style.height]="'240px'"
-      ></na-candlestick>
-      <div
-        [style.flexDirection]="'row'"
-        [style.width]="'340px'"
-        [style.height]="'42px'"
-        [style.gap]="'12px'"
-      >
-        <na-pressable
-          data-action="refresh"
-          (click)="onRefreshClick()"
-          [style.width]="'160px'"
-          [style.height]="'42px'"
-        >
-          <na-text
-            [style.width]="'140px'"
-            [style.height]="'30px'"
-            [style.fontSize]="'15px'"
-            [text]="'Refresh'"
-          ></na-text>
-        </na-pressable>
-        <na-pressable
-          data-action="demo-bars"
-          (press)="onDemoBarsClick()"
-          [style.width]="'160px'"
-          [style.height]="'42px'"
-        >
-          <na-text
-            [style.width]="'140px'"
-            [style.height]="'30px'"
-            [style.fontSize]="'15px'"
-            [text]="'Demo bars'"
-          ></na-text>
-        </na-pressable>
-      </div>
-      @for (row of visibleRows; track row.i) {
-        <na-text
-          [style.width]="'320px'"
-          [style.height]="'22px'"
-          [style.fontSize]="'14px'"
-          [text]="row.label"
-        ></na-text>
-      }
+        <na-text fontSize="12px" fontWeight="bold" color="#A9D7C4" [style.minHeight]="textHeight(12)"
+          [text]="'MARKETPULSE  ·  SPOT MARKETS'"></na-text>
+        <na-text fontSize="17px" fontWeight="bold" color="#FFFFFF" [style.minHeight]="textHeight(17)"
+          [text]="'Bitcoin · BTC/USD'"></na-text>
+        <na-view [@flash]="flashState()" (@flash.done)="onFlashDone()">
+          <na-text [style.fontSize]="priceSize() + 'px'" fontWeight="bold" color="#FFFFFF"
+            [style.width]="(viewport().width - 36) + 'px'"
+            [style.minHeight]="textHeight(priceSize())" [text]="lastPrice()"></na-text>
+        </na-view>
+        <na-text fontSize="13px" fontWeight="bold" color="#D9F1E5" [style.minHeight]="textHeight(13)"
+          [attr.aria-live]="'polite'" [text]="connectionLabel()"></na-text>
+      </na-view>
+
+      <na-view [style.flexDirection]="wide() ? 'row' : 'column'" [style.alignItems]="'stretch'"
+        [style.gap]="'14px'">
+        <na-view [style.width]="chartWidth() + 'px'" [style.minWidth]="'0px'"
+          [style.flexShrink]="'1'" [style.flexDirection]="'column'"
+          [style.padding]="'14px'" [style.gap]="'6px'"
+          [style.borderRadius]="'16px'" [style.backgroundColor]="'#FFFFFF'">
+          <na-text fontSize="17px" fontWeight="bold" color="#172E27"
+            [style.minHeight]="textHeight(17)" [text]="'Price chart'"></na-text>
+          <na-text fontSize="13px" color="#4E655D" [style.minHeight]="textHeight(13)"
+            [text]="chartLabel()"></na-text>
+          <na-candlestick [attr.bars]="quoteJson()" [style.width]="(chartWidth() - 28) + 'px'"
+            [style.height]="chartHeight()" [style.flexShrink]="'0'"></na-candlestick>
+          <na-view [style.flexDirection]="'row'" [style.justifyContent]="'space-between'">
+            <na-text fontSize="12px" color="#4E655D" [style.minHeight]="textHeight(12)"
+              [text]="sampleActive() ? 'Sample data · simulated' : 'Coinbase Exchange · 30m'"></na-text>
+          </na-view>
+        </na-view>
+
+        <na-view [style.width]="detailWidth() + 'px'" [style.minWidth]="'0px'"
+          [style.flexShrink]="'1'" [style.flexDirection]="'column'" [style.gap]="'10px'">
+          <na-view [style.flexDirection]="largeText() ? 'column' : 'row'" [style.gap]="'8px'">
+            <na-button data-action="refresh" (click)="onRefreshClick()" text="Refresh live"
+              [style.width]="actionWidth() + 'px'"
+              [style.minHeight]="buttonHeight()" [style.fontSize]="'14px'"
+              [style.backgroundColor]="'#17604D'" [style.borderRadius]="'12px'"></na-button>
+            <na-button data-action="demo-bars" (click)="onDemoBarsClick()" text="Sample data"
+              [style.width]="actionWidth() + 'px'"
+              [style.minHeight]="buttonHeight()" [style.fontSize]="'14px'" [style.color]="'#21453A'"
+              [style.backgroundColor]="'#DCECE4'" [style.borderRadius]="'12px'"></na-button>
+          </na-view>
+          <na-view [style.flexDirection]="'column'" [style.padding]="'14px'" [style.gap]="'8px'"
+            [style.borderRadius]="'16px'" [style.backgroundColor]="'#FFFFFF'">
+            <na-view [style.flexDirection]="'column'" [style.gap]="'2px'">
+              <na-text fontSize="17px" fontWeight="bold" color="#172E27"
+                [style.minHeight]="textHeight(17)" [text]="'Session overview'"></na-text>
+              <na-text fontSize="12px" color="#60766D" [style.minHeight]="textHeight(12)"
+                [text]="'Observed since this session began · not 24h data'"></na-text>
+            </na-view>
+            @for (row of overviewRows(); track $index) {
+              <na-view [style.flexDirection]="largeText() ? 'column' : 'row'" [style.gap]="'8px'">
+                @for (metric of row; track metric.key) {
+                  <na-view [style.flexDirection]="'column'" [style.width]="metricWidth() + 'px'"
+                    [style.padding]="'8px'"
+                    [style.borderRadius]="'10px'" [style.backgroundColor]="'#F1F6F3'">
+                    <na-text fontSize="12px" color="#4E655D" [style.minHeight]="textHeight(12)"
+                      [text]="metric.label"></na-text>
+                    <na-text fontSize="15px" fontWeight="bold" [style.color]="metric.color"
+                      [style.minHeight]="textHeight(15)" [text]="metric.value"></na-text>
+                  </na-view>
+                }
+              </na-view>
+            }
+          </na-view>
+        </na-view>
+      </na-view>
     </na-view>
   `,
 })
 export class MarketPulseAppComponent implements OnInit, OnDestroy {
-  /** Deterministic 10,000-row dataset; only the window below reaches native views. */
-  readonly datasetSize = 10000;
-  readonly windowSize = 200;
-  readonly rows: DatasetRow[] = Array.from({ length: this.datasetSize }, (_, i) => ({
-    i,
-    label: `OHLC ${i} · seed42`,
-  }));
-
-  visibleRows: DatasetRow[] = this.rows.slice(0, this.windowSize);
-
-  private readonly quote = signal<QuotePayload | null>(null);
-  readonly status = signal(
-    'waiting for Coinbase Exchange WebSocket matches · 30m bars (not guaranteed real-time)',
-  );
+  readonly viewport = signal({ width: 360, height: 720, fontScale: 1 });
+  private readonly liveQuote = signal<QuotePayload | null>(null);
+  private readonly sampleQuote = signal<QuotePayload | null>(null);
+  private readonly quote = computed(() => this.sampleQuote() ?? this.liveQuote());
+  private readonly refreshFailed = signal(false);
+  readonly status = signal('Waiting for Coinbase Exchange');
   readonly flashState = signal('idle');
   readonly streamEvents = signal(0);
-
-  readonly symbol = computed(() => this.quote()?.symbol || '—');
+  readonly wide = computed(() => this.viewport().width >= 640 && !this.largeText());
+  readonly largeText = computed(() => this.viewport().fontScale > 1.25);
+  readonly priceSize = computed(() => {
+    const { width, fontScale } = this.viewport();
+    return Math.max(18, Math.min(34, Math.floor((width - 36) / (7 * fontScale))));
+  });
+  readonly chartWidth = computed(() => this.wide() ? Math.floor((this.viewport().width - 14) * 0.57) : this.viewport().width);
+  readonly detailWidth = computed(() => this.wide() ? this.viewport().width - 14 - this.chartWidth() : this.viewport().width);
+  readonly metricWidth = computed(() => this.largeText() ? this.detailWidth() - 28 : (this.detailWidth() - 36) / 2);
+  readonly actionWidth = computed(() => this.largeText() ? this.detailWidth() : (this.detailWidth() - 8) / 2);
+  readonly chartHeight = computed(() => {
+    const target = this.chartWidth() * 0.70;
+    return Math.round(Math.min(320, Math.max(160, Math.min(target, this.viewport().height * 0.54)))) + 'px';
+  });
+  readonly latestBar = computed(() => this.quote()?.bars.at(-1));
   readonly barCount = computed(() => this.quote()?.bars.length ?? 0);
-  readonly lastPrice = computed(() => {
-    const quote = this.quote();
-    return quote && quote.bars.length > 0 ? String(quote.bars[quote.bars.length - 1]!.c) : '';
+  readonly lastPrice = computed(() => priceLabel(this.latestBar()?.c));
+  readonly sampleActive = computed(() => this.sampleQuote() !== null);
+  readonly chartLabel = computed(() => {
+    const count = this.barCount();
+    return count === 0 ? '30 min candles' : `30 min candles · ${count} ${count === 1 ? 'bar' : 'bars'}`;
+  });
+  readonly connectionLabel = computed(() => {
+    if (this.sampleActive()) return 'Sample data · simulated prices';
+    const quote = this.liveQuote();
+    if (quote?.error || this.refreshFailed()) return this.barCount() ? 'Feed unavailable · last quote' : 'Feed unavailable';
+    if (quote?.fresh === true && this.barCount()) return 'Live feed';
+    return this.barCount() ? 'Reconnecting · last quote' : 'Waiting for market data';
+  });
+  readonly overviewRows = computed(() => {
+    const bars = this.quote()?.bars ?? [];
+    const first = bars[0];
+    const latest = bars.at(-1);
+    const high = bars.length ? Math.max(...bars.map((bar) => bar.h)) : undefined;
+    const low = bars.length ? Math.min(...bars.map((bar) => bar.l)) : undefined;
+    const volumeMilliBtc = bars.reduce((sum, bar) => sum + (Number.isFinite(bar.v) ? bar.v : 0), 0);
+    const move = first && latest ? latest.c - first.o : undefined;
+    const movePercent = first && latest && first.o > 0 ? (move! / first.o) * 100 : undefined;
+    const moveValue = move === undefined
+      ? '—'
+      : `${move >= 0 ? '+' : '−'}${priceLabel(Math.abs(move))}`;
+    const moveLabel = movePercent === undefined
+      ? 'Observed move'
+      : `Observed move · ${movePercent >= 0 ? '+' : ''}${movePercent.toFixed(2)}%`;
+    const moveColor = move === undefined ? '#172E27' : move >= 0 ? '#17604D' : '#B53A35';
+    return [
+      [
+        { key: 'move', label: moveLabel, value: moveValue, color: moveColor },
+        { key: 'high', label: 'Session high', value: priceLabel(high), color: '#172E27' },
+      ],
+      [
+        { key: 'low', label: 'Session low', value: priceLabel(low), color: '#172E27' },
+        { key: 'volume', label: 'Matched volume', value: volumeMilliBtc > 0 ? `${(volumeMilliBtc / 1000).toFixed(3)} BTC` : '—', color: '#172E27' },
+      ],
+    ];
   });
   readonly quoteJson = computed(() => {
     const quote = this.quote();
     return quote ? JSON.stringify(quote) : EMPTY_QUOTE_JSON;
   });
+
+  setViewport(width: number, height: number, fontScale: number): void {
+    this.viewport.set({ width, height, fontScale });
+    this.flush();
+  }
+
+  textHeight(fontSize: number): string {
+    return Math.ceil(fontSize * this.viewport().fontScale * 1.35 + 4) + 'px';
+  }
+
+  buttonHeight(): string {
+    return Math.max(48, Math.ceil(20 * this.viewport().fontScale + 18)) + 'px';
+  }
 
   events: string[] = [];
 
@@ -273,7 +324,8 @@ export class MarketPulseAppComponent implements OnInit, OnDestroy {
   }
 
   applyQuote(quote: QuotePayload): void {
-    this.quote.set(quote);
+    this.liveQuote.set(quote);
+    this.refreshFailed.set(false);
     const count = quote.bars.length;
     const feed = quote.feed || 'public OHLC feed';
     const state = quote.streamState || 'connecting';
@@ -291,40 +343,40 @@ export class MarketPulseAppComponent implements OnInit, OnDestroy {
         ' · not guaranteed real-time';
     }
     this.status.set(status);
-    this.flashState.set('flash');
     this.flush();
   }
 
   fail(reason: string): void {
     // Keep the last good payload visible; never fabricate market data.
+    this.refreshFailed.set(true);
     this.status.set(`feed unavailable: ${reason} · last-good data kept`);
     this.flush();
   }
 
   onRefreshClick(): void {
-    this.status.set('refresh requested from Coinbase Exchange WebSocket · latest cached quote');
+    this.sampleQuote.set(null);
     this.refreshQuote();
     this.flush();
   }
 
   /** Explicit demo path: deterministic BTC-like bars, clearly labelled as not live. */
   onDemoBarsClick(): void {
+    const bucketNow = Math.floor(Date.now() / 1_800_000) * 1_800_000;
     const bars = Array.from({ length: 32 }, (_, i) => ({
-      t: 1_795_530_600_000 + i * 1_800_000,
+      t: bucketNow - (31 - i) * 1_800_000,
       o: 60_000 + i * 25,
       h: 60_150 + i * 25 + (i % 3) * 40,
       l: 59_850 + i * 25 - (i % 2) * 30,
       c: 60_075 + i * 25 + (i % 4) * 15,
-      v: 0,
+      v: 110 + (i % 7) * 37,
     }));
-    this.pushQuote(
-      JSON.stringify({
-        symbol: 'BTC/USD',
-        feed: 'deterministic BTC/USD fixture (not live)',
-        fetchedAt: '2026-11-25T00:00:00Z',
-        bars,
-      }),
-    );
+    this.sampleQuote.set({
+      symbol: 'BTC/USD',
+      feed: 'deterministic BTC/USD fixture (not live)',
+      fetchedAt: '2026-11-25T00:00:00Z',
+      bars,
+    });
+    this.flush();
   }
 
   onFlashDone(): void {
@@ -351,7 +403,7 @@ declare global {
   // eslint-disable-next-line no-var
   var __marketPulseStatus: (() => string) | undefined;
   // eslint-disable-next-line no-var
-  var __marketPulseRowCount: (() => number) | undefined;
+  var __marketPulseSetViewport: ((width: number, height: number, fontScale: number) => void) | undefined;
   // eslint-disable-next-line no-var
   var __marketPulseStreamEvents: (() => number) | undefined;
   // eslint-disable-next-line no-var
@@ -373,7 +425,7 @@ bootstrapApplication(MarketPulseAppComponent, {
     globalThis.__marketPulseApplyQuote = (json: string) => app.pushQuote(json);
     globalThis.__marketPulseQuote = () => app.quoteJson();
     globalThis.__marketPulseStatus = () => app.status();
-    globalThis.__marketPulseRowCount = () => app.visibleRows.length;
+    globalThis.__marketPulseSetViewport = (width, height, fontScale) => app.setViewport(width, height, fontScale);
     globalThis.__marketPulseStreamEvents = () => app.streamEvents();
     globalThis.__setMarketPulseAnimationState = (value: string) => app.setState(value);
     globalThis.__marketPulseAnimationEvents = () => app.events.slice();

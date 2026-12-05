@@ -7,11 +7,13 @@
 
 package com.angnative.app
 
+import android.graphics.Color
 import android.os.Bundle
 import android.view.Window
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 class MainActivity : AppCompatActivity() {
 
@@ -36,9 +38,15 @@ class MainActivity : AppCompatActivity() {
     // the bundle boots; there is no host-side REST fetch or seeded history.
     val skipMarketPulse = intent.getBooleanExtra("skipMarketPulse", false)
     if (!skipMarketPulse && angNativeView.hasMarketPulseBundle()) {
+      window.statusBarColor = Color.parseColor("#163B32")
+      window.navigationBarColor = Color.parseColor("#F1F6F3")
+      WindowInsetsControllerCompat(window, window.decorView).apply {
+        isAppearanceLightStatusBars = false
+        isAppearanceLightNavigationBars = true
+      }
       angNativeView.loadAngularApp(MarketPulseFeed.initialPayload())
     } else {
-      angNativeView.loadAngularApp()
+      angNativeView.loadAngularApp(marketPulse = false)
     }
 
     // Opt-in dev wiring: `adb reverse tcp:5173 tcp:5173` then launch with

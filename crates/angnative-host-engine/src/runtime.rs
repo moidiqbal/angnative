@@ -13,12 +13,31 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use crate::engine::{EngineError, JsEngine, JsValue};
+use crate::quickjs_shims::install_dom_shims;
 
 /// Configuration for the AngNative JS runtime.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct RuntimeConfig {
     /// Whether to enable debug mode (stack traces, etc.)
     pub debug: bool,
+    /// Whether to install the DOM compatibility shim (default: true)
+    pub install_dom_shim: bool,
+}
+
+impl Default for RuntimeConfig {
+    fn default() -> Self {
+        Self {
+            debug: false,
+            install_dom_shim: true,
+        }
+    }
+}
+
+impl RuntimeConfig {
+    pub fn with_dom_shim(mut self, install: bool) -> Self {
+        self.install_dom_shim = install;
+        self
+    }
 }
 
 /// The AngNative JS runtime. Wraps a `JsEngine` and exposes native view
@@ -41,6 +60,23 @@ impl<E: JsEngine> AngNativeRuntime<E> {
             config,
             event_listeners: Arc::new(Mutex::new(HashMap::new())),
         }
+    }
+
+    /// Create a new runtime with default config (DOM shim enabled).
+    pub fn new_default(engine: E) -> Self {
+        Self::new(engine, RuntimeConfig::default())
+    }
+
+    /// Install the DOM compatibility shim into the JS engine's global scope.
+    ///
+    /// This provides minimal `document`, `window`, `Element`, `Node`, `HTMLElement`,
+    /// `Event`, `EventTarget`, and other DOM APIs so Angular's DOM-dependent
+    /// code paths don't crash in the embedded QuickJS runtime.
+    ///
+    /// Uses the flat ID-based DOM shim from quickjs_shims to avoid rquickjs
+    /// cyclic GC stack overflow issues.
+    pub fn install_dom_shim(&mut self) -> Result<(), EngineError> {
+        install_dom_shims(&mut self.engine)
     }
 
     /// Install the AngNative runtime API into the JS engine's global scope.
@@ -241,6 +277,19 @@ impl<E: JsEngine> AngNativeRuntime<E> {
         "#;
         self.engine.eval(na_js)?;
 
+        Ok(())
+    }
+
+    /// Install the full AngNative runtime: DOM shim (if enabled) + native API.
+    ///
+    /// This is the recommended way to initialize the runtime for Angular apps.
+    /// The DOM shim must be installed before the native API so that Angular's
+    /// bootstrap code can access `document`, `window`, etc.
+    pub fn install_full(&mut self) -> Result<(), EngineError> {
+        if self.config.install_dom_shim {
+            self.install_dom_shim()?;
+        }
+        self.install_api()?;
         Ok(())
     }
 

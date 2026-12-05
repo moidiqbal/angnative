@@ -15,6 +15,8 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.util.Log
+import android.view.Gravity
+import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -43,6 +45,7 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
   private var hostCapabilities: HostCapabilities? = null
   private var latestQuote: String? = null
   private var marketPulseStreaming = false
+  private var marketPulseLayout = false
 
   companion object {
     /** Angular's root component node id, emitted by the AOT renderer. */
@@ -65,8 +68,9 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
   }
 
   /** Boot the compiled Angular app into the native view tree. */
-  fun loadAngularApp(initialQuote: String? = null) {
+  fun loadAngularApp(initialQuote: String? = null, marketPulse: Boolean = initialQuote != null || hasMarketPulseBundle()) {
     removeAllViews()
+    marketPulseLayout = marketPulse
 
     val density = resources.displayMetrics.density
     fun toPx(dp: Int): Int = (dp * density).toInt()
@@ -76,6 +80,7 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
     val scrollView = NestedScrollView(context).apply {
       layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
       isFillViewport = true
+      if (marketPulse) setBackgroundColor(Color.parseColor("#F1F6F3"))
     }
     val shell = LinearLayout(context).apply {
       orientation = LinearLayout.VERTICAL
@@ -89,20 +94,23 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
       textSize = 13f
       setTextColor(Color.parseColor("#64748B"))
       setPadding(0, 0, 0, toPx(8))
+      if (marketPulse) visibility = View.GONE
     }
     val card = FrameLayout(context).apply {
       layoutParams = LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT,
         LinearLayout.LayoutParams.WRAP_CONTENT
       )
-      background = GradientDrawable().apply {
-        shape = GradientDrawable.RECTANGLE
-        cornerRadius = 18f * density
-        setColor(Color.WHITE)
-        setStroke(toPx(1), Color.parseColor("#E2E8F0"))
+      if (!marketPulse) {
+        background = GradientDrawable().apply {
+          shape = GradientDrawable.RECTANGLE
+          cornerRadius = 18f * density
+          setColor(Color.WHITE)
+          setStroke(toPx(1), Color.parseColor("#E2E8F0"))
+        }
+        elevation = 4f * density
+        setPadding(toPx(20), toPx(22), toPx(20), toPx(22))
       }
-      elevation = 4f * density
-      setPadding(toPx(20), toPx(22), toPx(20), toPx(22))
     }
     shell.addView(statusView)
     shell.addView(card)
@@ -110,7 +118,7 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
     addView(scrollView)
 
     var factory: NativeViewFactory? = null
-    factory = NativeViewFactory(context, card) { nodeId ->
+    factory = NativeViewFactory(context, card, layoutFromHost = marketPulse) { nodeId ->
       dispatchClickWithAncestors(nodeId, factory)
     }
     viewFactory = factory
@@ -127,7 +135,6 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
     }
 
     try {
-      val marketPulse = initialQuote != null || hasMarketPulseBundle()
       val bundleAsset = if (marketPulse) MARKET_PULSE_ASSET else BUNDLE_ASSET
       // Boot from the honest pre-stream payload. The socket starts only after
       // the bundle is live; no REST fetch and no seeded bars happen at boot.
@@ -142,12 +149,36 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
       // JS may have queued async fetch/timer work while the bundle booted.
       hostCapabilities?.drain()
 
-      // Layout is produced by the Rust host from the real shadow tree.
-      layoutWidthDp = resources.displayMetrics.widthPixels / density
-      val layoutJson = jniBridge.runLayout(layoutWidthDp, layoutHeightDp)
-      val applied = factory.applyLayoutResult(layoutJson)
-      if (!applied) {
-        Log.w(tag, "Angular layout was not applied: $layoutJson; ${jniBridge.lastError()}")
+      if (marketPulse) {
+        fun layoutViewport(width: Int, height: Int) {
+          if (destroyed || width <= 0 || height <= 0) return
+          val widthPx = (width - shell.paddingLeft - shell.paddingRight).coerceIn(1, toPx(1100))
+          val params = card.layoutParams as LinearLayout.LayoutParams
+          if (params.width != widthPx) {
+            params.width = widthPx
+            params.gravity = Gravity.CENTER_HORIZONTAL
+            card.layoutParams = params
+          }
+          layoutWidthDp = widthPx / density
+          layoutHeightDp = height / density
+          val fontScale = resources.configuration.fontScale
+          val rc = jniBridge.loadScript(
+            "if (typeof __marketPulseSetViewport === 'function') " +
+              "__marketPulseSetViewport($layoutWidthDp, $layoutHeightDp, $fontScale); 0;"
+          )
+          if (rc == 0) applyAngularLayout()
+          else Log.w(tag, "MarketPulse viewport update failed: ${jniBridge.lastErrorJson()}")
+        }
+        scrollView.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+          if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
+            layoutViewport(right - left, bottom - top)
+          }
+        }
+        if (scrollView.width > 0) layoutViewport(scrollView.width, scrollView.height)
+      } else {
+        layoutWidthDp = resources.displayMetrics.widthPixels / density
+        layoutHeightDp = 600f
+        applyAngularLayout()
       }
 
       val plusId = factory.findButtonIdByText("+")
@@ -161,6 +192,7 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
       Log.i(tag, "Angular boot complete. nodes=${jniBridge.nodeCount()} plusNode=$plusId")
       if (marketPulse) startMarketPulseStreaming()
     } catch (e: Exception) {
+      statusView.visibility = View.VISIBLE
       statusView.text = "Angular bundle unavailable: ${e.message}"
       Log.e(tag, "Angular boot failed", e)
     }
@@ -182,6 +214,7 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
       val pressed = jniBridge.dispatchNativeEvent(current, "press")
       // The JS event handler may have queued an async fetch or a real timer.
       hostCapabilities?.drain()
+      if (marketPulseLayout && (clicked > 0 || pressed > 0)) applyAngularLayout()
       Log.i(
         tag,
         "Angular tap node=$current action=$action click=$clicked press=$pressed refresh=$isRefresh",
@@ -189,6 +222,15 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
       if (clicked > 0 || pressed > 0 || isRefresh) break
       current = factory?.parentOf(current)
       hops++
+    }
+  }
+
+  private fun applyAngularLayout() {
+    val factory = viewFactory ?: return
+    if (layoutWidthDp <= 0f) return
+    val layoutJson = jniBridge.runLayout(layoutWidthDp, layoutHeightDp)
+    if (!factory.applyLayoutResult(layoutJson)) {
+      Log.w(tag, "Angular layout was not applied: $layoutJson; ${jniBridge.lastError()}")
     }
   }
 
@@ -221,12 +263,10 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
       val rc = jniBridge.loadScript(script)
       if (rc != 0) {
         Log.e(tag, "MarketPulse quote push failed (rc=$rc): ${jniBridge.lastError()}")
-        statusView.text = "quote push failed (rc=$rc)"
         return
       }
     }
-    val layoutJson = jniBridge.runLayout(layoutWidthDp, layoutHeightDp)
-    viewFactory?.applyLayoutResult(layoutJson)
+    applyAngularLayout()
 
     val quote = runCatching { JSONObject(quoteJson) }.getOrNull()
     val feed = quote?.optString("feed")?.takeIf { it.isNotBlank() } ?: "unknown feed"
@@ -236,11 +276,6 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
     val error = quote?.optString("error")?.takeIf { it.isNotBlank() }
     val freshness = if (fresh) "fresh" else if (bars > 0) "last-good" else "waiting"
 
-    statusView.text = buildString {
-      append("Angular in Rust: nodes=${jniBridge.nodeCount()} · $feed · ")
-      append("$bars 30m bars · $freshness · $state")
-      if (!error.isNullOrBlank()) append(" · error: $error")
-    }
     Log.i(
       tag,
       "MarketPulse $freshness quote pushed: bars=$bars state=$state feed=$feed " +
@@ -285,6 +320,10 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
 
   fun destroy() {
     destroyed = true
+    if (marketPulseStreaming) MarketPulseFeed.stopStreaming()
+    marketPulseStreaming = false
+    hostCapabilities?.cancelAll()
+    hostCapabilities = null
     // Stop foldable observer
     foldableJob?.cancel()
     foldableJob = null

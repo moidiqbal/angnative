@@ -13,6 +13,7 @@ package com.angnative.app
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.KeyEvent
@@ -32,6 +33,7 @@ import org.json.JSONObject
 class NativeViewFactory(
   private val context: Context,
   private val rootContainer: ViewGroup,
+  private val layoutFromHost: Boolean = false,
   private val onPress: (Long) -> Unit = {}
 ) : NativeViewSink {
   private val views = mutableMapOf<Long, View>()
@@ -91,12 +93,18 @@ class NativeViewFactory(
   /** PlatformOp::SetFrame — geometry from LayoutResponseJson (dp -> px). */
   override fun onNativeSetFrame(nodeId: Long, x: Float, y: Float, width: Float, height: Float) {
     val view = views[nodeId] ?: return
-    val lp = view.layoutParams as? FrameLayout.LayoutParams ?: frameParams()
-    // Keep WRAP_CONTENT when layout reports no usable dimension (e.g. text).
-    if (width > 0f) lp.width = (width * density).toInt()
-    if (height > 0f) lp.height = (height * density).toInt()
-    lp.leftMargin = (x * density).toInt()
-    lp.topMargin = (y * density).toInt()
+    val existing = view.layoutParams as? FrameLayout.LayoutParams
+    val lp = existing ?: frameParams()
+    val left = (x * density).toInt()
+    val top = (y * density).toInt()
+    val resolvedWidth = if (width > 0f) (width * density).toInt() else lp.width
+    val resolvedHeight = if (height > 0f) (height * density).toInt() else lp.height
+    if (existing != null && lp.leftMargin == left && lp.topMargin == top &&
+      lp.width == resolvedWidth && lp.height == resolvedHeight) return
+    lp.width = resolvedWidth
+    lp.height = resolvedHeight
+    lp.leftMargin = left
+    lp.topMargin = top
     view.layoutParams = lp
   }
 
@@ -280,6 +288,8 @@ class NativeViewFactory(
   }
 
   private fun applyStyle(view: View, key: String, value: String) {
+    // Taffy frames already include each parent's padding in child coordinates.
+    if (layoutFromHost && (key == "width" || key == "height" || key.startsWith("padding"))) return
     when (key) {
       "width" -> {
         view.layoutParams.width = parseDimension(value).toInt()
@@ -303,7 +313,19 @@ class NativeViewFactory(
         )
       }
       "color" -> if (view is TextView) view.setTextColor(parseColor(value))
-      "backgroundColor" -> view.setBackgroundColor(parseColor(value))
+      "backgroundColor" -> {
+        val background = view.background
+        if (background is GradientDrawable) background.setColor(parseColor(value))
+        else view.setBackgroundColor(parseColor(value))
+      }
+      "borderRadius" -> {
+        val background = view.background
+        val shape = background as? GradientDrawable ?: GradientDrawable().apply {
+          setColor((background as? ColorDrawable)?.color ?: Color.TRANSPARENT)
+          view.background = this
+        }
+        shape.cornerRadius = parseDimension(value).coerceAtLeast(0f)
+      }
       "fontSize" -> if (view is TextView) {
         view.textSize = parseTextSize(value)
       }
@@ -322,7 +344,7 @@ class NativeViewFactory(
 
   private fun parseDimension(value: String): Float {
     return when {
-      value.endsWith("px") -> value.dropLast(2).toFloatOrNull() ?: 0f
+      value.endsWith("px") -> (value.dropLast(2).toFloatOrNull() ?: 0f) * density
       value.endsWith("dp") -> (value.dropLast(2).toFloatOrNull() ?: 0f) * density
       value.endsWith("%") ->
         (value.dropLast(1).toFloatOrNull() ?: 0f) / 100f * context.resources.displayMetrics.widthPixels
