@@ -172,9 +172,9 @@ const EMPTY_QUOTE_JSON =
                 [style.minHeight]="textHeight(17)" [text]="'Selected range'"></na-text>
               <na-text fontSize="12px" color="#60766D" [style.width]="(detailWidth() - 28) + 'px'"
                 [style.minHeight]="textHeight(12)"
-                [text]="'Last ' + barCount() + ' candles · Coinbase history'"></na-text>
+                [text]="historyLoading() ? 'Loading candles…' : 'Last ' + barCount() + ' bars · ' + timeframeLabel()"></na-text>
               <na-text fontSize="12px" color="#60766D" [style.width]="(detailWidth() - 28) + 'px'"
-                [style.minHeight]="textHeight(12)" [text]="historyError() ? 'History unavailable' : timeframeLabel()"></na-text>
+                [style.minHeight]="textHeight(12)" [text]="historyError() ? 'History unavailable' : 'Coinbase Exchange history'"></na-text>
             </na-view>
             @for (row of overviewRows(); track $index) {
               <na-view [style.flexDirection]="largeText() ? 'column' : 'row'" [style.gap]="'8px'">

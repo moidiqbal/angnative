@@ -1,0 +1,37 @@
+{
+  "name": "@angnative/echarts",
+  "version": "0.13.1",
+  "private": false,
+  "type": "module",
+  "license": "MIT",
+  "description": "ECharts - Native ECharts implementation for AngNative",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist/**"],
+  "scripts": {
+    "build": "node ../../scripts/tsc7.mjs -b",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@angular/core": "22.3.0",
+    "@angnative/core": "workspace:*",
+    "@angnative/common": "workspace:*"
+  },
+  "devDependencies": {
+    "@angular/core": "22.3.0",
+    "@angnative/core": "workspace:*",
+    "@angnative/common": "workspace:*",
+    "typescript": "5.3.3",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@angnative/core": "workspace:*",
+    "@angnative/common": "workspace:*"
+  }
+}

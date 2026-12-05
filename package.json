@@ -1,6 +1,6 @@
 {
   "name": "angnative-monorepo",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "private": true,
   "description": "High-performance Angular Native cross-platform application framework powered by Rust",
   "workspaces": [

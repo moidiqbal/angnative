@@ -2275,6 +2275,7 @@ mod tests {
                 var marketPulseFixture = {
                             symbol: 'BTC/USD', feed: 'deterministic BTC/USD fixture (not live)',
                             fetchedAt: '2026-11-25T00:00:00Z',
+                            timeframe: '30m', historical: true, capturedAt: 1764028800000,
                             bars: [
                                 {t:1,o:10,h:12,l:9,c:11,v:100},
                                 {t:2,o:11,h:13,l:10,c:12,v:120},
@@ -2283,6 +2284,9 @@ mod tests {
                 };
                 __angnativeRegisterFetchHandler(function (req) {
                     if (req.url.indexOf('/marketpulse/quote') >= 0) {
+                        return { status: 200, body: marketPulseFixture };
+                    }
+                    if (req.url.indexOf('/marketpulse/history') >= 0) {
                         return { status: 200, body: marketPulseFixture };
                     }
                     return { status: 502, body: { error: 'unhandled url' } };
@@ -2323,7 +2327,7 @@ mod tests {
             "signal-backed status must be driven by the stream"
         );
         let initial_snapshot = bridge.host_mut().engine().snapshot();
-        for expected in ["+$3.00", "Observed move · +30.00%", "$14.00", "$9.00", "0.360 BTC"] {
+        for expected in ["+$3.00", "Range move · +30.00%", "$14.00", "$9.00", "0.360 BTC"] {
             assert!(initial_snapshot.nodes.iter().any(|node|
                 node.text_content.as_deref() == Some(expected)
             ), "session insight must include {expected}");
@@ -2506,7 +2510,7 @@ mod tests {
             (x, y, rects[&id]["width"].as_f64().unwrap(), rects[&id]["height"].as_f64().unwrap())
         };
         let chart_id = snapshot.nodes.iter().find(|node| node.node_type == "Custom:na-candlestick").unwrap().id;
-        let details_id = snapshot.nodes.iter().find(|node| node.text_content.as_deref() == Some("Session overview")).unwrap().id;
+        let details_id = snapshot.nodes.iter().find(|node| node.text_content.as_deref() == Some("Selected range")).unwrap().id;
         let chart = absolute(chart_id);
         let details = absolute(details_id);
         let refresh = absolute(actions[0]);
