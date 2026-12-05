@@ -1,0 +1,109 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "newProjectRoot": "apps",
+  "projects": {
+    "<%= projectName %>": {
+      "projectType": "application",
+      "schematics": {
+        "@schematics/angular:component": {
+          "style": "<%= style %>",
+          "standalone": true
+        }
+      },
+      "root": "<%= projectRoot %>",
+      "sourceRoot": "<%= projectRoot %>/src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/build-angular:browser-esbuild",
+          "options": {
+            "outputPath": "dist/apps/<%= projectName %>",
+            "index": "<%= projectRoot %>/src/index.html",
+            "main": "<%= projectRoot %>/src/main.ts",
+            "polyfills": ["zone.js"],
+            "tsConfig": "<%= projectRoot %>/tsconfig.app.json",
+            "assets": [
+              "<%= projectRoot %>/src/favicon.ico",
+              "<%= projectRoot %>/src/assets"
+            ],
+            "styles": ["<%= projectRoot %>/src/styles.<%= style %>"],
+            "scripts": []
+          },
+          "configurations": {
+            "production": {
+              "budget": [
+                { "type": "initial", "maximumWarning": "500kb", "maximumError": "1mb" },
+                { "type": "anyComponentStyle", "maximumWarning": "2kb", "maximumError": "4kb" }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "buildOptimizer": false,
+              "optimization": false,
+              "vendorChunk": true,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "namedChunks": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular-devkit/build-angular:dev-server",
+          "configurations": {
+            "production": { "browserTarget": "<%= projectName %>:build:production" },
+            "development": { "browserTarget": "<%= projectName %>:build:development" }
+          },
+          "defaultConfiguration": "development"
+        },
+        "extract-i18n": {
+          "builder": "@angular-devkit/build-angular:extract-i18n",
+          "options": { "browserTarget": "<%= projectName %>:build" }
+        },
+        "test": {
+          "builder": "@nx/vite:test",
+          "outputs": ["{projectRoot}/coverage"],
+          "options": {
+            "configFile": "<%= projectRoot %>/vite.config.ts",
+            "passWithNoTests": true
+          }
+        },
+        "lint": {
+          "executor": "@nx/eslint:lint",
+          "options": { "lintFilePatterns": ["<%= projectRoot %>/**/*.ts", "<%= projectRoot %>/**/*.html"] }
+        },
+        "build:angnative": {
+          "builder": "@angnative/cli:build",
+          "options": {
+            "project": "<%= projectName %>",
+            "platform": "<%= platform %>",
+            "aot": true
+          },
+          "configurations": {
+            "production": { "optimization": true, "sourceMap": false }
+          }
+        },
+        "serve:angnative": {
+          "builder": "@angnative/cli:dev",
+          "options": {
+            "project": "<%= projectName %>",
+            "platform": "<%= platform %>",
+            "hmr": true
+          }
+        },
+        "test:angnative": {
+          "builder": "@angnative/cli:test",
+          "options": {
+            "project": "<%= projectName %>",
+            "platform": "<%= platform %>"
+          }
+        }
+      }
+    }
+  },
+  "cli": {
+    "analytics": false,
+    "schematicCollections": ["@angnative/schematics"]
+  }
+}

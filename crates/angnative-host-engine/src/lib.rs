@@ -16,6 +16,7 @@
  *   - reference_engine — second in-repo JsEngine for abstraction tests (Gate F)
  */
 pub mod bytecode;
+pub mod css_engine;
 pub mod engine;
 pub mod errors;
 pub mod quickjs;

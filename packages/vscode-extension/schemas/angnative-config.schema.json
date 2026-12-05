@@ -1,0 +1,149 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AngNative Configuration",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "description": "Angular project name"
+    },
+    "platforms": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["android", "ios", "web"]
+      },
+      "default": ["android", "ios", "web"]
+    },
+    "aot": {
+      "type": "boolean",
+      "default": true,
+      "description": "Enable AOT compilation"
+    },
+    "hmr": {
+      "type": "boolean",
+      "default": true,
+      "description": "Enable Hot Module Replacement"
+    },
+    "android": {
+      "type": "object",
+      "properties": {
+        "packageName": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
+          "description": "Android package name (e.g., com.example.app)"
+        },
+        "minSdkVersion": {
+          "type": "integer",
+          "minimum": 21,
+          "maximum": 34,
+          "default": 24,
+          "description": "Minimum Android SDK version"
+        },
+        "targetSdkVersion": {
+          "type": "integer",
+          "minimum": 21,
+          "maximum": 34,
+          "default": 34,
+          "description": "Target Android SDK version"
+        },
+        "abiFilters": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["arm64-v8a", "armeabi-v7a", "x86", "x86_64"]
+          },
+          "default": ["arm64-v8a", "armeabi-v7a", "x86_64"]
+        }
+      },
+      "required": ["packageName"]
+    },
+    "ios": {
+      "type": "object",
+      "properties": {
+        "bundleId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
+          "description": "iOS bundle identifier"
+        },
+        "deploymentTarget": {
+          "type": "string",
+          "pattern": "^\\d+(\\.\\d+)?$",
+          "default": "16.0",
+          "description": "Minimum iOS version"
+        },
+        "teamId": {
+          "type": "string",
+          "description": "Apple Developer Team ID"
+        }
+      },
+      "required": ["bundleId"]
+    },
+    "web": {
+      "type": "object",
+      "properties": {
+        "outputDir": {
+          "type": "string",
+          "default": "dist/web",
+          "description": "Web build output directory"
+        },
+        "baseHref": {
+          "type": "string",
+          "default": "/",
+          "description": "Base href for web deployment"
+        }
+      }
+    },
+    "build": {
+      "type": "object",
+      "properties": {
+        "tsconfig": {
+          "type": "string",
+          "default": "tsconfig.aot.json",
+          "description": "TypeScript config for AOT compilation"
+        },
+        "outputDir": {
+          "type": "string",
+          "default": "dist/angnative",
+          "description": "Build output directory"
+        },
+        "assets": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": ["src/assets", "src/favicon.ico"]
+        },
+        "styles": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": ["src/styles.css"]
+        },
+        "scripts": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": []
+        }
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "properties": {
+        "domShim": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable DOM compatibility shim"
+        },
+        "consoleForwarding": {
+          "type": "boolean",
+          "default": true,
+          "description": "Forward console.log to native"
+        },
+        "errorReporting": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable error reporting"
+        }
+      }
+    }
+  },
+  "required": ["project"]
+}

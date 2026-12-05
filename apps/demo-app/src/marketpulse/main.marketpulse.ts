@@ -2,13 +2,8 @@
  * MarketPulse AOT crypto dashboard — Angular Signals +
  * an RxJS quote stream + the `na-candlestick` contract element.
  *
- * BTC/USD data comes only from the Android host's Coinbase Exchange WebSocket
- * `matches` stream. Kotlin builds 30-minute OHLC bars from executed match
- * prices and sizes; this component never fetches a REST market endpoint and
- * never fabricates history or volume. A real RxJS `interval` asks the host
- * (through the async HttpClient/fetch shim) for the latest socket-derived
- * quote every 30s; the status reports live/last-good honestly and makes no
- * real-time guarantee.
+ * The Android host supplies historical Coinbase candles for the selected
+ * timeframe and a separate WebSocket stream for live BTC/USD matches.
  */
 import {
   animate,
@@ -53,10 +48,26 @@ interface QuotePayload {
   feed: string;
   fetchedAt: string;
   bars: QuoteBar[];
+  timeframe?: string;
+  historical?: boolean;
+  capturedAt?: number;
+  lastMatch?: { id: string; t: number; p: number; s: number };
   fresh?: boolean;
   streamState?: string;
   error?: string;
 }
+
+const TIMEFRAMES = [
+  { key: '1m', label: '1 min', durationMs: 60_000 },
+  { key: '5m', label: '5 min', durationMs: 300_000 },
+  { key: '15m', label: '15 min', durationMs: 900_000 },
+  { key: '30m', label: '30 min', durationMs: 1_800_000 },
+  { key: '1h', label: '1 hr', durationMs: 3_600_000 },
+  { key: '6h', label: '6 hr', durationMs: 21_600_000 },
+  { key: '12h', label: '12 hr', durationMs: 43_200_000 },
+  { key: '1d', label: '1 day', durationMs: 86_400_000 },
+  { key: '1w', label: '1 wk', durationMs: 604_800_000, weekly: true },
+] as const;
 
 function priceLabel(value: number | undefined): string {
   if (value === undefined || !Number.isFinite(value)) return '—';
@@ -118,11 +129,27 @@ const EMPTY_QUOTE_JSON =
             [style.minHeight]="textHeight(17)" [text]="'Price chart'"></na-text>
           <na-text fontSize="13px" color="#4E655D" [style.minHeight]="textHeight(13)"
             [text]="chartLabel()"></na-text>
+          <na-view [style.flexDirection]="'column'" [style.gap]="'8px'">
+            @for (row of timeframeRows; track $index) {
+              <na-view [style.flexDirection]="'row'" [style.gap]="'8px'">
+                @for (timeframe of row; track timeframe.key) {
+                  <na-button [attr.data-action]="'timeframe:' + timeframe.key"
+                    (click)="onTimeframeClick(timeframe.key)" [text]="timeframe.label"
+                    [style.width]="timeframeButtonWidth()"
+                    [style.minHeight]="buttonHeight()" [style.fontSize]="'12px'"
+                    [style.color]="selectedTimeframe() === timeframe.key ? '#FFFFFF' : '#21453A'"
+                    [style.backgroundColor]="selectedTimeframe() === timeframe.key ? '#17604D' : '#DCECE4'"
+                    [style.borderRadius]="'10px'"></na-button>
+                }
+              </na-view>
+            }
+          </na-view>
           <na-candlestick [attr.bars]="quoteJson()" [style.width]="(chartWidth() - 28) + 'px'"
             [style.height]="chartHeight()" [style.flexShrink]="'0'"></na-candlestick>
           <na-view [style.flexDirection]="'row'" [style.justifyContent]="'space-between'">
-            <na-text fontSize="12px" color="#4E655D" [style.minHeight]="textHeight(12)"
-              [text]="sampleActive() ? 'Sample data · simulated' : 'Coinbase Exchange · 30m'"></na-text>
+            <na-text fontSize="12px" color="#4E655D" [style.width]="(chartWidth() - 28) + 'px'"
+              [style.minHeight]="textHeight(12)"
+              [text]="sampleActive() ? 'Sample data' : 'Coinbase · ' + timeframeLabel()"></na-text>
           </na-view>
         </na-view>
 
@@ -142,9 +169,12 @@ const EMPTY_QUOTE_JSON =
             [style.borderRadius]="'16px'" [style.backgroundColor]="'#FFFFFF'">
             <na-view [style.flexDirection]="'column'" [style.gap]="'2px'">
               <na-text fontSize="17px" fontWeight="bold" color="#172E27"
-                [style.minHeight]="textHeight(17)" [text]="'Session overview'"></na-text>
-              <na-text fontSize="12px" color="#60766D" [style.minHeight]="textHeight(12)"
-                [text]="'Observed since this session began · not 24h data'"></na-text>
+                [style.minHeight]="textHeight(17)" [text]="'Selected range'"></na-text>
+              <na-text fontSize="12px" color="#60766D" [style.width]="(detailWidth() - 28) + 'px'"
+                [style.minHeight]="textHeight(12)"
+                [text]="'Last ' + barCount() + ' candles · Coinbase history'"></na-text>
+              <na-text fontSize="12px" color="#60766D" [style.width]="(detailWidth() - 28) + 'px'"
+                [style.minHeight]="textHeight(12)" [text]="historyError() ? 'History unavailable' : timeframeLabel()"></na-text>
             </na-view>
             @for (row of overviewRows(); track $index) {
               <na-view [style.flexDirection]="largeText() ? 'column' : 'row'" [style.gap]="'8px'">
@@ -167,11 +197,28 @@ const EMPTY_QUOTE_JSON =
   `,
 })
 export class MarketPulseAppComponent implements OnInit, OnDestroy {
+  readonly timeframeRows = [TIMEFRAMES.slice(0, 3), TIMEFRAMES.slice(3, 6), TIMEFRAMES.slice(6, 9)];
+  readonly selectedTimeframe = signal('30m');
   readonly viewport = signal({ width: 360, height: 720, fontScale: 1 });
   private readonly liveQuote = signal<QuotePayload | null>(null);
+  private readonly historicalQuote = signal<QuotePayload | null>(null);
   private readonly sampleQuote = signal<QuotePayload | null>(null);
-  private readonly quote = computed(() => this.sampleQuote() ?? this.liveQuote());
+  private readonly quote = computed(() => {
+    const sample = this.sampleQuote();
+    if (sample) return sample;
+    const history = this.historicalQuote();
+    if (history?.timeframe === this.selectedTimeframe()) return history;
+    return {
+      symbol: 'BTC/USD',
+      feed: 'Coinbase Exchange historical candles',
+      fetchedAt: '',
+      timeframe: this.selectedTimeframe(),
+      bars: [],
+    } satisfies QuotePayload;
+  });
   private readonly refreshFailed = signal(false);
+  readonly historyLoading = signal(false);
+  readonly historyError = signal(false);
   readonly status = signal('Waiting for Coinbase Exchange');
   readonly flashState = signal('idle');
   readonly streamEvents = signal(0);
@@ -191,18 +238,24 @@ export class MarketPulseAppComponent implements OnInit, OnDestroy {
   });
   readonly latestBar = computed(() => this.quote()?.bars.at(-1));
   readonly barCount = computed(() => this.quote()?.bars.length ?? 0);
-  readonly lastPrice = computed(() => priceLabel(this.latestBar()?.c));
+  readonly lastPrice = computed(() => priceLabel(this.liveQuote()?.bars.at(-1)?.c ?? this.latestBar()?.c));
   readonly sampleActive = computed(() => this.sampleQuote() !== null);
+  readonly timeframeLabel = computed(() => TIMEFRAMES.find((item) => item.key === this.selectedTimeframe())?.label ?? '30 min');
   readonly chartLabel = computed(() => {
+    if (this.historyLoading()) return `Loading ${this.timeframeLabel()} history…`;
+    if (this.historyError() && this.barCount() === 0) return `${this.timeframeLabel()} history unavailable`;
     const count = this.barCount();
-    return count === 0 ? '30 min candles' : `30 min candles · ${count} ${count === 1 ? 'bar' : 'bars'}`;
+    return count === 0
+      ? `${this.timeframeLabel()} candles`
+      : `${this.timeframeLabel()} · last ${count} ${count === 1 ? 'bar' : 'bars'}`;
   });
   readonly connectionLabel = computed(() => {
     if (this.sampleActive()) return 'Sample data · simulated prices';
     const quote = this.liveQuote();
-    if (quote?.error || this.refreshFailed()) return this.barCount() ? 'Feed unavailable · last quote' : 'Feed unavailable';
-    if (quote?.fresh === true && this.barCount()) return 'Live feed';
-    return this.barCount() ? 'Reconnecting · last quote' : 'Waiting for market data';
+    const liveBars = quote?.bars.length ?? 0;
+    if (quote?.error || this.refreshFailed()) return liveBars ? 'Feed unavailable · last quote' : 'Feed unavailable';
+    if (quote?.fresh === true && liveBars) return 'Live feed';
+    return liveBars ? 'Reconnecting · last quote' : 'Waiting for market data';
   });
   readonly overviewRows = computed(() => {
     const bars = this.quote()?.bars ?? [];
@@ -217,17 +270,17 @@ export class MarketPulseAppComponent implements OnInit, OnDestroy {
       ? '—'
       : `${move >= 0 ? '+' : '−'}${priceLabel(Math.abs(move))}`;
     const moveLabel = movePercent === undefined
-      ? 'Observed move'
-      : `Observed move · ${movePercent >= 0 ? '+' : ''}${movePercent.toFixed(2)}%`;
+      ? 'Range move'
+      : `Range move · ${movePercent >= 0 ? '+' : ''}${movePercent.toFixed(2)}%`;
     const moveColor = move === undefined ? '#172E27' : move >= 0 ? '#17604D' : '#B53A35';
     return [
       [
         { key: 'move', label: moveLabel, value: moveValue, color: moveColor },
-        { key: 'high', label: 'Session high', value: priceLabel(high), color: '#172E27' },
+        { key: 'high', label: 'Range high', value: priceLabel(high), color: '#172E27' },
       ],
       [
-        { key: 'low', label: 'Session low', value: priceLabel(low), color: '#172E27' },
-        { key: 'volume', label: 'Matched volume', value: volumeMilliBtc > 0 ? `${(volumeMilliBtc / 1000).toFixed(3)} BTC` : '—', color: '#172E27' },
+        { key: 'low', label: 'Range low', value: priceLabel(low), color: '#172E27' },
+        { key: 'volume', label: 'Volume', value: volumeMilliBtc > 0 ? `${(volumeMilliBtc / 1000).toFixed(3)} BTC` : '—', color: '#172E27' },
       ],
     ];
   });
@@ -249,6 +302,10 @@ export class MarketPulseAppComponent implements OnInit, OnDestroy {
     return Math.max(48, Math.ceil(20 * this.viewport().fontScale + 18)) + 'px';
   }
 
+  timeframeButtonWidth(): string {
+    return `${Math.max(44, (this.chartWidth() - 28 - 16) / 3)}px`;
+  }
+
   events: string[] = [];
 
   /** RxJS stream: initial fetch, real 30s refresh, socket push and fixture. */
@@ -258,7 +315,9 @@ export class MarketPulseAppComponent implements OnInit, OnDestroy {
   // HttpClient returns Angular's nested RxJS 7 Subscription while this bundle
   // imports the workspace RxJS 6; keep only the structural part we use.
   private refreshSubscription: { unsubscribe(): void } | null = null;
+  private historySubscription: { unsubscribe(): void } | null = null;
   private refreshInFlight = false;
+  private lastProcessedMatchId = '';
   private static readonly REFRESH_INTERVAL_MS = 30_000;
 
   constructor(
@@ -289,12 +348,14 @@ export class MarketPulseAppComponent implements OnInit, OnDestroy {
     // Keep the initial fetch; it is served by the async fetch shim from the
     // host's socket-derived quote, not by a REST market endpoint.
     this.refreshQuote();
+    this.loadHistorical(this.selectedTimeframe());
     this.flush();
   }
 
   ngOnDestroy(): void {
     this.pollSubscription.unsubscribe();
     this.refreshSubscription?.unsubscribe();
+    this.historySubscription?.unsubscribe();
     this.streamSubscription.unsubscribe();
   }
 
@@ -325,6 +386,7 @@ export class MarketPulseAppComponent implements OnInit, OnDestroy {
 
   applyQuote(quote: QuotePayload): void {
     this.liveQuote.set(quote);
+    if (quote.lastMatch) this.mergeLiveMatch(quote.lastMatch);
     this.refreshFailed.set(false);
     const count = quote.bars.length;
     const feed = quote.feed || 'public OHLC feed';
@@ -356,7 +418,70 @@ export class MarketPulseAppComponent implements OnInit, OnDestroy {
   onRefreshClick(): void {
     this.sampleQuote.set(null);
     this.refreshQuote();
+    this.loadHistorical(this.selectedTimeframe());
     this.flush();
+  }
+
+  onTimeframeClick(timeframe: string): void {
+    if (timeframe === this.selectedTimeframe()) return;
+    this.sampleQuote.set(null);
+    this.selectedTimeframe.set(timeframe);
+    this.loadHistorical(timeframe);
+    this.flush();
+  }
+
+  loadHistorical(timeframe: string): void {
+    this.historyLoading.set(true);
+    this.historyError.set(false);
+    this.historySubscription?.unsubscribe();
+    this.historySubscription = this.http
+      .get<QuotePayload>(`/marketpulse/history?timeframe=${encodeURIComponent(timeframe)}`)
+      .subscribe({
+        next: (history) => {
+          this.applyHistory(history);
+        },
+        error: () => {
+          if (this.selectedTimeframe() !== timeframe) return;
+          this.historyLoading.set(false);
+          this.historyError.set(true);
+          this.flush();
+        },
+      });
+  }
+
+  applyHistory(history: QuotePayload): void {
+    if (this.selectedTimeframe() !== history.timeframe || !Array.isArray(history.bars)) return;
+    this.historicalQuote.set(history);
+    this.lastProcessedMatchId = this.liveQuote()?.lastMatch?.id ?? '';
+    this.historyLoading.set(false);
+    this.historyError.set(false);
+    this.flush();
+  }
+
+  private mergeLiveMatch(match: NonNullable<QuotePayload['lastMatch']>): void {
+    if (this.sampleActive() || !match.id || match.id === this.lastProcessedMatchId) return;
+    this.lastProcessedMatchId = match.id;
+    const history = this.historicalQuote();
+    const timeframe = TIMEFRAMES.find((item) => item.key === this.selectedTimeframe());
+    if (!history || history.timeframe !== this.selectedTimeframe() || !timeframe) return;
+    if (history.capturedAt && match.t <= history.capturedAt) return;
+
+    const bucket = timeframe.key === '1w'
+      ? Math.floor((match.t + 3 * 86_400_000) / timeframe.durationMs) * timeframe.durationMs - 3 * 86_400_000
+      : Math.floor(match.t / timeframe.durationMs) * timeframe.durationMs;
+    const bars = history.bars.slice();
+    const existing = bars.find((bar) => bar.t === bucket);
+    if (existing) {
+      existing.h = Math.max(existing.h, match.p);
+      existing.l = Math.min(existing.l, match.p);
+      existing.c = match.p;
+      existing.v += match.s;
+    } else {
+      bars.push({ t: bucket, o: match.p, h: match.p, l: match.p, c: match.p, v: match.s });
+      bars.sort((a, b) => a.t - b.t);
+      if (bars.length > 10) bars.shift();
+    }
+    this.historicalQuote.set({ ...history, bars });
   }
 
   /** Explicit demo path: deterministic BTC-like bars, clearly labelled as not live. */
@@ -374,7 +499,8 @@ export class MarketPulseAppComponent implements OnInit, OnDestroy {
       symbol: 'BTC/USD',
       feed: 'deterministic BTC/USD fixture (not live)',
       fetchedAt: '2026-11-25T00:00:00Z',
-      bars,
+      timeframe: this.selectedTimeframe(),
+      bars: bars.slice(-10),
     });
     this.flush();
   }
@@ -405,6 +531,8 @@ declare global {
   // eslint-disable-next-line no-var
   var __marketPulseSetViewport: ((width: number, height: number, fontScale: number) => void) | undefined;
   // eslint-disable-next-line no-var
+  var __marketPulseApplyHistory: ((json: string) => void) | undefined;
+  // eslint-disable-next-line no-var
   var __marketPulseStreamEvents: (() => number) | undefined;
   // eslint-disable-next-line no-var
   var __setMarketPulseAnimationState: ((state: string) => void) | undefined;
@@ -426,6 +554,15 @@ bootstrapApplication(MarketPulseAppComponent, {
     globalThis.__marketPulseQuote = () => app.quoteJson();
     globalThis.__marketPulseStatus = () => app.status();
     globalThis.__marketPulseSetViewport = (width, height, fontScale) => app.setViewport(width, height, fontScale);
+    globalThis.__marketPulseApplyHistory = (json: string) => {
+      try {
+        app.applyHistory(JSON.parse(json) as QuotePayload);
+      } catch {
+        app.historyError.set(true);
+        app.historyLoading.set(false);
+        app.flush();
+      }
+    };
     globalThis.__marketPulseStreamEvents = () => app.streamEvents();
     globalThis.__setMarketPulseAnimationState = (value: string) => app.setState(value);
     globalThis.__marketPulseAnimationEvents = () => app.events.slice();

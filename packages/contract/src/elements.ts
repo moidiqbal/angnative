@@ -216,7 +216,6 @@ export const ELEMENT_TAGS = {
   nzRow: 'na-nz-row',
   nzCol: 'na-nz-col',
   nzSpace: 'na-nz-space',
-  nzDivider: 'na-nz-divider',
   nzTypography: 'na-nz-typography',
   nzTitle: 'na-nz-title',
   nzParagraph: 'na-nz-paragraph',
@@ -344,6 +343,9 @@ export const ACCESSIBILITY_ATTRIBUTES = {
   expanded: 'attr:aria-expanded',
   selected: 'attr:aria-selected',
   focusable: 'attr:focusable',
+  removable: 'attr:aria-removable',
+  pressed: 'attr:aria-pressed',
+  modal: 'attr:aria-modal',
 } as const;
 export type AccessibilityAttribute = (typeof ACCESSIBILITY_ATTRIBUTES)[keyof typeof ACCESSIBILITY_ATTRIBUTES];
 
@@ -1297,17 +1299,17 @@ const P_DIALOG_DEFAULTS: StyleMap = {
   padding: '1.5rem',
   minWidth: '300px',
   maxWidth: '600px',
-  zIndex: 1000,
+  zIndex: "1000",
 };
 
 const P_SIDEBAR_DEFAULTS: StyleMap = {
   position: 'fixed',
-  top: 0,
+  top: "0",
   height: '100%',
   width: '300px',
   backgroundColor: '#ffffff',
   boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-  zIndex: 1000,
+  zIndex: "1000",
   overflowY: 'auto',
 };
 
@@ -1318,7 +1320,7 @@ const P_OVERLAYPANEL_DEFAULTS: StyleMap = {
   boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
   padding: '1rem',
   minWidth: '200px',
-  zIndex: 1000,
+  zIndex: "1000",
 };
 
 const P_TOOLTIP_DEFAULTS: StyleMap = {
@@ -1328,7 +1330,7 @@ const P_TOOLTIP_DEFAULTS: StyleMap = {
   backgroundColor: 'rgba(0,0,0,0.87)',
   color: '#ffffff',
   fontSize: '0.75rem',
-  zIndex: 1000,
+  zIndex: "1000",
   position: 'absolute',
 };
 
@@ -1341,7 +1343,7 @@ const P_TOAST_DEFAULTS: StyleMap = {
   padding: '1rem 1.5rem',
   borderRadius: '4px',
   boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-  zIndex: 1000,
+  zIndex: "1000",
 };
 
 const P_MESSAGE_DEFAULTS: StyleMap = {
@@ -1381,12 +1383,12 @@ const P_SKELETON_DEFAULTS: StyleMap = {
 
 const P_BLOCKUI_DEFAULTS: StyleMap = {
   position: 'fixed',
-  top: 0,
-  left: 0,
+  top: "0",
+  left: "0",
   width: '100%',
   height: '100%',
   backgroundColor: 'rgba(255,255,255,0.7)',
-  zIndex: 1000,
+  zIndex: "1000",
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -1425,7 +1427,7 @@ const P_SPLITTER_DEFAULTS: StyleMap = {
 };
 
 const P_SPLITTERPANEL_DEFAULTS: StyleMap = {
-  flex: 1,
+  flex: "1",
   overflow: 'auto',
   padding: '1rem',
 };
@@ -1462,7 +1464,7 @@ const P_MENU_DEFAULTS: StyleMap = {
   borderRadius: '4px',
   boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
   padding: '0.5rem 0',
-  zIndex: 1000,
+  zIndex: "1000",
 };
 
 const P_MENUITEM_DEFAULTS: StyleMap = {
@@ -1519,28 +1521,28 @@ const P_CONTEXTMENU_DEFAULTS: StyleMap = {
 
 const P_DOCK_DEFAULTS: StyleMap = {
   position: 'fixed',
-  bottom: 0,
-  left: 0,
-  right: 0,
+  bottom: "0",
+  left: "0",
+  right: "0",
   display: 'flex',
   justifyContent: 'center',
   gap: '1rem',
   padding: '1rem',
   backgroundColor: '#ffffff',
   boxShadow: '0 -2px 8px rgba(0,0,0,0.1)',
-  zIndex: 1000,
+  zIndex: "1000",
 };
 
 const P_MEGAMENU_DEFAULTS: StyleMap = {
   position: 'absolute',
   top: '100%',
-  left: 0,
+  left: "0",
   backgroundColor: '#ffffff',
   borderRadius: '4px',
   boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
   padding: '1rem',
   minWidth: '600px',
-  zIndex: 1000,
+  zIndex: "1000",
 };
 
 const P_PANELMENU_DEFAULTS: StyleMap = {
@@ -1686,11 +1688,11 @@ const P_SCROLLTOP_DEFAULTS: StyleMap = {
   justifyContent: 'center',
   boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
   cursor: 'pointer',
-  zIndex: 1000,
+  zIndex: "1000",
 };
 
 const P_ANIMATEONSCROLL_DEFAULTS: StyleMap = {
-  opacity: 0,
+  opacity: "0",
   transition: 'opacity 0.6s ease-out, transform 0.6s ease-out',
 };
 
@@ -1761,9 +1763,9 @@ const NZ_MENU_DEFAULTS: StyleMap = {
   boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
   padding: '4px 0',
   minWidth: '160px',
-  zIndex: 1050,
+  zIndex: "1050",
   listStyle: 'none',
-  margin: 0,
+  margin: "0",
 };
 
 const NZ_MENU_ITEM_DEFAULTS: StyleMap = {
@@ -1861,14 +1863,14 @@ const NZ_TYPOGRAPHY_DEFAULTS: StyleMap = {
 };
 
 const NZ_TITLE_DEFAULTS: StyleMap = {
-  marginTop: 0,
+  marginTop: "0",
   marginBottom: '0.5em',
   fontWeight: '500',
   lineHeight: '1.25',
 };
 
 const NZ_PARAGRAPH_DEFAULTS: StyleMap = {
-  marginTop: 0,
+  marginTop: "0",
   marginBottom: '1em',
   lineHeight: '1.5715',
 };
@@ -1890,7 +1892,7 @@ const NZ_BREADCRUMB_DEFAULTS: StyleMap = {
   alignItems: 'center',
   flexWrap: 'wrap',
   padding: '0',
-  margin: 0,
+  margin: "0",
   listStyle: 'none',
   fontSize: '14px',
 };
@@ -1923,7 +1925,7 @@ const NZ_PAGE_HEADER_AVATAR_DEFAULTS: StyleMap = {
   width: '64px',
   height: '64px',
   marginRight: '24px',
-  flexShrink: 0,
+  flexShrink: "0",
 };
 
 const NZ_PAGE_HEADER_TITLE_DEFAULTS: StyleMap = {
@@ -1981,7 +1983,7 @@ const NZ_STEPS_DEFAULTS: StyleMap = {
 const NZ_STEP_DEFAULTS: StyleMap = {
   display: 'flex',
   flexDirection: 'column',
-  flex: 1,
+  flex: "1",
 };
 
 const NZ_PROGRESS_DEFAULTS: StyleMap = {
@@ -2014,7 +2016,7 @@ const NZ_MESSAGE_DEFAULTS: StyleMap = {
   top: '24px',
   left: '50%',
   transform: 'translateX(-50%)',
-  zIndex: 1010,
+  zIndex: "1010",
   display: 'flex',
   flexDirection: 'column',
   gap: '8px',
@@ -2024,7 +2026,7 @@ const NZ_NOTIFICATION_DEFAULTS: StyleMap = {
   position: 'fixed',
   top: '24px',
   right: '24px',
-  zIndex: 1010,
+  zIndex: "1010",
   width: '384px',
   backgroundColor: '#ffffff',
   borderRadius: '4px',
@@ -2040,7 +2042,7 @@ const NZ_BADGE_DEFAULTS: StyleMap = {
   height: '20px',
   padding: '0 6px',
   fontSize: '12px',
-  lineHeight: 1,
+  lineHeight: "1",
   borderRadius: '10px',
   backgroundColor: '#ff4d4f',
   color: '#ffffff',
@@ -2145,7 +2147,7 @@ const NZ_LIST_ITEM_DEFAULTS: StyleMap = {
 };
 
 const NZ_LIST_ITEM_META_DEFAULTS: StyleMap = {
-  flex: 1,
+  flex: "1",
   marginLeft: '16px',
   overflow: 'hidden',
 };
@@ -2251,7 +2253,7 @@ const NZ_INPUT_DEFAULTS: StyleMap = {
   height: '32px',
   padding: '4px 11px',
   fontSize: '14px',
-  lineHeight: 1.5715,
+  lineHeight: "1.5715",
   color: 'rgba(0,0,0,0.85)',
   backgroundColor: '#ffffff',
   border: '1px solid rgba(0,0,0,0.15)',
@@ -2293,8 +2295,8 @@ const NZ_OPTGROUP_DEFAULTS: StyleMap = {
 const NZ_AUTOCOMPLETE_DEFAULTS: StyleMap = {
   position: 'absolute',
   top: '100%',
-  left: 0,
-  zIndex: 1050,
+  left: "0",
+  zIndex: "1050",
   backgroundColor: '#ffffff',
   borderRadius: '4px',
   boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
@@ -2306,8 +2308,8 @@ const NZ_AUTOCOMPLETE_DEFAULTS: StyleMap = {
 const NZ_DATE_PICKER_DEFAULTS: StyleMap = {
   position: 'absolute',
   top: '100%',
-  left: 0,
-  zIndex: 1050,
+  left: "0",
+  zIndex: "1050",
   backgroundColor: '#ffffff',
   borderRadius: '4px',
   boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
@@ -2387,8 +2389,8 @@ const NZ_FORM_LABEL_DEFAULTS: StyleMap = {
 };
 
 const NZ_FORM_CONTROL_DEFAULTS: StyleMap = {
-  flex: 1,
-  minWidth: 0,
+  flex: "1",
+  minWidth: "0",
 };
 
 const NZ_FORM_REQUIRE_ICON_DEFAULTS: StyleMap = {
@@ -2400,20 +2402,20 @@ const NZ_FORM_EXPLAIN_DEFAULTS: StyleMap = {
   marginTop: '4px',
   fontSize: '12px',
   color: 'rgba(0,0,0,0.45)',
-  lineHeight: 1.5,
+  lineHeight: "1.5",
 };
 
 const NZ_FORM_EXTRA_DEFAULTS: StyleMap = {
   marginTop: '4px',
   fontSize: '12px',
   color: 'rgba(0,0,0,0.45)',
-  lineHeight: 1.5,
+  lineHeight: "1.5",
 };
 
 const NZ_VALIDATE_STATUS_DEFAULTS: StyleMap = {
   marginTop: '4px',
   fontSize: '12px',
-  lineHeight: 1.5,
+  lineHeight: "1.5",
 };
 
 const NZ_MODAL_DEFAULTS: StyleMap = {
@@ -2424,7 +2426,7 @@ const NZ_MODAL_DEFAULTS: StyleMap = {
   backgroundColor: '#ffffff',
   borderRadius: '4px',
   boxShadow: '0 6px 16px rgba(0,0,0,0.08), 0 3px 6px rgba(0,0,0,0.12), 0 0 1px rgba(0,0,0,0.04)',
-  zIndex: 1000,
+  zIndex: "1000",
   width: '520px',
   maxWidth: 'calc(100% - 32px)',
   maxHeight: 'calc(100vh - 32px)',
@@ -2433,13 +2435,13 @@ const NZ_MODAL_DEFAULTS: StyleMap = {
 
 const NZ_DRAWER_DEFAULTS: StyleMap = {
   position: 'fixed',
-  top: 0,
-  right: 0,
-  bottom: 0,
+  top: "0",
+  right: "0",
+  bottom: "0",
   width: '256px',
   backgroundColor: '#ffffff',
   boxShadow: '-2px 0 6px rgba(0,0,0,0.06)',
-  zIndex: 1000,
+  zIndex: "1000",
   display: 'flex',
   flexDirection: 'column',
   transform: 'translateX(100%)',
@@ -2452,12 +2454,12 @@ const NZ_POPCONFIRM_DEFAULTS: StyleMap = {
   backgroundColor: '#ffffff',
   borderRadius: '4px',
   boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-  zIndex: 1050,
+  zIndex: "1050",
 };
 
 const NZ_POPOVER_DEFAULTS: StyleMap = {
   position: 'absolute',
-  zIndex: 1050,
+  zIndex: "1050",
   backgroundColor: '#ffffff',
   borderRadius: '4px',
   boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
@@ -2473,8 +2475,8 @@ const NZ_TOOLTIP_DEFAULTS: StyleMap = {
   backgroundColor: 'rgba(0,0,0,0.75)',
   color: '#ffffff',
   fontSize: '12px',
-  lineHeight: 1.5,
-  zIndex: 1070,
+  lineHeight: "1.5",
+  zIndex: "1070",
   position: 'absolute',
 };
 
@@ -2502,7 +2504,7 @@ const NZ_TAB_DEFAULTS: StyleMap = {
 
 const NZ_TOUR_DEFAULTS: StyleMap = {
   position: 'fixed',
-  zIndex: 1060,
+  zIndex: "1060",
 };
 
 const NZ_TOUR_STEP_DEFAULTS: StyleMap = {
@@ -2512,14 +2514,14 @@ const NZ_TOUR_STEP_DEFAULTS: StyleMap = {
   boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
   padding: '24px',
   width: '360px',
-  zIndex: 1060,
+  zIndex: "1060",
 };
 
 const NZ_TIMELINE_DEFAULTS: StyleMap = {
   padding: '0 0 0 18px',
   borderLeft: '2px solid rgba(0,0,0,0.06)',
   listStyle: 'none',
-  margin: 0,
+  margin: "0",
 };
 
 const NZ_TIMELINE_ITEM_DEFAULTS: StyleMap = {
@@ -2541,12 +2543,12 @@ const NZ_BACK_TOP_DEFAULTS: StyleMap = {
   alignItems: 'center',
   justifyContent: 'center',
   cursor: 'pointer',
-  zIndex: 50,
+  zIndex: "50",
 };
 
 const NZ_AFFIX_DEFAULTS: StyleMap = {
   position: 'fixed',
-  zIndex: 10,
+  zIndex: "10",
 };
 
 const NZ_ANCHOR_DEFAULTS: StyleMap = {
@@ -2589,12 +2591,12 @@ const NZ_COUNTDOWN_DEFAULTS: StyleMap = {
 
 const NZ_WATERMARK_DEFAULTS: StyleMap = {
   position: 'fixed',
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
+  top: "0",
+  left: "0",
+  right: "0",
+  bottom: "0",
   pointerEvents: 'none',
-  zIndex: 9,
+  zIndex: "9",
   overflow: 'hidden',
 };
 
@@ -4055,7 +4057,7 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       kind: 'p-dropdown',
       nodeType: 'Custom:na-p-dropdown',
       defaultStyles: P_DROPDOWN_DEFAULTS,
-      allowedChildren: [ELEMENT_TAGS.pMenuItem],
+      allowedChildren: [ELEMENT_TAGS.pMenuitem],
       capabilities: ['select', 'focus'],
       recyclesView: false,
       hostsText: false,
@@ -4074,7 +4076,7 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       kind: 'p-multiselect',
       nodeType: 'Custom:na-p-multiselect',
       defaultStyles: P_MULTISELECT_DEFAULTS,
-      allowedChildren: [ELEMENT_TAGS.pMenuItem],
+      allowedChildren: [ELEMENT_TAGS.pMenuitem],
       capabilities: ['multiselect', 'focus'],
       recyclesView: false,
       hostsText: false,
@@ -4093,7 +4095,7 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       kind: 'p-autocomplete',
       nodeType: 'Custom:na-p-autocomplete',
       defaultStyles: P_AUTOCOMPLETE_DEFAULTS,
-      allowedChildren: [ELEMENT_TAGS.pMenuItem],
+      allowedChildren: [ELEMENT_TAGS.pMenuitem],
       capabilities: ['autocomplete', 'focus'],
       recyclesView: false,
       hostsText: true,
@@ -4278,7 +4280,7 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       kind: 'p-listbox',
       nodeType: 'Custom:na-p-listbox',
       defaultStyles: P_LISTBOX_DEFAULTS,
-      allowedChildren: [ELEMENT_TAGS.pMenuItem],
+      allowedChildren: [ELEMENT_TAGS.pMenuitem],
       capabilities: ['listbox'],
       recyclesView: true,
       hostsText: false,
@@ -4505,7 +4507,7 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       kind: 'p-orderlist',
       nodeType: 'Custom:na-p-orderlist',
       defaultStyles: P_ORDERLIST_DEFAULTS,
-      allowedChildren: [ELEMENT_TAGS.pMenuItem],
+      allowedChildren: [ELEMENT_TAGS.pMenuitem],
       capabilities: ['orderlist', 'reorder'],
       recyclesView: true,
       hostsText: false,
@@ -4852,16 +4854,16 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       kind: 'p-menu',
       nodeType: 'Custom:na-p-menu',
       defaultStyles: P_MENU_DEFAULTS,
-      allowedChildren: [ELEMENT_TAGS.pMenuItem],
+      allowedChildren: [ELEMENT_TAGS.pMenuitem],
       capabilities: ['menu'],
       recyclesView: false,
       hostsText: false,
     },
   ],
   [
-    ELEMENT_TAGS.pMenuItem,
+    ELEMENT_TAGS.pMenuitem,
     {
-      tag: ELEMENT_TAGS.pMenuItem,
+      tag: ELEMENT_TAGS.pMenuitem,
       kind: 'p-menuitem',
       nodeType: 'Custom:na-p-menuitem',
       defaultStyles: P_MENUITEM_DEFAULTS,
@@ -4884,7 +4886,7 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       kind: 'p-tieredmenu',
       nodeType: 'Custom:na-p-tieredmenu',
       defaultStyles: P_TIEREDMENU_DEFAULTS,
-      allowedChildren: [ELEMENT_TAGS.pMenuItem],
+      allowedChildren: [ELEMENT_TAGS.pMenuitem],
       capabilities: ['menu', 'tiered'],
       recyclesView: false,
       hostsText: false,
@@ -4897,7 +4899,7 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       kind: 'p-slidemenu',
       nodeType: 'Custom:na-p-slidemenu',
       defaultStyles: P_SLIDEMENU_DEFAULTS,
-      allowedChildren: [ELEMENT_TAGS.pMenuItem],
+      allowedChildren: [ELEMENT_TAGS.pMenuitem],
       capabilities: ['menu', 'slide'],
       recyclesView: false,
       hostsText: false,
@@ -4936,7 +4938,7 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       kind: 'p-menubar',
       nodeType: 'Custom:na-p-menubar',
       defaultStyles: P_MENUBAR_DEFAULTS,
-      allowedChildren: [ELEMENT_TAGS.pMenuItem],
+      allowedChildren: [ELEMENT_TAGS.pMenuitem],
       capabilities: ['menubar'],
       recyclesView: false,
       hostsText: false,
@@ -4949,7 +4951,7 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       kind: 'p-tabmenu',
       nodeType: 'Custom:na-p-tabmenu',
       defaultStyles: P_TABMENU_DEFAULTS,
-      allowedChildren: [ELEMENT_TAGS.pMenuItem],
+      allowedChildren: [ELEMENT_TAGS.pMenuitem],
       capabilities: ['tabmenu'],
       recyclesView: false,
       hostsText: false,
@@ -4962,7 +4964,7 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       kind: 'p-contextmenu',
       nodeType: 'Custom:na-p-contextmenu',
       defaultStyles: P_CONTEXTMENU_DEFAULTS,
-      allowedChildren: [ELEMENT_TAGS.pMenuItem],
+      allowedChildren: [ELEMENT_TAGS.pMenuitem],
       capabilities: ['contextmenu'],
       recyclesView: false,
       hostsText: false,
@@ -4975,7 +4977,7 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       kind: 'p-dock',
       nodeType: 'Custom:na-p-dock',
       defaultStyles: P_DOCK_DEFAULTS,
-      allowedChildren: [ELEMENT_TAGS.pMenuItem],
+      allowedChildren: [ELEMENT_TAGS.pMenuitem],
       capabilities: ['dock'],
       recyclesView: false,
       hostsText: false,
@@ -4988,7 +4990,7 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       kind: 'p-megamenu',
       nodeType: 'Custom:na-p-megamenu',
       defaultStyles: P_MEGAMENU_DEFAULTS,
-      allowedChildren: [ELEMENT_TAGS.pMenuItem],
+      allowedChildren: [ELEMENT_TAGS.pMenuitem],
       capabilities: ['megamenu'],
       recyclesView: false,
       hostsText: false,
@@ -5001,7 +5003,7 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       kind: 'p-panelmenu',
       nodeType: 'Custom:na-p-panelmenu',
       defaultStyles: P_PANELMENU_DEFAULTS,
-      allowedChildren: [ELEMENT_TAGS.pMenuItem],
+      allowedChildren: [ELEMENT_TAGS.pMenuitem],
       capabilities: ['panelmenu'],
       recyclesView: false,
       hostsText: false,
@@ -6570,7 +6572,7 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       kind: 'nz-tree-select',
       nodeType: 'Custom:na-nz-tree-select',
       defaultStyles: NZ_TREE_SELECT_DEFAULTS,
-      allowedChildren: [ELEMENT_TAGS.nzTreeNode],
+      allowedChildren: [ELEMENT_TAGS.pTreeNode],
       capabilities: ['treeselect'],
       recyclesView: false,
       hostsText: false,

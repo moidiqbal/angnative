@@ -1,0 +1,42 @@
+{
+  "name": "@angnative/schematics",
+  "version": "0.12.0",
+  "private": false,
+  "type": "module",
+  "license": "MIT",
+  "description": "AngNative Angular CLI schematics — ng add @angnative/schematics",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "schematics": "./schematics.json",
+  "files": [
+    "dist/**",
+    "schematics.json"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/tsc7.mjs -b",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@angular/core": ">=22.0.0 <23.0.0",
+    "@angular/compiler-cli": ">=22.0.0 <23.0.0",
+    "@angular-devkit/core": ">=18.0.0",
+    "@angular-devkit/schematics": ">=18.0.0",
+    "@schematics/angular": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@angular/core": "22.3.0",
+    "@angular/compiler-cli": "22.3.0",
+    "@angular-devkit/core": "18.2.0",
+    "@angular-devkit/schematics": "18.2.0",
+    "@schematics/angular": "18.2.0",
+    "typescript": "5.3.3",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@angnative/core": "workspace:*",
+    "@angnative/common": "workspace:*",
+    "@angnative/platform": "workspace:*",
+    "@angnative/contract": "workspace:*",
+    "@angnative/cli": "workspace:*"
+  }
+}

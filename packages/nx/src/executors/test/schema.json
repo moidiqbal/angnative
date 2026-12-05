@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/schema",
+  "$id": "AngNativeTestSchema",
+  "title": "AngNative Test Options",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "description": "The project name to test"
+    },
+    "platform": {
+      "type": "string",
+      "enum": ["android", "ios", "web", "all"],
+      "default": "all",
+      "description": "Target platform(s)"
+    },
+    "watch": {
+      "type": "boolean",
+      "default": false,
+      "description": "Watch mode for tests"
+    },
+    "coverage": {
+      "type": "boolean",
+      "default": false,
+      "description": "Generate code coverage report"
+    }
+  },
+  "required": ["project"]
+}

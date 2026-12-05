@@ -1,0 +1,45 @@
+{
+  "name": "@angnative/plugin-sdk",
+  "version": "0.12.0",
+  "private": false,
+  "type": "module",
+  "license": "MIT",
+  "description": "AngNative Native Plugin SDK — capability contracts + Kotlin/Swift templates",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./capability": {
+      "import": "./dist/capability/index.js",
+      "types": "./dist/capability/index.d.ts"
+    }
+  },
+  "files": [
+    "dist/**",
+    "templates/**"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/tsc7.mjs -b",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@angnative/core": "workspace:*",
+    "@angnative/common": "workspace:*",
+    "@angnative/contract": "workspace:*"
+  },
+  "devDependencies": {
+    "@angnative/core": "workspace:*",
+    "@angnative/common": "workspace:*",
+    "@angnative/contract": "workspace:*",
+    "typescript": "5.3.3",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@angnative/core": "workspace:*",
+    "@angnative/common": "workspace:*",
+    "@angnative/contract": "workspace:*"
+  }
+}

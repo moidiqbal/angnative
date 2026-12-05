@@ -20,6 +20,8 @@ log.workspace = true
 rquickjs.workspace = true
 angnative-host-core = { path = "../angnative-host-core" }
 anyhow = "1.0"
+taffy.workspace = true
+lightningcss = "1.0.0-alpha.72"
 
 # rquickjs-sys 0.14 ships pregenerated bindings for desktop targets only.
 # Android needs bindgen, driven by LIBCLANG_PATH / BINDGEN_EXTRA_CLANG_ARGS

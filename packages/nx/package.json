@@ -1,0 +1,45 @@
+{
+  "name": "@angnative/nx",
+  "version": "0.12.0",
+  "private": false,
+  "type": "module",
+  "license": "MIT",
+  "description": "AngNative Nx plugin — nx g @angnative/nx:app",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "nx": {
+    "generators": "./generators.json",
+    "executors": "./executors.json"
+  },
+  "files": [
+    "dist/**",
+    "generators.json",
+    "executors.json"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/tsc7.mjs -b",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@nx/devkit": ">=18.0.0",
+    "@nx/angular": ">=18.0.0",
+    "@angular-devkit/core": ">=18.0.0",
+    "@angular-devkit/schematics": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@nx/devkit": "18.2.0",
+    "@nx/angular": "18.2.0",
+    "@angular-devkit/core": "18.2.0",
+    "@angular-devkit/schematics": "18.2.0",
+    "typescript": "5.3.3",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@angnative/core": "workspace:*",
+    "@angnative/common": "workspace:*",
+    "@angnative/platform": "workspace:*",
+    "@angnative/cli": "workspace:*",
+    "@angnative/schematics": "workspace:*",
+    "tslib": "^2.6.0"
+  }
+}

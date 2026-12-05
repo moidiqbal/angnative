@@ -9,12 +9,13 @@
  * the owner/main thread. This class drains the queue, performs the work and
  * invokes `na_onFetchResult` / `na_onTimerTick` back in the JS runtime.
  *
- * No market data is fetched from the network here: `/marketpulse/quote` is
- * served from the socket-derived MarketPulseFeed payload. All native calls are
- * made on the main looper; worker threads only build response strings.
+ * `/marketpulse/quote` is served from the socket-derived feed, while
+ * `/marketpulse/history` fetches Coinbase candles on the worker thread. Native
+ * callbacks continue to run on the main looper.
  */
 package com.angnative.app
 
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -192,11 +193,14 @@ class HostCapabilities(
     } catch (_: Exception) {
       requestJson
     }
-    // Socket-only market data: the host never opens a REST connection here.
-    return if (url.contains("/marketpulse/quote")) {
-      FetchResult(200, MarketPulseFeed.latestPayload(), HEADERS_JSON)
-    } else {
-      FetchResult(502, "{\"error\":\"unsupported fetch url\"}", HEADERS_JSON)
+    return when {
+      url.contains("/marketpulse/quote") ->
+        FetchResult(200, MarketPulseFeed.latestPayload(), HEADERS_JSON)
+      url.contains("/marketpulse/history") -> {
+        val timeframe = Uri.parse(url).getQueryParameter("timeframe") ?: "30m"
+        FetchResult(200, MarketPulseFeed.historicalPayload(timeframe), HEADERS_JSON)
+      }
+      else -> FetchResult(502, "{\"error\":\"unsupported fetch url\"}", HEADERS_JSON)
     }
   }
 

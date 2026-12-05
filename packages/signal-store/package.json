@@ -1,0 +1,40 @@
+{
+  "name": "@angnative/signal-store",
+  "version": "0.12.0",
+  "private": false,
+  "type": "module",
+  "license": "MIT",
+  "description": "SignalStore — @ngrx/signals compatible state management for AngNative with devtools bridge",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./rxjs-interop": {
+      "types": "./dist/rxjs-interop/index.d.ts",
+      "default": "./dist/rxjs-interop/index.js"
+    }
+  },
+  "files": ["dist/**"],
+  "scripts": {
+    "build": "node ../../scripts/tsc7.mjs -b",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@angular/core": "22.3.0",
+    "@angnative/core": "workspace:*",
+    "rxjs": "7.8.0"
+  },
+  "devDependencies": {
+    "@angular/core": "22.3.0",
+    "rxjs": "7.8.0",
+    "typescript": "5.3.3",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@angnative/core": "workspace:*",
+    "@angnative/common": "workspace:*"
+  }
+}

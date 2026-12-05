@@ -1,0 +1,95 @@
+{
+  "name": "<%= projectName %>",
+  "root": "<%= projectRoot %>",
+  "sourceRoot": "<%= projectRoot %>/src",
+  "projectType": "application",
+  "prefixes": ["app"],
+  "targets": {
+    "build": {
+      "executor": "@angular-devkit/build-angular:browser-esbuild",
+      "outputs": ["{projectRoot}/dist"],
+      "options": {
+        "outputPath": "dist/apps/<%= projectName %>",
+        "index": "<%= projectRoot %>/src/index.html",
+        "main": "<%= projectRoot %>/src/main.ts",
+        "polyfills": ["zone.js"],
+        "tsConfig": "<%= projectRoot %>/tsconfig.app.json",
+        "assets": [
+          "<%= projectRoot %>/src/favicon.ico",
+          "<%= projectRoot %>/src/assets"
+        ],
+        "styles": ["<%= projectRoot %>/src/styles.<%= style %>"],
+        "scripts": []
+      },
+      "configurations": {
+        "production": {
+          "budget": [
+            { "type": "initial", "maximumWarning": "500kb", "maximumError": "1mb" },
+            { "type": "anyComponentStyle", "maximumWarning": "2kb", "maximumError": "4kb" }
+          ],
+          "outputHashing": "all"
+        },
+        "development": {
+          "buildOptimizer": false,
+          "optimization": false,
+          "vendorChunk": true,
+          "extractLicenses": false,
+          "sourceMap": true,
+          "namedChunks": true
+        }
+      },
+      "defaultConfiguration": "production"
+    },
+    "serve": {
+      "executor": "@angular-devkit/build-angular:dev-server",
+      "configurations": {
+        "production": { "browserTarget": "<%= projectName %>:build:production" },
+        "development": { "browserTarget": "<%= projectName %>:build:development" }
+      },
+      "defaultConfiguration": "development"
+    },
+    "extract-i18n": {
+      "executor": "@angular-devkit/build-angular:extract-i18n",
+      "options": { "browserTarget": "<%= projectName %>:build" }
+    },
+    "test": {
+      "executor": "@nx/vite:test",
+      "outputs": ["{projectRoot}/coverage"],
+      "options": {
+        "configFile": "<%= projectRoot %>/vite.config.ts",
+        "passWithNoTests": true
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "options": { "lintFilePatterns": ["<%= projectRoot %>/**/*.ts", "<%= projectRoot %>/**/*.html"] }
+    },
+    "build:angnative": {
+      "executor": "@angnative/cli:build",
+      "options": {
+        "project": "<%= projectName %>",
+        "platform": "<%= platform %>",
+        "aot": true
+      },
+      "configurations": {
+        "production": { "optimization": true, "sourceMap": false }
+      }
+    },
+    "serve:angnative": {
+      "executor": "@angnative/cli:dev",
+      "options": {
+        "project": "<%= projectName %>",
+        "platform": "<%= platform %>",
+        "hmr": true
+      }
+    },
+    "test:angnative": {
+      "executor": "@angnative/cli:test",
+      "options": {
+        "project": "<%= projectName %>",
+        "platform": "<%= platform %>"
+      }
+    }
+  },
+  "tags": ["<%= tags %>"]
+}

@@ -1,0 +1,132 @@
+{
+  "name": "@angnative/vscode-extension",
+  "displayName": "AngNative",
+  "description": "VS Code extension for AngNative - Angular Native development",
+  "version": "0.13.0",
+  "publisher": "angnative",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other",
+    "Debuggers",
+    "Snippets"
+  ],
+  "keywords": [
+    "angnative",
+    "angular",
+    "native",
+    "mobile",
+    "android",
+    "ios"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "angnative.toggleHMR",
+        "title": "Toggle HMR",
+        "category": "AngNative"
+      },
+      {
+        "command": "angnative.openDeviceLog",
+        "title": "Open Device Log",
+        "category": "AngNative"
+      },
+      {
+        "command": "angnative.restartHMRDaemon",
+        "title": "Restart HMR Daemon",
+        "category": "AngNative"
+      },
+      {
+        "command": "angnative.selectDevice",
+        "title": "Select Target Device",
+        "category": "AngNative"
+      }
+    ],
+    "views": {
+      "explorer": [
+        {
+          "id": "angnative.deviceLog",
+          "name": "AngNative Device Log",
+          "when": "angnative.hasProject"
+        },
+        {
+          "id": "angnative.devices",
+          "name": "AngNative Devices",
+          "when": "angnative.hasProject"
+        },
+        {
+          "id": "angnative.hmr",
+          "name": "AngNative HMR",
+          "when": "angnative.hasProject"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "AngNative",
+      "properties": {
+        "angnative.hmrPort": {
+          "type": "number",
+          "default": 4201,
+          "description": "Port for HMR daemon"
+        },
+        "angnative.autoConnectDeviceLog": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically connect to device log on startup"
+        },
+        "angnative.defaultPlatform": {
+          "type": "string",
+          "enum": ["android", "ios", "web"],
+          "default": "android",
+          "description": "Default target platform"
+        }
+      }
+    },
+    "jsonValidation": [
+      {
+        "fileMatch": "angnative.config.json",
+        "url": "./schemas/angnative-config.schema.json"
+      },
+      {
+        "fileMatch": "*.component.ts",
+        "url": "./schemas/angnative-component.schema.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "typescript",
+        "path": "./snippets/angnative-snippets.json"
+      },
+      {
+        "language": "html",
+        "path": "./snippets/angnative-html-snippets.json"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "tsc -p ./",
+    "vscode:prepublish": "npm run build",
+    "watch": "tsc -watch -p ./",
+    "lint": "eslint src --ext ts",
+    "test": "vitest run",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.80.0",
+    "@types/node": "^20.0.0",
+    "typescript": "^5.3.0",
+    "vitest": "^1.0.0",
+    "vsce": "^2.15.0",
+    "eslint": "^8.50.0",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.0",
+    "vscode-languageserver": "^9.0.0",
+    "vscode-languageserver-protocol": "^3.17.0",
+    "vscode-jsonrpc": "^8.1.0"
+  }
+}

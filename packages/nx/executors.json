@@ -1,0 +1,20 @@
+{
+  "$schema": "../../node_modules/@nx/devkit/schemas/executors-schema.json",
+  "executors": {
+    "build": {
+      "factory": "./executors/build",
+      "schema": "./executors/build/schema.json",
+      "description": "Build AngNative application"
+    },
+    "dev": {
+      "factory": "./executors/dev",
+      "schema": "./executors/dev/schema.json",
+      "description": "Run AngNative development server with HMR"
+    },
+    "test": {
+      "factory": "./executors/test",
+      "schema": "./executors/test/schema.json",
+      "description": "Test AngNative application"
+    }
+  }
+}

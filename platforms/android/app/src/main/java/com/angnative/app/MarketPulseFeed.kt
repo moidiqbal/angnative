@@ -1,12 +1,13 @@
 /**
- * MarketPulseFeed.kt — socket-only BTC/USD market data for the MarketPulse demo.
+ * MarketPulseFeed.kt — Coinbase BTC/USD history plus live match market data.
  *
  * A minimal RFC 6455 client connects to the Coinbase Exchange `matches` channel
  * over TLS (SSLSocket; no new Gradle dependency, minSdk 24). Every `match`
  * message is one executed trade: its `price`, `size` and `time` are the ONLY
- * inputs used to build 30-minute OHLC bars and real base-BTC volume. No REST,
- * no seeded history, no fabricated ticks, and no rolling/derived volume are
- * used anywhere in this file.
+ * inputs used to build live 30-minute OHLC bars and real base-BTC volume.
+ * Historical chart bars come from Coinbase's public candles endpoint; the
+ * requested 30-minute, 12-hour and weekly intervals are aggregated from
+ * supported source intervals. No seeded or fabricated market data is used.
  *
  * UI pushes are coalesced on the main looper to at most ~4/sec, with a final
  * flush on stop or failure. On failure the last-good bars are retained and the
@@ -26,7 +27,9 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetSocketAddress
+import java.net.HttpURLConnection
 import java.net.Socket
+import java.net.URL
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -36,6 +39,7 @@ import java.util.TimeZone
 import java.util.TreeMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
@@ -67,6 +71,39 @@ object MarketPulseFeed {
   private const val THROTTLE_MS = 250L
   private const val BACKOFF_START_MS = 1_000L
   private const val BACKOFF_MAX_MS = 30_000L
+  private const val HISTORY_CACHE_MS = 15_000L
+  private const val HISTORY_CONNECT_TIMEOUT_MS = 5_000
+  private const val HISTORY_READ_TIMEOUT_MS = 7_000
+  private const val MAX_HISTORY_BARS = 10
+  private const val DAY_MS = 86_400_000L
+  private const val WEEK_MS = 604_800_000L
+
+  private data class TimeframeSpec(
+    val label: String,
+    val durationSeconds: Long,
+    val sourceGranularitySeconds: Int,
+  )
+
+  private data class CachedHistory(val fetchedAtMs: Long, val payload: String)
+
+  private data class LiveMatch(
+    val id: String,
+    val timeMs: Long,
+    val price: Double,
+    val sizeMilliBtc: Long,
+  )
+
+  private val timeframeSpecs = mapOf(
+    "1m" to TimeframeSpec("1 min", 60, 60),
+    "5m" to TimeframeSpec("5 min", 300, 300),
+    "15m" to TimeframeSpec("15 min", 900, 900),
+    "30m" to TimeframeSpec("30 min", 1_800, 300),
+    "1h" to TimeframeSpec("1 hour", 3_600, 3_600),
+    "6h" to TimeframeSpec("6 hours", 21_600, 21_600),
+    "12h" to TimeframeSpec("12 hours", 43_200, 21_600),
+    "1d" to TimeframeSpec("1 day", 86_400, 86_400),
+    "1w" to TimeframeSpec("1 week", 604_800, 86_400),
+  )
 
   private val worker = Executors.newSingleThreadExecutor { runnable ->
     Thread(runnable, "market-pulse-websocket").apply { isDaemon = true }
@@ -81,6 +118,7 @@ object MarketPulseFeed {
 
   /** bucket-start epoch millis -> OHLC + accumulated real match size (BTC). */
   private val bars = TreeMap<Long, Bar>()
+  private val historicalCache = ConcurrentHashMap<String, CachedHistory>()
 
   @Volatile
   private var latestPayload: String? = null
@@ -94,6 +132,8 @@ object MarketPulseFeed {
   private var activeSocket: Socket? = null
   @Volatile
   private var onQuote: ((String) -> Unit)? = null
+  @Volatile
+  private var latestMatch: LiveMatch? = null
 
   private var pendingPayload: String? = null
   private var flushPosted = false
@@ -118,6 +158,98 @@ object MarketPulseFeed {
 
   /** Last payload emitted to the UI (initial payload until the first event). */
   fun latestPayload(): String = latestPayload ?: initialPayload()
+
+  /** Fetch and aggregate the last ten genuine Coinbase candles for a chart interval. */
+  fun historicalPayload(timeframe: String): String {
+    val spec = timeframeSpecs[timeframe]
+      ?: throw IllegalArgumentException("unsupported market timeframe: $timeframe")
+    val now = System.currentTimeMillis()
+    historicalCache[timeframe]?.let { cached ->
+      if (now - cached.fetchedAtMs < HISTORY_CACHE_MS) return cached.payload
+    }
+
+    val connection = URL(
+      "https://api.exchange.coinbase.com/products/$PRODUCT/candles?granularity=${spec.sourceGranularitySeconds}",
+    ).openConnection() as HttpURLConnection
+    connection.requestMethod = "GET"
+    connection.connectTimeout = HISTORY_CONNECT_TIMEOUT_MS
+    connection.readTimeout = HISTORY_READ_TIMEOUT_MS
+    connection.setRequestProperty("Accept", "application/json")
+    connection.setRequestProperty("User-Agent", "angnative-marketpulse/1")
+
+    try {
+      val responseCode = connection.responseCode
+      if (responseCode !in 200..299) {
+        throw IOException("Coinbase candles returned HTTP $responseCode")
+      }
+      val response = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+      val source = JSONArray(response)
+      val targetBars = TreeMap<Long, Bar>()
+      val candlesOldestFirst = (0 until source.length())
+        .mapNotNull { source.optJSONArray(it) }
+        .sortedBy { it.optLong(0, -1L) }
+      for (candle in candlesOldestFirst) {
+        if (candle.length() < 6) continue
+        val sourceTime = candle.optLong(0, -1L)
+        val low = candle.optDouble(1, Double.NaN)
+        val high = candle.optDouble(2, Double.NaN)
+        val open = candle.optDouble(3, Double.NaN)
+        val close = candle.optDouble(4, Double.NaN)
+        val volume = candle.optDouble(5, Double.NaN)
+        if (sourceTime < 0L || listOf(low, high, open, close, volume).any { !it.isFinite() }) continue
+        if (high < low || volume < 0.0) continue
+
+        val timestampMs = sourceTime * 1_000L
+        val bucket = when (timeframe) {
+          "1w" -> weekBucket(timestampMs)
+          else -> Math.floorDiv(timestampMs, spec.durationSeconds * 1_000L) * spec.durationSeconds * 1_000L
+        }
+        val existing = targetBars[bucket]
+        if (existing == null) {
+          targetBars[bucket] = Bar(open, high, low, close, volume)
+        } else {
+          existing.h = max(existing.h, high)
+          existing.l = min(existing.l, low)
+          existing.c = close
+          existing.volumeBtc += volume
+        }
+      }
+
+      val capturedAt = System.currentTimeMillis()
+      val history = JSONArray()
+      for ((timestamp, bar) in targetBars.entries.toList().takeLast(MAX_HISTORY_BARS)) {
+        history.put(
+          JSONObject()
+            .put("t", timestamp)
+            .put("o", bar.o)
+            .put("h", bar.h)
+            .put("l", bar.l)
+            .put("c", bar.c)
+            .put("v", max(0L, (bar.volumeBtc * 1_000.0).roundToLong())),
+        )
+      }
+      if (history.length() == 0) throw IOException("Coinbase returned no usable ${spec.label} candles")
+
+      val payload = JSONObject()
+        .put("symbol", SYMBOL)
+        .put("timeframe", timeframe)
+        .put("feed", "Coinbase Exchange historical candles")
+        .put("fetchedAt", formatIso(capturedAt))
+        .put("capturedAt", capturedAt)
+        .put("historical", true)
+        .put("fresh", false)
+        .put("streamState", "history")
+        .put("bars", history)
+        .toString()
+      historicalCache[timeframe] = CachedHistory(capturedAt, payload)
+      return payload
+    } finally {
+      connection.disconnect()
+    }
+  }
+
+  private fun weekBucket(timestampMs: Long): Long =
+    Math.floorDiv(timestampMs + 3L * DAY_MS, WEEK_MS) * WEEK_MS - 3L * DAY_MS
 
   /** Start the TLS WebSocket stream; [onQuote] is always called on the main thread. */
   @Synchronized
@@ -428,6 +560,8 @@ object MarketPulseFeed {
     val size = max(0.0, finite(message, sizeKey) ?: 0.0)
 
     val epochMillis = parseEpochMillis(message.optString("time"))
+    val matchId = message.optString("trade_id").ifBlank { "$epochMillis:$price:$size" }
+    latestMatch = LiveMatch(matchId, epochMillis, price, max(0L, (size * 1_000.0).roundToLong()))
     val bucket = Math.floorDiv(epochMillis, BUCKET_MS) * BUCKET_MS
     val bar = bars[bucket]
     if (bar == null) {
@@ -498,6 +632,13 @@ object MarketPulseFeed {
       .put("fresh", fresh)
       .put("streamState", state)
       .put("bars", array)
+    latestMatch?.let { match ->
+      payload.put("lastMatch", JSONObject()
+        .put("id", match.id)
+        .put("t", match.timeMs)
+        .put("p", match.price)
+        .put("s", match.sizeMilliBtc))
+    }
     if (error != null) payload.put("error", error)
     return payload.toString()
   }

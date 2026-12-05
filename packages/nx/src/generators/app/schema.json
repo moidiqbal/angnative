@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/schema",
+  "$id": "AngNativeNxAppSchema",
+  "title": "AngNative Nx App Generator",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Application name",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9-]*$"
+    },
+    "directory": {
+      "type": "string",
+      "description": "Directory where the app will be created",
+      "default": "apps"
+    },
+    "platform": {
+      "type": "string",
+      "enum": ["android", "ios", "web", "all"],
+      "default": "all",
+      "description": "Target platform(s)"
+    },
+    "tags": {
+      "type": "string",
+      "description": "Tags for the project (used for affected)",
+      "default": "angnative"
+    },
+    "style": {
+      "type": "string",
+      "enum": ["css", "scss", "less"],
+      "default": "css",
+      "description": "Stylesheet format"
+    },
+    "skipInstall": {
+      "type": "boolean",
+      "default": false,
+      "description": "Skip npm/yarn/pnpm install"
+    },
+    "unitTestRunner": {
+      "type": "string",
+      "enum": ["vitest", "jest"],
+      "default": "vitest",
+      "description": "Unit test runner"
+    },
+    "e2eTestRunner": {
+      "type": "string",
+      "enum": ["playwright", "cypress", "none"],
+      "default": "none",
+      "description": "E2E test runner"
+    }
+  },
+  "required": ["name"]
+}

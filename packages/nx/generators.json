@@ -1,0 +1,10 @@
+{
+  "$schema": "../../node_modules/@nx/devkit/schemas/generators-schema.json",
+  "generators": {
+    "app": {
+      "factory": "./generators/app",
+      "schema": "./generators/app/schema.json",
+      "description": "Generate an AngNative application"
+    }
+  }
+}

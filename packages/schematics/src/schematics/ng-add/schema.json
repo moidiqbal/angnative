@@ -1,0 +1,37 @@
+{
+  "$schema": "http://json-schema.org/schema",
+  "$id": "AngNativeNgAddSchema",
+  "title": "AngNative ng-add options",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "description": "The Angular project name to add AngNative to",
+      "$default": {
+        "$source": "projectName"
+      }
+    },
+    "skipInstall": {
+      "type": "boolean",
+      "description": "Skip npm/yarn/pnpm install",
+      "default": false
+    },
+    "platform": {
+      "type": "string",
+      "description": "Target platform(s) to configure",
+      "enum": ["android", "ios", "web", "all"],
+      "default": "all"
+    },
+    "aot": {
+      "type": "boolean",
+      "description": "Enable AOT compilation setup",
+      "default": true
+    },
+    "hmr": {
+      "type": "boolean",
+      "description": "Enable HMR development server",
+      "default": true
+    }
+  },
+  "required": []
+}

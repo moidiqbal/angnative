@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AngNative Component Schema",
+  "type": "object",
+  "properties": {
+    "components": {
+      "type": "object",
+      "patternProperties": {
+        "^na-[a-z-]+$": {
+          "type": "object",
+          "properties": {
+            "selector": { "type": "string" },
+            "inputs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string" },
+                  "type": { "type": "string", "enum": ["string", "number", "boolean", "object", "array", "any"] },
+                  "required": { "type": "boolean" }
+                },
+                "required": ["name", "type"]
+              }
+            },
+            "outputs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string" },
+                  "type": { "type": "string" }
+                },
+                "required": ["name", "type"]
+              }
+            }
+          },
+          "required": ["selector"]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,192 @@
+{
+  "AngNative Component": {
+    "prefix": "ancomp",
+    "body": [
+      "import { Component, signal, computed, effect } from '@angular/core';",
+      "import {",
+      "  NaViewComponent,",
+      "  NaTextComponent,",
+      "  NaButtonComponent,",
+      "  NaTextInputComponent,",
+      "  NaImageComponent,",
+      "  NaScrollViewComponent,",
+      "  NaCardComponent",
+      "} from '@angnative/common';",
+      "",
+      "@Component({",
+      "  selector: '${1:selector}',",
+      "  standalone: true,",
+      "  imports: [",
+      "    NaViewComponent,",
+      "    NaTextComponent,",
+      "    NaButtonComponent,",
+      "    NaTextInputComponent,",
+      "    NaImageComponent,",
+      "    NaScrollViewComponent,",
+      "    NaCardComponent",
+      "  ],",
+      "  templateUrl: './${1:selector}.component.html',",
+      "  styleUrls: ['./${1:selector}.component.scss']",
+      "})",
+      "export class ${2:ComponentName}Component {",
+      "  ${3:// component logic}",
+      "}"
+    ],
+    "description": "Create an AngNative component"
+  },
+  "AngNative Native View": {
+    "prefix": "anview",
+    "body": [
+      "<na-view style=\"flex: 1; flex-direction: column; padding: 16px; gap: 16px;\">",
+      "  $0",
+      "</na-view>"
+    ],
+    "description": "Native view container"
+  },
+  "AngNative Text": {
+    "prefix": "antext",
+    "body": [
+      "<na-text style=\"font-size: 16px; color: #333;\">${1:text}</na-text>"
+    ],
+    "description": "Native text element"
+  },
+  "AngNative Button": {
+    "prefix": "anbtn",
+    "body": [
+      "<na-button (click)=\"${1:onClick()}\" style=\"align-self: center;\">${2:Button Text}</na-button>"
+    ],
+    "description": "Native button"
+  },
+  "AngNative Text Input": {
+    "prefix": "aninput",
+    "body": [
+      "<na-text-input",
+      "  [(ngModel)]=\"${1:value}\"",
+      "  placeholder=\"${2:placeholder}\"",
+      "  (ngModelChange)=\"${3:onChange($event)}\"",
+      "  style=\"width: 100%; margin: 8px 0;\">",
+      "</na-text-input>"
+    ],
+    "description": "Native text input"
+  },
+  "AngNative Image": {
+    "prefix": "animg",
+    "body": [
+      "<na-image",
+      "  [src]=\"${1:imageUrl}\"",
+      "  style=\"width: 100%; height: 200px; object-fit: cover; border-radius: 8px;\">",
+      "</na-image>"
+    ],
+    "description": "Native image"
+  },
+  "AngNative Card": {
+    "prefix": "ancard",
+    "body": [
+      "<na-card style=\"width: 100%; margin: 8px 0;\">",
+      "  <na-card-header>",
+      "    <na-card-title>${1:Card Title}</na-card-title>",
+      "    <na-card-subtitle>${2:Card Subtitle}</na-card-subtitle>",
+      "  </na-card-header>",
+      "  <na-card-content>",
+      "    ${3:Card content}",
+      "  </na-card-content>",
+      "  <na-card-actions>",
+      "    <na-button (click)=\"${4:onAction()}\">${5:Action}</na-button>",
+      "  </na-card-actions>",
+      "</na-card>"
+    ],
+    "description": "Material card"
+  },
+  "AngNative Material Button": {
+    "prefix": "anmatbtn",
+    "body": [
+      "<na-mat-button",
+      "  [variant]=\"'${1:filled}'\"",
+      "  [color]=\"'${2:primary}'\"",
+      "  (click)=\"${3:onClick()}\">",
+      "  ${4:Button Text}",
+      "</na-mat-button>"
+    ],
+    "description": "Material button"
+  },
+  "AngNative Material Input": {
+    "prefix": "anmatinput",
+    "body": [
+      "<na-mat-form-field>",
+      "  <na-mat-label>${1:Label}</na-mat-label>",
+      "  <na-mat-input",
+      "    [(ngModel)]=\"${2:value}\"",
+      "    placeholder=\"${3:Placeholder}\"",
+      "    type=\"${4:text}\">",
+      "  </na-mat-input>",
+      "  <na-mat-hint>${5:Hint text}</na-mat-hint>",
+      "  <na-mat-error>${6:Error message}</na-mat-error>",
+      "</na-mat-form-field>"
+    ],
+    "description": "Material text input"
+  },
+  "AngNative Material Card": {
+    "prefix": "anmatcard",
+    "body": [
+      "<na-mat-card style=\"width: 100%; margin: 8px 0;\">",
+      "  <na-mat-card-header>",
+      "    <na-mat-card-title>${1:Title}</na-mat-card-title>",
+      "    <na-mat-card-subtitle>${2:Subtitle}</na-mat-card-subtitle>",
+      "  </na-mat-card-header>",
+      "  <na-mat-card-content>",
+      "    ${3:Content}",
+      "  </na-mat-card-content>",
+      "  <na-mat-card-actions>",
+      "    <na-mat-button (click)=\"${4:onAction()}\">${5:Action}</na-mat-button>",
+      "  </na-mat-card-actions>",
+      "</na-mat-card>"
+    ],
+    "description": "Material card"
+  },
+  "AngNative Scroll View": {
+    "prefix": "anscroll",
+    "body": [
+      "<na-scroll-view style=\"flex: 1;\">",
+      "  <na-view style=\"flex-direction: column; gap: 16px; padding: 16px;\">",
+      "    $0",
+      "  </na-view>",
+      "</na-scroll-view>"
+    ],
+    "description": "Native scroll view"
+  },
+  "AngNative List": {
+    "prefix": "anlist",
+    "body": [
+      "<na-list>",
+      "  <na-list-item *ngFor=\"let item of ${1:items}\" (click)=\"${2:onItemClick(item)}\">",
+      "    <na-text style=\"font-size: 16px;\">${3:item.label}</na-text>",
+      "  </na-list-item>",
+      "</na-list>"
+    ],
+    "description": "Native list"
+  },
+  "AngNative Signal": {
+    "prefix": "ansignal",
+    "body": [
+      "readonly ${1:signalName} = signal<${2:type}>(${3:initialValue});"
+    ],
+    "description": "Angular signal"
+  },
+  "AngNative Computed": {
+    "prefix": "ancomputed",
+    "body": [
+      "readonly ${1:computedName} = computed(() => ${2:expression});"
+    ],
+    "description": "Angular computed signal"
+  },
+  "AngNative Effect": {
+    "prefix": "aneffect",
+    "body": [
+      "effect(() => {",
+      "  const value = ${1:signalName}();",
+      "  ${2:// side effect}",
+      "});"
+    ],
+    "description": "Angular effect"
+  }
+}

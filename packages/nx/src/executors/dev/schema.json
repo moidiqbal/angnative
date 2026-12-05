@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/schema",
+  "$id": "AngNativeDevSchema",
+  "title": "AngNative Dev Server Options",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "description": "The project name to serve"
+    },
+    "platform": {
+      "type": "string",
+      "enum": ["android", "ios", "web", "all"],
+      "default": "all",
+      "description": "Target platform(s)"
+    },
+    "hmr": {
+      "type": "boolean",
+      "default": true,
+      "description": "Enable Hot Module Replacement"
+    },
+    "port": {
+      "type": "integer",
+      "default": 4200,
+      "description": "Port for the dev server"
+    },
+    "host": {
+      "type": "string",
+      "default": "localhost",
+      "description": "Host for the dev server"
+    },
+    "open": {
+      "type": "boolean",
+      "default": false,
+      "description": "Open browser on start"
+    }
+  },
+  "required": ["project"]
+}

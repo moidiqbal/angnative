@@ -1,0 +1,176 @@
+{
+  "AngNative View": {
+    "prefix": "anview",
+    "body": [
+      "<na-view style=\"flex: 1; flex-direction: column; padding: 16px; gap: 16px;\">",
+      "  $0",
+      "</na-view>"
+    ],
+    "description": "Native view container"
+  },
+  "AngNative Text": {
+    "prefix": "antext",
+    "body": [
+      "<na-text style=\"font-size: 16px; color: #333;\">${1:text}</na-text>"
+    ],
+    "description": "Native text element"
+  },
+  "AngNative Button": {
+    "prefix": "anbtn",
+    "body": [
+      "<na-button (click)=\"${1:onClick()}\" style=\"align-self: center;\">${2:Button Text}</na-button>"
+    ],
+    "description": "Native button"
+  },
+  "AngNative Text Input": {
+    "prefix": "aninput",
+    "body": [
+      "<na-text-input",
+      "  [(ngModel)]=\"${1:value}\"",
+      "  placeholder=\"${2:placeholder}\"",
+      "  (ngModelChange)=\"${3:onChange($event)}\"",
+      "  style=\"width: 100%; margin: 8px 0;\">",
+      "</na-text-input>"
+    ],
+    "description": "Native text input"
+  },
+  "AngNative Image": {
+    "prefix": "animg",
+    "body": [
+      "<na-image",
+      "  [src]=\"${1:imageUrl}\"",
+      "  style=\"width: 100%; height: 200px; object-fit: cover; border-radius: 8px;\">",
+      "</na-image>"
+    ],
+    "description": "Native image"
+  },
+  "AngNative Card": {
+    "prefix": "ancard",
+    "body": [
+      "<na-card style=\"width: 100%; margin: 8px 0;\">",
+      "  <na-card-header>",
+      "    <na-card-title>${1:Card Title}</na-card-title>",
+      "    <na-card-subtitle>${2:Card Subtitle}</na-card-subtitle>",
+      "  </na-card-header>",
+      "  <na-card-content>",
+      "    ${3:Card content}",
+      "  </na-card-content>",
+      "  <na-card-actions>",
+      "    <na-button (click)=\"${4:onAction()}\">${5:Action}</na-button>",
+      "  </na-card-actions>",
+      "</na-card>"
+    ],
+    "description": "Native card"
+  },
+  "AngNative Material Button": {
+    "prefix": "anmatbtn",
+    "body": [
+      "<na-mat-button",
+      "  [variant]=\"'${1:filled}'\"",
+      "  [color]=\"'${2:primary}'\"",
+      "  (click)=\"${3:onClick()}\">",
+      "  ${4:Button Text}",
+      "</na-mat-button>"
+    ],
+    "description": "Material button"
+  },
+  "AngNative Material Input": {
+    "prefix": "anmatinput",
+    "body": [
+      "<na-mat-form-field>",
+      "  <na-mat-label>${1:Label}</na-mat-label>",
+      "  <na-mat-input",
+      "    [(ngModel)]=\"${2:value}\"",
+      "    placeholder=\"${3:Placeholder}\"",
+      "    type=\"${4:text}\">",
+      "  </na-mat-input>",
+      "  <na-mat-hint>${5:Hint text}</na-mat-hint>",
+      "  <na-mat-error>${6:Error message}</na-mat-error>",
+      "</na-mat-form-field>"
+    ],
+    "description": "Material text input"
+  },
+  "AngNative Material Card": {
+    "prefix": "anmatcard",
+    "body": [
+      "<na-mat-card style=\"width: 100%; margin: 8px 0;\">",
+      "  <na-mat-card-header>",
+      "    <na-mat-card-title>${1:Title}</na-mat-card-title>",
+      "    <na-mat-card-subtitle>${2:Subtitle}</na-mat-card-subtitle>",
+      "  </na-mat-card-header>",
+      "  <na-mat-card-content>",
+      "    ${3:Content}",
+      "  </na-mat-card-content>",
+      "  <na-mat-card-actions>",
+      "    <na-mat-button (click)=\"${4:onAction()}\">${5:Action}</na-mat-button>",
+      "  </na-mat-card-actions>",
+      "</na-mat-card>"
+    ],
+    "description": "Material card"
+  },
+  "AngNative Scroll View": {
+    "prefix": "anscroll",
+    "body": [
+      "<na-scroll-view style=\"flex: 1;\">",
+      "  <na-view style=\"flex-direction: column; gap: 16px; padding: 16px;\">",
+      "    $0",
+      "  </na-view>",
+      "</na-scroll-view>"
+    ],
+    "description": "Native scroll view"
+  },
+  "AngNative List": {
+    "prefix": "anlist",
+    "body": [
+      "<na-list>",
+      "  <na-list-item *ngFor=\"let item of ${1:items}\" (click)=\"${2:onItemClick(item)}\">",
+      "    <na-text style=\"font-size: 16px;\">${3:item.label}</na-text>",
+      "  </na-list-item>",
+      "</na-list>"
+    ],
+    "description": "Native list"
+  },
+  "AngNative Material Table": {
+    "prefix": "anmattable",
+    "body": [
+      "<na-mat-table [dataSource]=\"${1:dataSource}\">",
+      "  <na-mat-table-container>",
+      "    <na-mat-table>",
+      "      <na-mat-header-row *ngFor=\"let header of ${1:headers}\">",
+      "        <na-mat-header-cell>${1:header}</na-mat-header-cell>",
+      "      </na-mat-header-row>",
+      "      <na-mat-row *ngFor=\"let row of ${1:dataSource}\">",
+      "        <na-mat-cell *ngFor=\"let cell of row\">{{ cell }}</na-mat-cell>",
+      "      </na-mat-row>",
+      "    </na-mat-table>",
+      "  </na-mat-table-container>",
+      "  <na-mat-paginator [length]=\"${1:totalItems}\" [pageSize]=\"10\"></na-mat-paginator>",
+      "  </na-mat-table>"
+    ],
+    "description": "Material data table"
+  },
+  "AngNative PrimeNG Table": {
+    "prefix": "anptable",
+    "body": [
+      "<na-p-table [value]=\"${1:data}\" [paginator]=\"true\" [rows]=\"10\">",
+      "  <na-p-column *ngFor=\"let col of ${1:columns}\" [field]=\"col.field\" [header]=\"col.header\"></na-p-column>",
+      "</na-p-table>"
+    ],
+    "description": "PrimeNG table"
+  },
+  "AngNative NG-ZORRO Form": {
+    "prefix": "annzform",
+    "body": [
+      "<na-nz-form [formGroup]=\"${1:formGroup}\">",
+      "  <na-nz-form-item>",
+      "    <na-nz-form-label [for]=\"${1:controlName}\">${2:Label}</na-nz-form-label>",
+      "    <na-nz-form-control>",
+      "      <na-nz-input formControlName=\"${1:controlName}\" placeholder=\"${3:Placeholder}\"></na-nz-input>",
+      "      <na-nz-form-explain *ngIf=\"${1:formGroup}.get('${1:controlName}')?.errors\">{{ ${1:formGroup}.get('${1:controlName}')?.errors | json }}</na-nz-form-explain>",
+      "    </na-nz-form-control>",
+      "  </na-nz-form-item>",
+      "</na-nz-form>"
+    ],
+    "description": "NG-ZORRO form field"
+  }
+}

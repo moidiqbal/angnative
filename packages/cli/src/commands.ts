@@ -16,6 +16,7 @@
 
 import { doctorMain } from './doctor.js';
 import { devMain } from './dev.js';
+import { hmrDaemonMain, getDaemonStatus, stopDaemon, type HmrDaemonConfig } from './hmr-daemon.js';
 import { bundleApp } from './bundle.js';
 import { createApp } from './create.js';
 import { readFileSync, existsSync } from 'fs';
@@ -36,12 +37,13 @@ Usage:
   angnative <command> [options]
 
 Commands:
-  doctor   Check the toolchain and the pinned package versions
+  doctor        Check the toolchain and the pinned package versions
   create <app-name>  Scaffold a new AngNative app
-  test     Run the repository test suite
-  inspect  Render the native element tree of the AOT fixture as a self-contained page
-  build    Bundle the app for production (AOT + esbuild) and report size
-  dev      Start the dev server with incremental AOT and fast refresh
+  test          Run the repository test suite
+  inspect       Render the native element tree of the AOT fixture as a self-contained page
+  build         Bundle the app for production (AOT + esbuild) and report size
+  dev           Start the dev server with incremental AOT and fast refresh
+  hmr-daemon    Start the resident HMR daemon (ngc --watch + SSE /hmr + control API)
 `);
 }
 
@@ -87,6 +89,25 @@ async function runDev(): Promise<number> {
     entry: BUNDLE_ENTRY,
     outfile: BUNDLE_OUTFILE.replace('.js', '-dev.js'),
   });
+  return 0;
+}
+
+async function runHmrDaemon(argv: string[]): Promise<number> {
+  let port: number | undefined;
+  for (const arg of argv) {
+    if (arg.startsWith('--port=')) {
+      const parts = arg.split('=');
+      if (parts[1]) {
+        port = parseInt(parts[1], 10);
+      }
+      break;
+    }
+  }
+  
+  const daemonConfig: Partial<HmrDaemonConfig> = {};
+  if (port) daemonConfig.daemonPort = port;
+
+  await hmrDaemonMain(daemonConfig);
   return 0;
 }
 
@@ -157,6 +178,8 @@ async function main(argv: string[]): Promise<number> {
       return runBuild();
     case 'dev':
       return runDev();
+    case 'hmr-daemon':
+      return runHmrDaemon(rest);
     case '--help':
     case '-h':
     case undefined:
@@ -174,4 +197,4 @@ if (selfPath && import.meta.url === pathToFileURL(selfPath).href) {
   main(process.argv).then((code) => process.exit(code));
 }
 
-export { main, runBuild, runDev, doctorMain, runCreate, runTest };
+export { main, runBuild, runDev, runHmrDaemon, doctorMain, runCreate, runTest };

@@ -5,4 +5,8 @@ packages:
 allowBuilds:
   # esbuild's postinstall selects the platform binary; without it, AOT/bundle
   # scripts fail on a fresh checkout. Approved explicitly (pnpm 10+ policy).
+  '@parcel/watcher': true
   esbuild: true
+  keytar: true
+  nice-napi: true
+  nx: true
