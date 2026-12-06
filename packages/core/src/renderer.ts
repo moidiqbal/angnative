@@ -17,6 +17,8 @@
  */
 
 import {
+  Injectable,
+  InjectionToken,
   Renderer2,
   RendererFactory2,
   RendererStyleFlags2,
@@ -27,6 +29,12 @@ import {
 type RenderDebugInfo = unknown;
 import type { ElementContract } from '@angnative/contract/elements';
 import { ELEMENT_TAGS, getContract, isKnownElement } from '@angnative/contract/elements';
+
+/** Injection token for AngNative renderer factory. */
+export const ANGNATIVE_RENDERER_FACTORY = new InjectionToken<RendererFactory2>('ANGNATIVE_RENDERER_FACTORY', {
+  providedIn: 'root',
+  factory: () => new AngNativeRendererFactory2(),
+});
 import type { StyleMap } from '@angnative/contract/style';
 import {
   getStyleProperty,
@@ -736,6 +744,7 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
  * a renderer instance per renderer type. We return a shared
  * `AngNativeRenderer` (hosted renderer is a singleton per app).
  */
+@Injectable({ providedIn: 'root' })
 export class AngNativeRendererFactory2 implements RendererFactory2 {
   private readonly renderer: AngNativeRenderer;
 

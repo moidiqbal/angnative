@@ -93,9 +93,84 @@ function dispatchEvent(nodeId: NodeId, eventName: string, event: any): boolean {
 }
 
 /**
+ * EventTarget base
+ */
+type EventListener = (event: Event) => void;
+type EventListenerObject = { handleEvent: (event: Event) => void };
+type EventListenerOrEventListenerObject = EventListener | EventListenerObject;
+
+class EventTarget {
+  private listeners: Map<string, Set<EventListenerOrEventListenerObject>> = new Map();
+
+  addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions
+  ): void {
+    let set = this.listeners.get(type);
+    if (!set) {
+      set = new Set();
+      this.listeners.set(type, set);
+    }
+    set.add(listener);
+
+    // Also register with native if this is a native element
+    if (this instanceof Element) {
+      const nodeId = getNodeId(this);
+      if (nodeId !== undefined) {
+        // Wrap listener for native dispatch
+        const nativeListener = (event: any) => {
+          if (typeof listener === 'function') {
+            listener(event);
+          } else if (listener && typeof listener.handleEvent === 'function') {
+            listener.handleEvent(event);
+          }
+        };
+        addEventListener(nodeId, type, nativeListener);
+      }
+    }
+  }
+
+  removeEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | EventListenerOptions
+  ): void {
+    const set = this.listeners.get(type);
+    if (set) {
+      set.delete(listener);
+      // Also remove from native if this is a native element
+      if (this instanceof Element) {
+        const nodeId = getNodeId(this);
+        if (nodeId !== undefined) {
+          na_removeEventListener(nodeId, type, 0); // listenerId not tracked, use 0
+        }
+      }
+    }
+  }
+
+  dispatchEvent(event: Event): boolean {
+    event.target = this;
+    event.currentTarget = this;
+    const set = this.listeners.get(event.type);
+    if (!set) return true;
+    let prevented = false;
+    for (const listener of set) {
+      if (typeof listener === 'function') {
+        listener(event);
+      } else if (listener && typeof listener.handleEvent === 'function') {
+        listener.handleEvent(event);
+      }
+      if (event.defaultPrevented) prevented = true;
+    }
+    return !prevented;
+  }
+}
+
+/**
  * Base Node class — mirrors DOM Node interface minimally
  */
-class Node {
+class Node extends EventTarget {
   static readonly ELEMENT_NODE = 1;
   static readonly ATTRIBUTE_NODE = 2;
   static readonly TEXT_NODE = 3;
@@ -120,6 +195,7 @@ class Node {
   ownerDocument: Document | null = null;
 
   constructor(nodeType: number, nodeName: string) {
+    super();
     this.nodeType = nodeType;
     this.nodeName = nodeName;
     const id = allocateNodeId();
@@ -231,7 +307,33 @@ class Node {
   }
 
   cloneNode(deep = false): Node {
-    const clone = new Node(this.nodeType, this.nodeName);
+    let clone: Node;
+    if (this instanceof Element) {
+      clone = new Element(this.tagName);
+      (clone as Element).attributes = new Map(this.attributes);
+      (clone as Element).id = this.id;
+      (clone as Element).className = this.className;
+      // Recreate style and classList for the clone
+      (clone as Element).style = new CSSStyleDeclaration(clone as Element);
+      (clone as Element).classList = new DOMTokenList(clone as Element);
+      // Copy styles
+      for (let i = 0; i < this.style.length; i++) {
+        const key = this.style.item(i);
+        const value = this.style.getPropertyValue(key);
+        (clone as Element).style.setProperty(key, value);
+      }
+      // Copy classList tokens
+      for (const token of this.classList) {
+        (clone as Element).classList.add(token);
+      }
+    } else if (this instanceof Text) {
+      clone = new Text(this.data);
+    } else if (this instanceof Comment) {
+      clone = new Comment(this.data);
+    } else {
+      clone = new Node(this.nodeType, this.nodeName);
+    }
+    
     if (deep) {
       for (const child of this.childNodes) {
         clone.appendChild(child.cloneNode(true));
@@ -239,7 +341,7 @@ class Node {
     }
     return clone;
   }
-
+ 
   contains(other: Node | null): boolean {
     if (!other) return false;
     let current: Node | null = other;
@@ -390,6 +492,45 @@ class HTMLElement extends Element {
     return this._textContent ?? '';
   }
 }
+
+/**
+ * Specific HTML Element classes
+ */
+class HTMLDivElement extends HTMLElement { constructor() { super('div'); } }
+class HTMLSpanElement extends HTMLElement { constructor() { super('span'); } }
+class HTMLButtonElement extends HTMLElement { constructor() { super('button'); } }
+class HTMLInputElement extends HTMLElement { constructor() { super('input'); } }
+class HTMLImageElement extends HTMLElement { constructor() { super('img'); } }
+class HTMLAnchorElement extends HTMLElement { constructor() { super('a'); } }
+class HTMLFormElement extends HTMLElement { constructor() { super('form'); } }
+class HTMLSelectElement extends HTMLElement { constructor() { super('select'); } }
+class HTMLTextAreaElement extends HTMLElement { constructor() { super('textarea'); } }
+class HTMLCanvasElement extends HTMLElement { constructor() { super('canvas'); } }
+class HTMLVideoElement extends HTMLElement { constructor() { super('video'); } }
+class HTMLAudioElement extends HTMLElement { constructor() { super('audio'); } }
+class HTMLScriptElement extends HTMLElement { constructor() { super('script'); } }
+class HTMLParagraphElement extends HTMLElement { constructor() { super('p'); } }
+class HTMLHeadingElement extends HTMLElement { constructor(tagName: string) { super(tagName); } }
+class HTMLTableElement extends HTMLElement { constructor() { super('table'); } }
+class HTMLTableRowElement extends HTMLElement { constructor() { super('tr'); } }
+class HTMLTableCellElement extends HTMLElement { constructor() { super('td'); } }
+class HTMLTableSectionElement extends HTMLElement { constructor() { super('tbody'); } }
+class HTMLLIElement extends HTMLElement { constructor() { super('li'); } }
+class HTMLUListElement extends HTMLElement { constructor() { super('ul'); } }
+class HTMLOListElement extends HTMLElement { constructor() { super('ol'); } }
+class HTMLLabelElement extends HTMLElement { constructor() { super('label'); } }
+class HTMLFieldSetElement extends HTMLElement { constructor() { super('fieldset'); } }
+class HTMLLegendElement extends HTMLElement { constructor() { super('legend'); } }
+class HTMLOptionElement extends HTMLElement { constructor() { super('option'); } }
+class HTMLOptGroupElement extends HTMLElement { constructor() { super('optgroup'); } }
+class HTMLStyleElement extends HTMLElement { constructor() { super('style'); } }
+class HTMLLinkElement extends HTMLElement { constructor() { super('link'); } }
+class HTMLMetaElement extends HTMLElement { constructor() { super('meta'); } }
+class HTMLTitleElement extends HTMLElement { constructor() { super('title'); } }
+class HTMLBaseElement extends HTMLElement { constructor() { super('base'); } }
+class HTMLHeadElement extends HTMLElement { constructor() { super('head'); } }
+class HTMLBodyElement extends HTMLElement { constructor() { super('body'); } }
+class HTMLHtmlElement extends HTMLElement { constructor() { super('html'); } }
 
 /**
  * Text node
@@ -689,73 +830,7 @@ class CustomEvent<T = any> extends Event {
     this.detail = options?.detail as T;
   }
 }
-
-/**
- * EventTarget base
- */
-type EventListener = (event: Event) => void;
-type EventListenerObject = { handleEvent: (event: Event) => void };
-type EventListenerOrEventListenerObject = EventListener | EventListenerObject;
-
-class EventTarget {
-  private listeners: Map<string, Set<EventListenerOrEventListenerObject>> = new Map();
-
-  addEventListener(
-    type: string,
-    listener: EventListenerOrEventListenerObject,
-    options?: boolean | AddEventListenerOptions
-  ): void {
-    let set = this.listeners.get(type);
-    if (!set) {
-      set = new Set();
-      this.listeners.set(type, set);
-    }
-    set.add(listener);
-
-    // Also register with native if this is a native element
-    if (this instanceof Element) {
-      const nodeId = getNodeId(this);
-      if (nodeId !== undefined) {
-        // Wrap listener for native dispatch
-        const nativeListener = (event: any) => {
-          if (typeof listener === 'function') {
-            listener(event);
-          } else if (listener && typeof listener.handleEvent === 'function') {
-            listener.handleEvent(event);
-          }
-        };
-        addEventListener(nodeId, type, nativeListener);
-      }
-    }
-  }
-
-  removeEventListener(
-    type: string,
-    listener: EventListenerOrEventListenerObject,
-    options?: boolean | EventListenerOptions
-  ): void {
-    const set = this.listeners.get(type);
-    if (set) set.delete(listener);
-  }
-
-  dispatchEvent(event: Event): boolean {
-    event.target = this;
-    event.currentTarget = this;
-    const set = this.listeners.get(event.type);
-    if (!set) return true;
-    let prevented = false;
-    for (const listener of set) {
-      if (typeof listener === 'function') {
-        listener(event);
-      } else if (listener && typeof listener.handleEvent === 'function') {
-        listener.handleEvent(event);
-      }
-      if (event.defaultPrevented) prevented = true;
-    }
-    return !prevented;
-  }
-}
-
+ 
 /**
  * Document class — the main entry point
  */
@@ -786,7 +861,54 @@ class Document extends Node {
 
   createElement(tagName: string, options?: ElementCreationOptions): HTMLElement {
     const tag = tagName.toLowerCase();
-    const element = new HTMLElement(tag);
+    let element: HTMLElement;
+    
+    switch (tag) {
+      case 'div': element = new HTMLDivElement(); break;
+      case 'span': element = new HTMLSpanElement(); break;
+      case 'button': element = new HTMLButtonElement(); break;
+      case 'input': element = new HTMLInputElement(); break;
+      case 'img': element = new HTMLImageElement(); break;
+      case 'a': element = new HTMLAnchorElement(); break;
+      case 'form': element = new HTMLFormElement(); break;
+      case 'select': element = new HTMLSelectElement(); break;
+      case 'textarea': element = new HTMLTextAreaElement(); break;
+      case 'canvas': element = new HTMLCanvasElement(); break;
+      case 'video': element = new HTMLVideoElement(); break;
+      case 'audio': element = new HTMLAudioElement(); break;
+      case 'script': element = new HTMLScriptElement(); break;
+      case 'style': element = new HTMLStyleElement(); break;
+      case 'link': element = new HTMLLinkElement(); break;
+      case 'meta': element = new HTMLMetaElement(); break;
+      case 'title': element = new HTMLTitleElement(); break;
+      case 'head': element = new HTMLHeadElement(); break;
+      case 'body': element = new HTMLBodyElement(); break;
+      case 'html': element = new HTMLHtmlElement(); break;
+      case 'p': element = new HTMLParagraphElement(); break;
+      case 'h1':
+      case 'h2':
+      case 'h3':
+      case 'h4':
+      case 'h5':
+      case 'h6': element = new HTMLHeadingElement(tag); break;
+      case 'ul': element = new HTMLUListElement(); break;
+      case 'ol': element = new HTMLOListElement(); break;
+      case 'li': element = new HTMLLIElement(); break;
+      case 'label': element = new HTMLLabelElement(); break;
+      case 'fieldset': element = new HTMLFieldSetElement(); break;
+      case 'legend': element = new HTMLLegendElement(); break;
+      case 'option': element = new HTMLOptionElement(); break;
+      case 'optgroup': element = new HTMLOptGroupElement(); break;
+      case 'table': element = new HTMLTableElement(); break;
+      case 'tr': element = new HTMLTableRowElement(); break;
+      case 'td':
+      case 'th': element = new HTMLTableCellElement(); break;
+      case 'thead':
+      case 'tbody':
+      case 'tfoot': element = new HTMLTableSectionElement(); break;
+      default: element = new HTMLElement(tag);
+    }
+    
     element.ownerDocument = this;
     const nodeId = na_createElement(tag);
     setNodeId(element, nodeId);
@@ -956,9 +1078,9 @@ class Window extends EventTarget {
   Boolean: typeof Boolean;
   Function: typeof Function;
 
-  constructor() {
+  constructor(existingDocument?: Document) {
     super();
-    this.document = new Document();
+    this.document = existingDocument ?? new Document();
     this.window = this;
     this.self = this;
     this.top = this;
@@ -1353,12 +1475,14 @@ class Storage {
 /**
  * Console
  */
+const originalConsole = globalThis.console;
+
 class Console {
-  log(...args: any[]): void { console.log('[AngNative]', ...args); }
-  warn(...args: any[]): void { console.warn('[AngNative]', ...args); }
-  error(...args: any[]): void { console.error('[AngNative]', ...args); }
-  info(...args: any[]): void { console.info('[AngNative]', ...args); }
-  debug(...args: any[]): void { console.debug('[AngNative]', ...args); }
+  log(...args: any[]): void { originalConsole.log('[AngNative]', ...args); }
+  warn(...args: any[]): void { originalConsole.warn('[AngNative]', ...args); }
+  error(...args: any[]): void { originalConsole.error('[AngNative]', ...args); }
+  info(...args: any[]): void { originalConsole.info('[AngNative]', ...args); }
+  debug(...args: any[]): void { originalConsole.debug('[AngNative]', ...args); }
   table(tabularData: any, properties?: string[]): void {}
   trace(...args: any[]): void {}
   group(...args: any[]): void {}
@@ -1455,7 +1579,9 @@ class Permissions {
  */
 class ServiceWorkerContainer {
   controller: ServiceWorker | null = null;
-  ready: Promise<ServiceWorkerRegistration> = Promise.reject(new Error('Not supported'));
+  get ready(): Promise<ServiceWorkerRegistration> {
+    return Promise.reject(new Error('Not supported'));
+  }
   register(): Promise<ServiceWorkerRegistration> { return Promise.reject(new Error('Not supported')); }
   addEventListener(): void {}
   removeEventListener(): void {}
@@ -1685,29 +1811,41 @@ function installDomShim(): void {
   g.Node = Node;
   g.Element = Element;
   g.HTMLElement = HTMLElement;
-  g.HTMLDivElement = class extends HTMLElement { constructor() { super('div'); } };
-  g.HTMLSpanElement = class extends HTMLElement { constructor() { super('span'); } };
-  g.HTMLButtonElement = class extends HTMLElement { constructor() { super('button'); } };
-  g.HTMLInputElement = class extends HTMLElement { constructor() { super('input'); } };
-  g.HTMLImageElement = class extends HTMLElement { constructor() { super('img'); } };
-  g.HTMLAnchorElement = class extends HTMLElement { constructor() { super('a'); } };
-  g.HTMLFormElement = class extends HTMLElement { constructor() { super('form'); } };
-  g.HTMLSelectElement = class extends HTMLElement { constructor() { super('select'); } };
-  g.HTMLTextAreaElement = class extends HTMLElement { constructor() { super('textarea'); } };
-  g.HTMLCanvasElement = class extends HTMLElement { constructor() { super('canvas'); } };
-  g.HTMLVideoElement = class extends HTMLElement { constructor() { super('video'); } };
-  g.HTMLAudioElement = class extends HTMLElement { constructor() { super('audio'); } };
-  g.HTMLScriptElement = class extends HTMLElement { constructor() { super('script'); } };
-  g.HTMLStyleElement = class extends HTMLElement { constructor() { super('style'); } };
-  g.HTMLLinkElement = class extends HTMLElement { constructor() { super('link'); } };
-  g.HTMLMetaElement = class extends HTMLElement { constructor() { super('meta'); } };
-  g.HTMLTitleElement = class extends HTMLElement { constructor() { super('title'); } };
-  g.HTMLHeadElement = class extends HTMLElement { constructor() { super('head'); } };
-  g.HTMLBodyElement = class extends HTMLElement { constructor() { super('body'); } };
-  g.HTMLHtmlElement = class extends HTMLElement { constructor() { super('html'); } };
-  g.HTMLParagraphElement = class extends HTMLElement { constructor() { super('p'); } };
-  g.HTMLHeadingElement = class extends HTMLElement { constructor() { super('h1'); } };
-  g.HTMLUListElement = class extends HTMLElement { constructor() { super('ul'); } };
+  g.HTMLDivElement = HTMLDivElement;
+  g.HTMLSpanElement = HTMLSpanElement;
+  g.HTMLButtonElement = HTMLButtonElement;
+  g.HTMLInputElement = HTMLInputElement;
+  g.HTMLImageElement = HTMLImageElement;
+  g.HTMLAnchorElement = HTMLAnchorElement;
+  g.HTMLFormElement = HTMLFormElement;
+  g.HTMLSelectElement = HTMLSelectElement;
+  g.HTMLTextAreaElement = HTMLTextAreaElement;
+  g.HTMLCanvasElement = HTMLCanvasElement;
+  g.HTMLVideoElement = HTMLVideoElement;
+  g.HTMLAudioElement = HTMLAudioElement;
+  g.HTMLScriptElement = HTMLScriptElement;
+  g.HTMLStyleElement = HTMLStyleElement;
+  g.HTMLScriptElement = HTMLScriptElement;
+  g.HTMLLinkElement = HTMLLinkElement;
+  g.HTMLMetaElement = HTMLMetaElement;
+  g.HTMLTitleElement = HTMLTitleElement;
+  g.HTMLHeadElement = HTMLHeadElement;
+  g.HTMLBodyElement = HTMLBodyElement;
+  g.HTMLHtmlElement = HTMLHtmlElement;
+  g.HTMLParagraphElement = HTMLParagraphElement;
+  g.HTMLHeadingElement = HTMLHeadingElement;
+  g.HTMLUListElement = HTMLUListElement;
+  g.HTMLOListElement = HTMLOListElement;
+  g.HTMLLIElement = HTMLLIElement;
+  g.HTMLLabelElement = HTMLLabelElement;
+  g.HTMLFieldSetElement = HTMLFieldSetElement;
+  g.HTMLLegendElement = HTMLLegendElement;
+  g.HTMLOptionElement = HTMLOptionElement;
+  g.HTMLOptGroupElement = HTMLOptGroupElement;
+  g.HTMLTableElement = HTMLTableElement;
+  g.HTMLTableRowElement = HTMLTableRowElement;
+  g.HTMLTableCellElement = HTMLTableCellElement;
+  g.HTMLTableSectionElement = HTMLTableSectionElement;
   g.HTMLOListElement = class extends HTMLElement { constructor() { super('ol'); } };
   g.HTMLLIElement = class extends HTMLElement { constructor() { super('li'); } };
   g.HTMLTableElement = class extends HTMLElement { constructor() { super('table'); } };
@@ -1756,73 +1894,73 @@ function installDomShim(): void {
 
   // Global instances
   g.document = new Document();
-  g.window = g.document.defaultView = new Window();
+  g.window = g.document.defaultView = new Window(g.document);
   g.self = g.window;
   g.top = g.window;
   g.parent = g.window;
   g.frames = g.window;
-  g.navigator = g.window.navigator;
-  g.screen = g.window.screen;
-  g.history = g.window.history;
-  g.location = g.window.location;
-  g.performance = g.window.performance;
-  g.console = g.window.console;
-  g.localStorage = g.window.localStorage;
-  g.sessionStorage = g.window.sessionStorage;
-  g.customElements = g.window.customElements;
-  g.fetch = g.window.fetch.bind(g.window);
-  g.crypto = g.window.crypto;
-  g.btoa = g.window.btoa.bind(g.window);
-  g.atob = g.window.atob.bind(g.window);
-  g.setTimeout = g.window.setTimeout.bind(g.window);
-  g.clearTimeout = g.window.clearTimeout.bind(g.window);
-  g.setInterval = g.window.setInterval.bind(g.window);
-  g.clearInterval = g.window.clearInterval.bind(g.window);
-  g.requestAnimationFrame = g.window.requestAnimationFrame.bind(g.window);
-  g.cancelAnimationFrame = g.window.cancelAnimationFrame.bind(g.window);
-  g.queueMicrotask = g.window.queueMicrotask.bind(g.window);
-  g.Promise = g.window.Promise;
-  g.Map = g.window.Map;
-  g.Set = g.window.Set;
-  g.WeakMap = g.window.WeakMap;
-  g.WeakSet = g.window.WeakSet;
-  g.Symbol = g.window.Symbol;
-  g.JSON = g.window.JSON;
-  g.Math = g.window.Math;
-  g.Date = g.window.Date;
-  g.RegExp = g.window.RegExp;
-  g.Error = g.window.Error;
-  g.TypeError = g.window.TypeError;
-  g.ReferenceError = g.window.ReferenceError;
-  g.RangeError = g.window.RangeError;
-  g.SyntaxError = g.window.SyntaxError;
-  g.URIError = g.window.URIError;
-  g.eval = g.window.eval;
-  g.parseInt = g.window.parseInt;
-  g.parseFloat = g.window.parseFloat;
-  g.isNaN = g.window.isNaN;
-  g.isFinite = g.window.isFinite;
-  g.decodeURI = g.window.decodeURI;
-  g.decodeURIComponent = g.window.decodeURIComponent;
-  g.encodeURI = g.window.encodeURI;
-  g.encodeURIComponent = g.window.encodeURIComponent;
-  g.Object = g.window.Object;
-  g.Array = g.window.Array;
-  g.String = g.window.String;
-  g.Number = g.window.Number;
-  g.Boolean = g.window.Boolean;
-  g.Function = g.window.Function;
-  g.ArrayBuffer = g.window.ArrayBuffer;
-  g.DataView = g.window.DataView;
-  g.Int8Array = g.window.Int8Array;
-  g.Uint8Array = g.window.Uint8Array;
-  g.Uint8ClampedArray = g.window.Uint8ClampedArray;
-  g.Int16Array = g.window.Int16Array;
-  g.Uint16Array = g.window.Uint16Array;
-  g.Int32Array = g.window.Int32Array;
-  g.Uint32Array = g.window.Uint32Array;
-  g.Float32Array = g.window.Float32Array;
-  g.Float64Array = g.window.Float64Array;
+  try { g.navigator = g.window.navigator; } catch { Object.defineProperty(g, 'navigator', { value: g.window.navigator, writable: true, configurable: true }); }
+  try { g.screen = g.window.screen; } catch { Object.defineProperty(g, 'screen', { value: g.window.screen, writable: true, configurable: true }); }
+  try { g.history = g.window.history; } catch { Object.defineProperty(g, 'history', { value: g.window.history, writable: true, configurable: true }); }
+  try { g.location = g.window.location; } catch { Object.defineProperty(g, 'location', { value: g.window.location, writable: true, configurable: true }); }
+  try { g.performance = g.window.performance; } catch { Object.defineProperty(g, 'performance', { value: g.window.performance, writable: true, configurable: true }); }
+  try { g.console = g.window.console; } catch { Object.defineProperty(g, 'console', { value: g.window.console, writable: true, configurable: true }); }
+  try { g.localStorage = g.window.localStorage; } catch { Object.defineProperty(g, 'localStorage', { value: g.window.localStorage, writable: true, configurable: true }); }
+  try { g.sessionStorage = g.window.sessionStorage; } catch { Object.defineProperty(g, 'sessionStorage', { value: g.window.sessionStorage, writable: true, configurable: true }); }
+  try { g.customElements = g.window.customElements; } catch { Object.defineProperty(g, 'customElements', { value: g.window.customElements, writable: true, configurable: true }); }
+  try { g.fetch = g.window.fetch.bind(g.window); } catch { Object.defineProperty(g, 'fetch', { value: g.window.fetch.bind(g.window), writable: true, configurable: true }); }
+  try { g.crypto = g.window.crypto; } catch { Object.defineProperty(g, 'crypto', { value: g.window.crypto, writable: true, configurable: true }); }
+  try { g.btoa = g.window.btoa.bind(g.window); } catch { Object.defineProperty(g, 'btoa', { value: g.window.btoa.bind(g.window), writable: true, configurable: true }); }
+  try { g.atob = g.window.atob.bind(g.window); } catch { Object.defineProperty(g, 'atob', { value: g.window.atob.bind(g.window), writable: true, configurable: true }); }
+  try { g.setTimeout = g.window.setTimeout.bind(g.window); } catch { Object.defineProperty(g, 'setTimeout', { value: g.window.setTimeout.bind(g.window), writable: true, configurable: true }); }
+  try { g.clearTimeout = g.window.clearTimeout.bind(g.window); } catch { Object.defineProperty(g, 'clearTimeout', { value: g.window.clearTimeout.bind(g.window), writable: true, configurable: true }); }
+  try { g.setInterval = g.window.setInterval.bind(g.window); } catch { Object.defineProperty(g, 'setInterval', { value: g.window.setInterval.bind(g.window), writable: true, configurable: true }); }
+  try { g.clearInterval = g.window.clearInterval.bind(g.window); } catch { Object.defineProperty(g, 'clearInterval', { value: g.window.clearInterval.bind(g.window), writable: true, configurable: true }); }
+  try { g.requestAnimationFrame = g.window.requestAnimationFrame.bind(g.window); } catch { Object.defineProperty(g, 'requestAnimationFrame', { value: g.window.requestAnimationFrame.bind(g.window), writable: true, configurable: true }); }
+  try { g.cancelAnimationFrame = g.window.cancelAnimationFrame.bind(g.window); } catch { Object.defineProperty(g, 'cancelAnimationFrame', { value: g.window.cancelAnimationFrame.bind(g.window), writable: true, configurable: true }); }
+  try { g.queueMicrotask = g.window.queueMicrotask.bind(g.window); } catch { Object.defineProperty(g, 'queueMicrotask', { value: g.window.queueMicrotask.bind(g.window), writable: true, configurable: true }); }
+  try { g.Promise = g.window.Promise; } catch { Object.defineProperty(g, 'Promise', { value: g.window.Promise, writable: true, configurable: true }); }
+  try { g.Map = g.window.Map; } catch { Object.defineProperty(g, 'Map', { value: g.window.Map, writable: true, configurable: true }); }
+  try { g.Set = g.window.Set; } catch { Object.defineProperty(g, 'Set', { value: g.window.Set, writable: true, configurable: true }); }
+  try { g.WeakMap = g.window.WeakMap; } catch { Object.defineProperty(g, 'WeakMap', { value: g.window.WeakMap, writable: true, configurable: true }); }
+  try { g.WeakSet = g.window.WeakSet; } catch { Object.defineProperty(g, 'WeakSet', { value: g.window.WeakSet, writable: true, configurable: true }); }
+  try { g.Symbol = g.window.Symbol; } catch { Object.defineProperty(g, 'Symbol', { value: g.window.Symbol, writable: true, configurable: true }); }
+  try { g.JSON = g.window.JSON; } catch { Object.defineProperty(g, 'JSON', { value: g.window.JSON, writable: true, configurable: true }); }
+  try { g.Math = g.window.Math; } catch { Object.defineProperty(g, 'Math', { value: g.window.Math, writable: true, configurable: true }); }
+  try { g.Date = g.window.Date; } catch { Object.defineProperty(g, 'Date', { value: g.window.Date, writable: true, configurable: true }); }
+  try { g.RegExp = g.window.RegExp; } catch { Object.defineProperty(g, 'RegExp', { value: g.window.RegExp, writable: true, configurable: true }); }
+  try { g.Error = g.window.Error; } catch { Object.defineProperty(g, 'Error', { value: g.window.Error, writable: true, configurable: true }); }
+  try { g.TypeError = g.window.TypeError; } catch { Object.defineProperty(g, 'TypeError', { value: g.window.TypeError, writable: true, configurable: true }); }
+  try { g.ReferenceError = g.window.ReferenceError; } catch { Object.defineProperty(g, 'ReferenceError', { value: g.window.ReferenceError, writable: true, configurable: true }); }
+  try { g.RangeError = g.window.RangeError; } catch { Object.defineProperty(g, 'RangeError', { value: g.window.RangeError, writable: true, configurable: true }); }
+  try { g.SyntaxError = g.window.SyntaxError; } catch { Object.defineProperty(g, 'SyntaxError', { value: g.window.SyntaxError, writable: true, configurable: true }); }
+  try { g.URIError = g.window.URIError; } catch { Object.defineProperty(g, 'URIError', { value: g.window.URIError, writable: true, configurable: true }); }
+  try { g.eval = g.window.eval; } catch { Object.defineProperty(g, 'eval', { value: g.window.eval, writable: true, configurable: true }); }
+  try { g.parseInt = g.window.parseInt; } catch { Object.defineProperty(g, 'parseInt', { value: g.window.parseInt, writable: true, configurable: true }); }
+  try { g.parseFloat = g.window.parseFloat; } catch { Object.defineProperty(g, 'parseFloat', { value: g.window.parseFloat, writable: true, configurable: true }); }
+  try { g.isNaN = g.window.isNaN; } catch { Object.defineProperty(g, 'isNaN', { value: g.window.isNaN, writable: true, configurable: true }); }
+  try { g.isFinite = g.window.isFinite; } catch { Object.defineProperty(g, 'isFinite', { value: g.window.isFinite, writable: true, configurable: true }); }
+  try { g.decodeURI = g.window.decodeURI; } catch { Object.defineProperty(g, 'decodeURI', { value: g.window.decodeURI, writable: true, configurable: true }); }
+  try { g.decodeURIComponent = g.window.decodeURIComponent; } catch { Object.defineProperty(g, 'decodeURIComponent', { value: g.window.decodeURIComponent, writable: true, configurable: true }); }
+  try { g.encodeURI = g.window.encodeURI; } catch { Object.defineProperty(g, 'encodeURI', { value: g.window.encodeURI, writable: true, configurable: true }); }
+  try { g.encodeURIComponent = g.window.encodeURIComponent; } catch { Object.defineProperty(g, 'encodeURIComponent', { value: g.window.encodeURIComponent, writable: true, configurable: true }); }
+  try { g.Object = g.window.Object; } catch { Object.defineProperty(g, 'Object', { value: g.window.Object, writable: true, configurable: true }); }
+  try { g.Array = g.window.Array; } catch { Object.defineProperty(g, 'Array', { value: g.window.Array, writable: true, configurable: true }); }
+  try { g.String = g.window.String; } catch { Object.defineProperty(g, 'String', { value: g.window.String, writable: true, configurable: true }); }
+  try { g.Number = g.window.Number; } catch { Object.defineProperty(g, 'Number', { value: g.window.Number, writable: true, configurable: true }); }
+  try { g.Boolean = g.window.Boolean; } catch { Object.defineProperty(g, 'Boolean', { value: g.window.Boolean, writable: true, configurable: true }); }
+  try { g.Function = g.window.Function; } catch { Object.defineProperty(g, 'Function', { value: g.window.Function, writable: true, configurable: true }); }
+  try { g.ArrayBuffer = g.window.ArrayBuffer; } catch { Object.defineProperty(g, 'ArrayBuffer', { value: g.window.ArrayBuffer, writable: true, configurable: true }); }
+  try { g.DataView = g.window.DataView; } catch { Object.defineProperty(g, 'DataView', { value: g.window.DataView, writable: true, configurable: true }); }
+  try { g.Int8Array = g.window.Int8Array; } catch { Object.defineProperty(g, 'Int8Array', { value: g.window.Int8Array, writable: true, configurable: true }); }
+  try { g.Uint8Array = g.window.Uint8Array; } catch { Object.defineProperty(g, 'Uint8Array', { value: g.window.Uint8Array, writable: true, configurable: true }); }
+  try { g.Uint8ClampedArray = g.window.Uint8ClampedArray; } catch { Object.defineProperty(g, 'Uint8ClampedArray', { value: g.window.Uint8ClampedArray, writable: true, configurable: true }); }
+  try { g.Int16Array = g.window.Int16Array; } catch { Object.defineProperty(g, 'Int16Array', { value: g.window.Int16Array, writable: true, configurable: true }); }
+  try { g.Uint16Array = g.window.Uint16Array; } catch { Object.defineProperty(g, 'Uint16Array', { value: g.window.Uint16Array, writable: true, configurable: true }); }
+  try { g.Int32Array = g.window.Int32Array; } catch { Object.defineProperty(g, 'Int32Array', { value: g.window.Int32Array, writable: true, configurable: true }); }
+  try { g.Uint32Array = g.window.Uint32Array; } catch { Object.defineProperty(g, 'Uint32Array', { value: g.window.Uint32Array, writable: true, configurable: true }); }
+  try { g.Float32Array = g.window.Float32Array; } catch { Object.defineProperty(g, 'Float32Array', { value: g.window.Float32Array, writable: true, configurable: true }); }
+  try { g.Float64Array = g.window.Float64Array; } catch { Object.defineProperty(g, 'Float64Array', { value: g.window.Float64Array, writable: true, configurable: true }); }
 
   // Document ready state
   g.document.readyState = 'complete';

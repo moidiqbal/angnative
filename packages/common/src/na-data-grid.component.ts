@@ -8,15 +8,13 @@
  * its `viewCreator` hook. No DOM, WebView or device behavior is claimed here.
  */
 
-import {
-  ChangeDetectionStrategy,
+import {ChangeDetectionStrategy,
   Component,
   ElementRef,
   inject,
   Input,
-  type OnInit,
-} from '@angular/core';
-import { AngNativeRendererFactory2, NativeElement } from '@angnative/core';
+  type OnInit, RendererFactory2} from '@angular/core';
+import { AngNativeRendererFactory2, NativeElement, ANGNATIVE_RENDERER_FACTORY } from '@angnative/core';
 import { primitiveErrorKey, validatePrimitivePayload } from '@angnative/contract';
 
 @Component({
@@ -26,7 +24,8 @@ import { primitiveErrorKey, validatePrimitivePayload } from '@angnative/contract
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaDataGridComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(null, null);
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(null, null);
   private readonly element = inject(ElementRef).nativeElement as NativeElement;
 
   /** JSON string: { columns: [{key,label,weight}], rows: [...], stableIdKey }. */

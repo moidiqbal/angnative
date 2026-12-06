@@ -1,18 +1,15 @@
 /**
  * NaMatAutocompleteComponent — native Material autocomplete (`<na-mat-autocomplete>`).
  */
-import {
-  ChangeDetectionStrategy,
+import {ChangeDetectionStrategy,
   Component,
   ElementRef,
   inject,
   Input,
-  type OnInit,
-} from '@angular/core';
+  type OnInit, RendererFactory2} from '@angular/core';
 import {
   AngNativeRendererFactory2,
-  NativeElement,
-} from '@angnative/core';
+  NativeElement, ANGNATIVE_RENDERER_FACTORY} from '@angnative/core';
 
 @Component({
   selector: 'na-mat-autocomplete',
@@ -21,7 +18,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatAutocompleteComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -54,7 +52,8 @@ export class NaMatAutocompleteComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatAutocompleteTriggerComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -80,7 +79,8 @@ export class NaMatAutocompleteTriggerComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatSidenavContainerComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -107,7 +107,8 @@ export class NaMatSidenavContainerComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatSidenavComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -142,7 +143,8 @@ export class NaMatSidenavComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatSidenavContentComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -165,7 +167,8 @@ export class NaMatSidenavContentComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatListComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -190,7 +193,8 @@ export class NaMatListComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatListItemComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -221,7 +225,8 @@ export class NaMatListItemComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatDividerComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );

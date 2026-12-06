@@ -4,20 +4,17 @@
  * Maps to `na-pressable` / Rust `NodeType::Button`. Emits (press) on tap/click.
  */
 
-import {
-  ChangeDetectionStrategy,
+import {ChangeDetectionStrategy,
   Component,
   ElementRef,
   inject,
   Input,
   Output,
   type OnInit,
-  EventEmitter,
-} from '@angular/core';
+  EventEmitter, RendererFactory2} from '@angular/core';
 import {
   AngNativeRendererFactory2,
-  NativeElement,
-} from '@angnative/core';
+  NativeElement, ANGNATIVE_RENDERER_FACTORY} from '@angnative/core';
 
 @Component({
   selector: 'na-pressable',
@@ -26,7 +23,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaPressableComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );

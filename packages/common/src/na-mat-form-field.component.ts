@@ -4,18 +4,15 @@
  * Maps to `na-mat-form-field` / Rust `NodeType::Custom:na-mat-form-field`.
  * Wrapper for form field components (label, input, hint, error).
  */
-import {
-  ChangeDetectionStrategy,
+import {ChangeDetectionStrategy,
   Component,
   ElementRef,
   inject,
   Input,
-  type OnInit,
-} from '@angular/core';
+  type OnInit, RendererFactory2} from '@angular/core';
 import {
   AngNativeRendererFactory2,
-  NativeElement,
-} from '@angnative/core';
+  NativeElement, ANGNATIVE_RENDERER_FACTORY} from '@angnative/core';
 
 type MatFormFieldAppearance = 'fill' | 'outline' | 'standard';
 
@@ -26,7 +23,8 @@ type MatFormFieldAppearance = 'fill' | 'outline' | 'standard';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatFormFieldComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -63,7 +61,8 @@ export class NaMatFormFieldComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatLabelComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -89,7 +88,8 @@ export class NaMatLabelComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatInputComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -145,7 +145,8 @@ export class NaMatInputComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatHintComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -171,7 +172,8 @@ export class NaMatHintComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatErrorComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );

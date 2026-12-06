@@ -5,20 +5,17 @@
  * via `ngModel`; emits (input) on native text change.
  */
 
-import {
-  ChangeDetectionStrategy,
+import {ChangeDetectionStrategy,
   Component,
   ElementRef,
   inject,
   Input,
   Output,
   type OnInit,
-  EventEmitter,
-} from '@angular/core';
+  EventEmitter, RendererFactory2} from '@angular/core';
 import {
   AngNativeRendererFactory2,
-  NativeElement,
-} from '@angnative/core';
+  NativeElement, ANGNATIVE_RENDERER_FACTORY} from '@angnative/core';
 
 @Component({
   selector: 'na-text-input',
@@ -30,7 +27,8 @@ import {
   },
 })
 export class NaTextInputComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );

@@ -4,20 +4,17 @@
  * Maps to `na-mat-button` / Rust `NodeType::Custom:na-mat-button`.
  * Implements Material button variants: filled, outlined, text, icon.
  */
-import {
-  ChangeDetectionStrategy,
+import {ChangeDetectionStrategy,
   Component,
   ElementRef,
   inject,
   Input,
   Output,
   type OnInit,
-  EventEmitter,
-} from '@angular/core';
+  EventEmitter, RendererFactory2} from '@angular/core';
 import {
   AngNativeRendererFactory2,
-  NativeElement,
-} from '@angnative/core';
+  NativeElement, ANGNATIVE_RENDERER_FACTORY} from '@angnative/core';
 
 type MatButtonVariant = 'filled' | 'outlined' | 'text' | 'icon';
 type MatButtonColor = 'primary' | 'accent' | 'warn';
@@ -29,7 +26,8 @@ type MatButtonColor = 'primary' | 'accent' | 'warn';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatButtonComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );

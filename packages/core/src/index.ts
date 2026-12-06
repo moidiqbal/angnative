@@ -10,6 +10,7 @@
 export {
   AngNativeRenderer,
   AngNativeRendererFactory2,
+  ANGNATIVE_RENDERER_FACTORY,
   bootstrapNativeAngular,
   type AngNativeRendererOptions,
   type FlushHandler,

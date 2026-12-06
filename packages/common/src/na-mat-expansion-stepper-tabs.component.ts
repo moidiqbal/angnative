@@ -1,20 +1,17 @@
 /**
  * NaMatExpansionPanelComponent — native Material expansion panel (`<na-mat-expansion-panel>`).
  */
-import {
-  ChangeDetectionStrategy,
+import {ChangeDetectionStrategy,
   Component,
   ElementRef,
   inject,
   Input,
   Output,
   type OnInit,
-  EventEmitter,
-} from '@angular/core';
+  EventEmitter, RendererFactory2} from '@angular/core';
 import {
   AngNativeRendererFactory2,
-  NativeElement,
-} from '@angnative/core';
+  NativeElement, ANGNATIVE_RENDERER_FACTORY} from '@angnative/core';
 
 @Component({
   selector: 'na-mat-expansion-panel',
@@ -23,7 +20,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatExpansionPanelComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -66,7 +64,8 @@ export class NaMatExpansionPanelComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatExpansionPanelHeaderComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -97,7 +96,8 @@ export class NaMatExpansionPanelHeaderComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatExpansionPanelTitleComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -121,7 +121,8 @@ export class NaMatExpansionPanelTitleComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatExpansionPanelDescriptionComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -145,7 +146,8 @@ export class NaMatExpansionPanelDescriptionComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatStepperComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -174,7 +176,8 @@ export class NaMatStepperComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatStepComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -203,7 +206,8 @@ export class NaMatStepComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatTabsComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -230,7 +234,8 @@ export class NaMatTabsComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatTabGroupComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -258,7 +263,8 @@ export class NaMatTabGroupComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatTabComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -285,7 +291,8 @@ export class NaMatTabComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatTabLabelComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );

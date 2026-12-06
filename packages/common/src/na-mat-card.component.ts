@@ -4,18 +4,15 @@
  * Maps to `na-mat-card` / Rust `NodeType::Custom:na-mat-card`.
  * Container component for card content.
  */
-import {
-  ChangeDetectionStrategy,
+import {ChangeDetectionStrategy,
   Component,
   ElementRef,
   inject,
   Input,
-  type OnInit,
-} from '@angular/core';
+  type OnInit, RendererFactory2} from '@angular/core';
 import {
   AngNativeRendererFactory2,
-  NativeElement,
-} from '@angnative/core';
+  NativeElement, ANGNATIVE_RENDERER_FACTORY} from '@angnative/core';
 
 @Component({
   selector: 'na-mat-card',
@@ -24,7 +21,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatCardComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -56,7 +54,8 @@ export class NaMatCardComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatCardHeaderComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -80,7 +79,8 @@ export class NaMatCardHeaderComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatCardTitleComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -104,7 +104,8 @@ export class NaMatCardTitleComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatCardSubtitleComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -128,7 +129,8 @@ export class NaMatCardSubtitleComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatCardContentComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -152,7 +154,8 @@ export class NaMatCardContentComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatCardActionsComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -180,7 +183,8 @@ export class NaMatCardActionsComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatCardFooterComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );

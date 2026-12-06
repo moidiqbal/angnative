@@ -3,18 +3,15 @@
  *
  * Maps to `na-mat-toolbar` / Rust `NodeType::Custom:na-mat-toolbar`.
  */
-import {
-  ChangeDetectionStrategy,
+import {ChangeDetectionStrategy,
   Component,
   ElementRef,
   inject,
   Input,
-  type OnInit,
-} from '@angular/core';
+  type OnInit, RendererFactory2} from '@angular/core';
 import {
   AngNativeRendererFactory2,
-  NativeElement,
-} from '@angnative/core';
+  NativeElement, ANGNATIVE_RENDERER_FACTORY} from '@angnative/core';
 
 type MatToolbarColor = 'primary' | 'accent' | 'warn';
 
@@ -25,7 +22,8 @@ type MatToolbarColor = 'primary' | 'accent' | 'warn';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatToolbarComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -68,7 +66,8 @@ export class NaMatToolbarComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatToolbarRowComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -92,7 +91,8 @@ export class NaMatToolbarRowComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatSnackBarComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -132,7 +132,8 @@ export class NaMatSnackBarComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatSnackBarContainerComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );
@@ -158,7 +159,8 @@ export class NaMatSnackBarContainerComponent implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaMatTooltipComponent implements OnInit {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(
     null,
     null,
   );

@@ -6,17 +6,15 @@
  * a `viewCreator`. No Tiptap/CKEditor code, DOM or WebView is bundled.
  */
 
-import {
-  ChangeDetectionStrategy,
+import {ChangeDetectionStrategy,
   Component,
   ElementRef,
   inject,
   Input,
   type OnChanges,
   type OnInit,
-  type SimpleChanges,
-} from '@angular/core';
-import { AngNativeRendererFactory2, NativeElement } from '@angnative/core';
+  type SimpleChanges, RendererFactory2} from '@angular/core';
+import { AngNativeRendererFactory2, NativeElement, ANGNATIVE_RENDERER_FACTORY } from '@angnative/core';
 import { primitiveErrorKey, validatePrimitivePayload } from '@angnative/contract';
 
 @Component({
@@ -26,7 +24,8 @@ import { primitiveErrorKey, validatePrimitivePayload } from '@angnative/contract
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NaRichTextComponent implements OnInit, OnChanges {
-  private readonly renderer = inject(AngNativeRendererFactory2).createRenderer(null, null);
+  private readonly rendererFactory: RendererFactory2 = inject(ANGNATIVE_RENDERER_FACTORY);
+  private readonly renderer = this.rendererFactory.createRenderer(null, null);
   private readonly element = inject(ElementRef).nativeElement as NativeElement;
 
   /** JSON string: { version, selection: [start,end], runs: [{text,marks:[...]}] }. */

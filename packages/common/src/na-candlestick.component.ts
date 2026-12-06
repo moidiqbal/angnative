@@ -6,10 +6,8 @@
  * `attr:bars` attribute; native shells parse it and draw with Canvas.
  */
 
-import {
-  ChangeDetectionStrategy,
-  Component,
-} from '@angular/core';
+import {ChangeDetectionStrategy,
+  Component, RendererFactory2} from '@angular/core';
 
 @Component({
   selector: 'na-candlestick',
