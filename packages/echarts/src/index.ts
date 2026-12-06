@@ -8,6 +8,42 @@
 export { EChartsComponent } from './components/echarts.component.js';
 export { EChartsComponent as NaEChartsComponent } from './components/echarts.component.js';
 
+// Native bridge
+export {
+  createNativeEChartsChart,
+  destroyNativeEChartsChart,
+  getNativeEChartsBridge,
+  setNativeEChartsBridge,
+  initNativeECharts,
+  registerCustomSeries,
+  registerTheme,
+  registerMap,
+  getRegisteredMaps,
+  getEChartsVersion,
+  createAction,
+  highlight,
+  downplay,
+  dataZoom,
+  brush,
+  restore,
+  dataView,
+  magicType,
+  timeline,
+  legend,
+  tooltip,
+  axis,
+} from './native/echarts-bridge.js';
+
+export type {
+  NativeEChartsConfig,
+  NativeEChartsOption,
+  NativeEChartsEvent,
+  NativeEChartsRenderResult,
+  NativeEChartsInstance,
+  NativeEChartsBridge,
+  EChartsActionTypes,
+} from './native/echarts-bridge.js';
+
 export type {
   EChartsConfig,
   EChartsOption,

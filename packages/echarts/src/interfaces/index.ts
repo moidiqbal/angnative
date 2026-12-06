@@ -1450,6 +1450,35 @@ export interface EChartsInstance {
   getChartById(id: string): any;
   /** Update locale */
   updateLocale(locale: string): void;
+  /** Get theme */
+  getTheme(): string | object;
+  /** Get version */
+  getVersion(): string;
+  /** Event handling */
+  on(eventName: string, handler: Function, context?: any): void;
+  off(eventName: string, handler?: Function, context?: any): void;
+  /** Group management */
+  group: string;
+  connect(group: string): void;
+  disconnect(group: string): void;
+  isConnected(): boolean;
+  /** Background color */
+  setBackgroundColor(color: string): void;
+  getBackgroundColor(): string;
+  /** Rendering */
+  getRenderedCanvas(opts?: { pixelRatio?: number; backgroundColor?: string }): HTMLCanvasElement;
+  getSvgDataURL(opts?: { pixelRatio?: number; backgroundColor?: string }): string;
+  /** Loading */
+  showLoading(type?: string, opts?: any): void;
+  hideLoading(): void;
+  /** Custom series */
+  setCustomSeries(customSeries: any): void;
+  /** Data processing */
+  loadData(data: any): void;
+  /** Timeline */
+  getTimelineOption(): any;
+  /** Graphic */
+  getGraphicGroup(): any;
 }
 
 /** ECharts initialization options */

@@ -16,13 +16,20 @@ import {
   type OnDestroy,
   EventEmitter,
   ViewChild,
-  Renderer2,
 } from '@angular/core';
 import {
-  AngNativeRendererFactory2,
   NativeElement,
 } from '@angnative/core';
-import type { EChartsOption, EChartsInstance, EChartsInitOptions } from '../interfaces/index.js';
+import {
+  type EChartsOption,
+  type EChartsInstance,
+  type EChartsInitOptions,
+  type NativeEChartsConfig,
+  type NativeEChartsInstance,
+  createNativeEChartsChart,
+  destroyNativeEChartsChart,
+  getEChartsVersion,
+} from '../index.js';
 
 @Component({
   selector: 'na-echarts',
@@ -31,9 +38,8 @@ import type { EChartsOption, EChartsInstance, EChartsInitOptions } from '../inte
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EChartsComponent implements OnInit, OnDestroy {
-  private readonly rendererFactory: AngNativeRendererFactory2 = inject(AngNativeRendererFactory2);
-  private readonly renderer: Renderer2 = this.rendererFactory.createRenderer(null, null) as Renderer2;
   private readonly container = inject(ElementRef).nativeElement as NativeElement;
+  private nativeInstance: NativeEChartsInstance | null = null;
   private chartInstance: EChartsInstance | null = null;
   private chartOptions: EChartsOption = {};
   private resizeObserver: ResizeObserver | null = null;
@@ -73,7 +79,7 @@ export class EChartsComponent implements OnInit, OnDestroy {
   @Output() chartBrush = new EventEmitter<any>();
   @Output() chartBrushSelected = new EventEmitter<any>();
   @Output() chartRendered = new EventEmitter<any>();
-  @Output() chartFinished = new EventEmitter<any>;
+  @Output() chartFinished = new EventEmitter<any>();
 
   @ViewChild('chartContainer', { static: true }) chartContainer!: ElementRef<HTMLDivElement>;
 
@@ -88,26 +94,6 @@ export class EChartsComponent implements OnInit, OnDestroy {
     }
   }
 
-  private destroyChart(): void {
-    if (this.chartInstance) {
-      this.chartInstance.dispose();
-      this.chartInstance = null;
-    }
-  }
-
-  ngOnChanges(changes: any): void {
-    if (changes.options && this.chartInstance) {
-      this.updateOptions(this.options);
-    }
-    if (changes.loading && this.chartInstance) {
-      if (this.loading) {
-        this.showLoading(this.loadingOptions);
-      } else {
-        this.hideLoading();
-      }
-    }
-  }
-
   private async initChart(): Promise<void> {
     await new Promise(resolve => setTimeout(resolve, 0));
 
@@ -118,53 +104,193 @@ export class EChartsComponent implements OnInit, OnDestroy {
     }
 
     try {
-      // In a real implementation, this would call the native ECharts module
-      // For now, we'll create a basic canvas as a fallback
-      this.renderFallbackChart();
+      // Build native config from inputs
+      const config: NativeEChartsConfig = {
+        renderer: this.opts.renderer || 'canvas',
+        devicePixelRatio: this.opts.devicePixelRatio || window.devicePixelRatio || 1,
+        width: this.opts.width || '100%',
+        height: this.opts.height || '100%',
+        locale: this.opts.locale || 'en',
+        useDirtyRect: this.opts.useDirtyRect || false,
+        useCoarsePointer: this.opts.useCoarsePointer || false,
+        pointerSize: this.opts.pointerSize || 10,
+      };
+
+      // Create native chart instance
+      this.nativeInstance = await createNativeEChartsChart(container, this.options, config);
       
-      this.chartInit.emit(this.getMockInstance());
+      // Create wrapper instance that conforms to EChartsInstance interface
+      const wrapperInstance = this.createWrapperInstance();
+      this.chartInstance = wrapperInstance;
+      
+      // Set initial options if provided
+      if (this.options && Object.keys(this.options).length > 0) {
+        this.nativeInstance!.setOption(this.options, false, false);
+      }
+
+      // Set theme
+      if (this.theme && this.theme !== 'default') {
+        this.nativeInstance!.setOption({ theme: this.theme }, true, false);
+      }
+
+      // Set up event listeners
+      this.setupEventListeners();
+
+      // Handle initial loading state
+      if (this.loading) {
+        this.nativeInstance!.showLoading('default', this.loadingOptions);
+      }
+
+      this.chartInit.emit(this.chartInstance!);
     } catch (error) {
       console.error('ECharts initialization failed:', error);
+      // Fallback to mock instance
+      this.chartInstance = this.getMockInstance();
+      this.chartInit.emit(this.chartInstance!);
     }
   }
 
-  private renderFallbackChart(): void {
-    const container = this.chartContainer?.nativeElement;
-    if (!container) return;
+  private setupEventListeners(): void {
+    if (!this.nativeInstance) return;
 
-    // Create canvas element
-    const canvas = this.renderer.createElement('canvas');
-    this.renderer.setAttribute(canvas, 'width', '100%');
-    this.renderer.setAttribute(canvas, 'height', '100%');
-    this.renderer.setStyle(canvas, 'width', '100%');
-    this.renderer.setStyle(canvas, 'height', '100%');
-    this.renderer.setStyle(canvas, 'display', 'block');
+    const eventMap: Record<string, string> = {
+      'click': 'chartClick',
+      'dblclick': 'chartDblClick',
+      'mousedown': 'chartMouseDown',
+      'mouseup': 'chartMouseUp',
+      'mouseover': 'chartMouseOver',
+      'mouseout': 'chartMouseOut',
+      'globalout': 'chartGlobalOut',
+      'contextmenu': 'chartContextMenu',
+      'legendselectchanged': 'chartLegendSelectChanged',
+      'legendselected': 'chartLegendSelected',
+      'legendunselected': 'chartLegendUnselected',
+      'datazoom': 'chartDataZoom',
+      'datarangeselected': 'chartDataRangeSelected',
+      'timelinechanged': 'chartTimelineChanged',
+      'timelineplaychanged': 'chartTimelinePlayChanged',
+      'restore': 'chartRestore',
+      'dataviewchanged': 'chartDataViewChanged',
+      'magictypechanged': 'chartMagicTypeChanged',
+      'pieselect': 'chartPieSelect',
+      'pieunselect': 'chartPieUnselect',
+      'mapselect': 'chartMapSelect',
+      'mapunselect': 'chartMapUnselect',
+      'axisareaselected': 'chartAxisAreaSelected',
+      'focusnodeadjacency': 'chartFocusNodeAdjacency',
+      'unfocusnodeadjacency': 'chartUnfocusNodeAdjacency',
+      'brush': 'chartBrush',
+      'brushselected': 'chartBrushSelected',
+      'rendered': 'chartRendered',
+      'finished': 'chartFinished',
+    };
 
-    // Clear container and append canvas
-    container.innerHTML = '';
-    this.renderer.appendChild(container, canvas);
+    for (const [nativeEvent, outputEvent] of Object.entries(eventMap)) {
+      this.nativeInstance!.on(nativeEvent, (payload: any) => {
+        const emitter = (this as any)[outputEvent];
+        if (emitter && typeof emitter.emit === 'function') {
+          emitter.emit(payload);
+        }
+      });
+    }
+  }
 
-    // Setup resize observer
-    this.resizeObserver = new ResizeObserver(() => {
-      if (this.chartInstance) {
-        this.chartInstance.resize();
+  ngOnChanges(changes: any): void {
+    if (changes.options && this.nativeInstance) {
+      this.updateOptions(this.options);
+    }
+    if (changes.loading && this.nativeInstance) {
+      if (this.loading) {
+        this.nativeInstance.showLoading('default', this.loadingOptions);
+      } else {
+        this.nativeInstance.hideLoading();
       }
-    });
-    this.resizeObserver.observe(container);
+    }
+    if (changes.theme && this.nativeInstance) {
+      this.nativeInstance.setOption({ theme: this.theme }, true, false);
+    }
+  }
+
+  private destroyChart(): void {
+    if (this.nativeInstance) {
+      this.nativeInstance.dispose();
+      this.nativeInstance = null;
+    }
+  }
+
+  private createWrapperInstance(): EChartsInstance {
+    if (!this.nativeInstance) return this.getMockInstance();
+
+    return {
+      setOption: (option: any, notMerge?: boolean, lazyUpdate?: boolean) => {
+        if (this.nativeInstance) {
+          this.nativeInstance.setOption(option, notMerge, lazyUpdate);
+        }
+      },
+      getOption: () => {
+        return this.nativeInstance?.getOption() || {};
+      },
+      getWidth: () => this.chartContainer?.nativeElement?.clientWidth || 0,
+      getHeight: () => this.chartContainer?.nativeElement?.clientHeight || 0,
+      getDom: () => this.chartContainer?.nativeElement || document.createElement('div'),
+      getZr: () => this.nativeInstance?.getZr() || {},
+      resize: (opts?: any) => this.resize(opts),
+      dispatchAction: (action: any) => this.nativeInstance?.dispatchAction(action),
+      convertFromPixel: (finder: any, value: any) => this.nativeInstance?.convertFromPixel(finder, value) || null,
+      convertToPixel: (finder: any, value: any) => this.nativeInstance?.convertToPixel(finder, value) || null,
+      containPixel: (finder: any, value: any) => this.nativeInstance?.containPixel(finder, value) || false,
+      getDataURL: (opts?: any) => this.nativeInstance?.getDataURL(opts) || '',
+      getConnectedDataURL: (opts?: any) => this.nativeInstance?.getConnectedDataURL(opts) || '',
+      appendData: (params: any) => this.nativeInstance?.appendData(params),
+      clear: () => this.nativeInstance?.clear(),
+      dispose: () => this.destroyChart(),
+      isDisposed: () => !this.nativeInstance,
+      getModel: () => this.nativeInstance?.getModel() || {},
+      getCoordinateSystems: () => this.nativeInstance?.getCoordinateSystems() || [],
+      getChartById: (id: string) => this.nativeInstance?.getChartById(id) || null,
+      updateLocale: (locale: string) => this.nativeInstance?.updateLocale(locale),
+      getTheme: () => this.nativeInstance?.getTheme() || this.theme,
+      getVersion: () => this.nativeInstance?.getVersion() || getEChartsVersion(),
+      on: (eventName: string, handler: Function, context?: any) => this.nativeInstance?.on(eventName, handler, context),
+      off: (eventName: string, handler?: Function, context?: any) => this.nativeInstance?.off(eventName, handler, context),
+      group: this.nativeInstance?.group || '',
+      connect: (group: string) => this.nativeInstance?.connect(group),
+      disconnect: (group: string) => this.nativeInstance?.disconnect(group),
+      isConnected: () => this.nativeInstance?.isConnected() || false,
+      setBackgroundColor: (color: string) => this.nativeInstance?.setBackgroundColor(color),
+      getBackgroundColor: () => this.nativeInstance?.getBackgroundColor() || '#ffffff',
+      getRenderedCanvas: (opts?: any) => this.nativeInstance?.getRenderedCanvas(opts) || document.createElement('canvas'),
+      getSvgDataURL: (opts?: any) => this.nativeInstance?.getSvgDataURL(opts) || '',
+      showLoading: (type?: string, opts?: any) => this.nativeInstance?.showLoading(type, opts),
+      hideLoading: () => this.nativeInstance?.hideLoading(),
+      setCustomSeries: (customSeries: any) => this.nativeInstance?.setCustomSeries(customSeries),
+      loadData: (data: any) => this.nativeInstance?.loadData(data),
+      getTimelineOption: () => this.nativeInstance?.getTimelineOption() || {},
+      getGraphicGroup: () => this.nativeInstance?.getGraphicGroup() || {},
+    };
+  }
+
+  private updateOptions(options: EChartsOption): void {
+    if (this.nativeInstance) {
+      this.nativeInstance.setOption(options, true, false);
+    }
+  }
+
+  private resize(opts?: { width?: number; height?: number; silent?: boolean }): void {
+    if (this.nativeInstance) {
+      this.nativeInstance.resize(opts);
+    }
   }
 
   private getMockInstance(): EChartsInstance {
     return {
-      setOption: (option: any, notMerge?: boolean, lazyUpdate?: boolean) => {
-        this.chartOptions = { ...this.chartOptions, ...option };
-        this.refresh();
-      },
-      getOption: () => this.chartOptions,
+      setOption: (option: any, notMerge?: boolean, lazyUpdate?: boolean) => {},
+      getOption: () => ({}),
       getWidth: () => this.chartContainer?.nativeElement?.clientWidth || 0,
       getHeight: () => this.chartContainer?.nativeElement?.clientHeight || 0,
       getDom: () => this.chartContainer?.nativeElement || document.createElement('div'),
       getZr: () => ({}),
-      resize: (opts?: any) => this.resize(opts),
+      resize: (opts?: any) => {},
       dispatchAction: (action: any) => {},
       convertFromPixel: () => null,
       convertToPixel: () => null,
@@ -173,40 +299,30 @@ export class EChartsComponent implements OnInit, OnDestroy {
       getConnectedDataURL: () => '',
       appendData: () => {},
       clear: () => {},
-      dispose: () => { this.chartInstance = null; },
+      dispose: () => {},
       isDisposed: () => false,
       getModel: () => ({}),
       getCoordinateSystems: () => [],
       getChartById: () => null,
       updateLocale: () => {},
+      getTheme: () => this.theme,
+      getVersion: () => '5.5.0',
+      on: () => {},
+      off: () => {},
+      group: '',
+      connect: () => {},
+      disconnect: () => {},
+      isConnected: () => false,
+      setBackgroundColor: () => {},
+      getBackgroundColor: () => '#ffffff',
+      getRenderedCanvas: () => document.createElement('canvas'),
+      getSvgDataURL: () => '',
+      showLoading: () => {},
+      hideLoading: () => {},
+      setCustomSeries: () => {},
+      loadData: () => {},
+      getTimelineOption: () => ({}),
+      getGraphicGroup: () => ({}),
     };
-  }
-
-  private updateOptions(options: EChartsOption): void {
-    if (this.chartInstance) {
-      this.chartInstance.setOption(options, true, false);
-    }
-  }
-
-  private showLoading(options?: any): void {
-    // Implementation would show loading indicator
-  }
-
-  private hideLoading(): void {
-    // Implementation would hide loading indicator
-  }
-
-  private resize(opts?: { width?: number; height?: number; silent?: boolean }): void {
-    if (this.chartInstance) {
-      // Resize logic
-    }
-  }
-
-  private refresh(): void {
-    if (this.chartContainer?.nativeElement) {
-      const chartDiv = this.chartContainer.nativeElement;
-      chartDiv.innerHTML = '';
-      this.renderFallbackChart();
-    }
   }
 }
