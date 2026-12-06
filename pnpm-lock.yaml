@@ -17,6 +17,9 @@ importers:
       '@angnative/common':
         specifier: workspace:*
         version: link:packages/common
+      '@angnative/css':
+        specifier: workspace:*
+        version: link:packages/css
       '@angnative/echarts':
         specifier: workspace:*
         version: link:packages/echarts
@@ -332,6 +335,25 @@ importers:
       '@angular/core':
         specifier: 22.3.0
         version: 22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.11)(happy-dom@21.0.4)(vite@7.3.8(@types/node@26.6.11)(jiti@1.21.7)(less@4.2.0)(sass@1.108.2)(stylus@0.59.0(supports-color@8.1.1))(terser@5.51.4))
+
+  packages/css:
+    dependencies:
+      '@angnative/contract':
+        specifier: workspace:*
+        version: link:../contract
+      '@angnative/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@angular/core':
+        specifier: 22.3.0
+        version: 22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)
+      typescript:
+        specifier: 5.3.3
+        version: 5.3.3
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.11)(happy-dom@21.0.4)(vite@7.3.8(@types/node@26.6.11)(jiti@1.21.7)(less@4.2.0)(sass@1.108.2)(stylus@0.59.0(supports-color@8.1.1))(terser@5.51.4))

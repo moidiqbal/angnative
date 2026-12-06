@@ -1,0 +1,43 @@
+{
+  "name": "@angnative/css",
+  "version": "0.13.2",
+  "private": false,
+  "type": "module",
+  "license": "MIT",
+  "description": "Native CSS Engine powered by Taffy for AngNative",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./taffy": {
+      "types": "./dist/taffy.d.ts",
+      "default": "./dist/taffy.js"
+    },
+    "./tailwind": {
+      "types": "./dist/tailwind.d.ts",
+      "default": "./dist/tailwind.js"
+    }
+  },
+  "files": ["dist/**"],
+  "scripts": {
+    "build": "node ../../scripts/tsc7.mjs -b",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@angular/core": "22.3.0",
+    "@angnative/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@angular/core": "22.3.0",
+    "@angnative/core": "workspace:*",
+    "typescript": "5.3.3",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@angnative/core": "workspace:*",
+    "@angnative/contract": "workspace:*"
+  }
+}
