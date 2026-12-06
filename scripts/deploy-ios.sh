@@ -8,12 +8,14 @@
 # FFI and no fake node counts are involved.
 #
 # Usage:
-#   ./scripts/deploy-ios.sh [--skip-rust] [args passed through to xtool dev]
+#   ./scripts/deploy-ios.sh [--skip-rust] [--udid <udid>] [--configuration debug|release] [--bundle-id <id>] [args passed through to xtool dev]
 #
 # Examples:
-#   ./scripts/deploy-ios.sh                 # build Rust + install debug build
-#   ./scripts/deploy-ios.sh --skip-rust     # reuse an already staged .a
-#   ./scripts/deploy-ios.sh -c release      # pass -c release to xtool
+#   ./scripts/deploy-ios.sh                              # build Rust + install debug build
+#   ./scripts/deploy-ios.sh --skip-rust                  # reuse an already staged .a
+#   ./scripts/deploy-ios.sh --configuration release      # release build
+#   ./scripts/deploy-ios.sh --bundle-id com.mycompany.myapp  # custom bundle ID
+#   ./scripts/deploy-ios.sh --udid <device-udid>         # target specific device
 #
 # Prerequisites: xtool + a Darwin/iOS SDK (`xtool setup`), Swift 6.4, Rust with
 # the aarch64-apple-ios target, usbmuxd, and a USB-connected iPhone with
@@ -32,17 +34,35 @@ IOS_TARGET="aarch64-apple-ios"
 RUST_LIB="${REPO_ROOT}/target/${IOS_TARGET}/release/libangnative_runtime_bridge.a"
 
 BUILD_RUST=1
+CONFIGURATION="debug"
+UDID=""
+BUNDLE_ID="${BUNDLE_ID:-com.angnative.app}"
 XTOOL_ARGS=()
-for arg in "$@"; do
-    case "${arg}" in
-        --skip-rust) BUILD_RUST=0 ;;
-        *) XTOOL_ARGS+=("${arg}") ;;
+
+# Parse args
+while [[ $# -gt 0 ]]; do
+    case "${1}" in
+        --skip-rust) BUILD_RUST=0; shift ;;
+        --configuration) CONFIGURATION="${2}"; shift 2 ;;
+        --udid) UDID="${2}"; shift 2 ;;
+        --bundle-id) BUNDLE_ID="${2}"; shift 2 ;;
+        --) shift; break ;;
+        *) XTOOL_ARGS+=("${1}"); shift ;;
     esac
 done
+
+# Pass remaining args to xtool dev
+if [[ -n "${UDID}" ]]; then
+    XTOOL_ARGS=(--udid "${UDID}" "${XTOOL_ARGS[@]}")
+fi
 
 echo "=============================================="
 echo "  AngNative iOS deployment (xtool)"
 echo "=============================================="
+echo "  Bundle ID: ${BUNDLE_ID}"
+echo "  Configuration: ${CONFIGURATION}"
+echo "  UDID: ${UDID:-auto-detect}"
+echo ""
 
 if ! command -v xtool >/dev/null 2>&1; then
     echo "ERROR: 'xtool' not found in PATH. Run ./scripts/setup-ios-native.sh first."
@@ -86,13 +106,19 @@ fi
 # Package.swift (unsafeFlags would break the xtool builder package).
 export LIBRARY_PATH="${HOST_LIB_DIR}${LIBRARY_PATH:+:${LIBRARY_PATH}}"
 
+# Export bundle ID for xtool.yml template substitution
+export BUNDLE_ID="${BUNDLE_ID}"
+
 cd "${IOS_DIR}"
 
 echo "--> Connected devices:"
 xtool devices || true
 
 echo "--> Building and installing AngNativeXtoolApp..."
-xtool dev "${XTOOL_ARGS[@]+"${XTOOL_ARGS[@]}"}"
+xtool dev run \
+    --configuration "${CONFIGURATION}" \
+    ${UDID:+--udid "${UDID}"} \
+    "${XTOOL_ARGS[@]}"
 
 echo "=============================================="
 echo "  Deploy complete. Verify on device:"
