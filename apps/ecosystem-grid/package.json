@@ -1,10 +1,10 @@
 {
   "name": "@angnative/ecosystem-grid",
-  "version": "0.11.0",
+  "version": "0.13.2",
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "AngNative Angular grid showcase — uses <na-data-grid> primitive",
+  "description": "AngNative AG Grid 10K row benchmark showcase — native AG Grid reimplementation",
   "scripts": {
     "start": "echo 'Run via platform shell'",
     "test": "vitest run"
@@ -17,6 +17,7 @@
     "@angnative/common": "workspace:*",
     "@angnative/platform": "workspace:*",
     "@angnative/contract": "workspace:*",
+    "@angnative/ag-grid": "workspace:*",
     "rxjs": "7.8.2"
   },
   "devDependencies": {

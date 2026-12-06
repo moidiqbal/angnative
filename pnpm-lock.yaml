@@ -191,6 +191,9 @@ importers:
 
   apps/ecosystem-grid:
     dependencies:
+      '@angnative/ag-grid':
+        specifier: workspace:*
+        version: link:../../packages/ag-grid
       '@angnative/common':
         specifier: workspace:*
         version: link:../../packages/common
