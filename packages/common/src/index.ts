@@ -22,6 +22,7 @@ import { NaMatChipComponent, NaMatChipListComponent, NaMatMenuComponent, NaMatMe
 import { NaMatAutocompleteComponent, NaMatAutocompleteTriggerComponent, NaMatSidenavContainerComponent, NaMatSidenavComponent, NaMatSidenavContentComponent, NaMatListComponent, NaMatListItemComponent, NaMatDividerComponent } from './na-mat-autocomplete-sidenav-list-divider.component';
 import { NaMatExpansionPanelComponent, NaMatExpansionPanelHeaderComponent, NaMatExpansionPanelTitleComponent, NaMatExpansionPanelDescriptionComponent, NaMatStepperComponent, NaMatStepComponent, NaMatTabsComponent, NaMatTabGroupComponent, NaMatTabComponent, NaMatTabLabelComponent } from './na-mat-expansion-stepper-tabs.component';
 import { NaPrimeButtonComponent, NaPrimeInputTextComponent, NaPrimeTableComponent, NaPrimeDialogComponent, NaPrimeToastComponent, NaPrimeDropdownComponent, NaPrimeCalendarComponent } from './na-prime-components.component';
+import { NaZorroButtonComponent, NaZorroInputComponent, NaZorroTableComponent, NaZorroModalComponent, NaZorroMessageComponent, NaZorroSelectComponent, NaZorroDatePickerComponent } from './na-zorro-components.component';
 
 export {
   NaViewComponent,
@@ -113,6 +114,13 @@ export {
   NaPrimeToastComponent,
   NaPrimeDropdownComponent,
   NaPrimeCalendarComponent,
+  NaZorroButtonComponent,
+  NaZorroInputComponent,
+  NaZorroTableComponent,
+  NaZorroModalComponent,
+  NaZorroMessageComponent,
+  NaZorroSelectComponent,
+  NaZorroDatePickerComponent,
 };
 
 export const NATIVE_COMPONENTS = [
@@ -205,4 +213,11 @@ export const NATIVE_COMPONENTS = [
   NaPrimeToastComponent,
   NaPrimeDropdownComponent,
   NaPrimeCalendarComponent,
+  NaZorroButtonComponent,
+  NaZorroInputComponent,
+  NaZorroTableComponent,
+  NaZorroModalComponent,
+  NaZorroMessageComponent,
+  NaZorroSelectComponent,
+  NaZorroDatePickerComponent,
 ] as const;
