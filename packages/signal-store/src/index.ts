@@ -37,7 +37,7 @@ export type {
   EntityStore,
 } from './entities/entity-adapter.js';
 
-// DevTools
+// DevTools — EntityStore (legacy)
 export {
   EntityStoreDevTools,
   WebSocketDevToolsConnection,
@@ -53,6 +53,23 @@ export type {
   DevToolsOptions,
   StoreSnapshot,
 } from './devtools/devtools-bridge.js';
+
+// DevTools — SignalStore (general)
+export {
+  SignalStoreDevTools,
+  InMemorySignalStoreDevToolsConnection,
+  createInMemorySignalStoreDevTools,
+  createSignalStoreDevTools,
+  SignalStoreDevToolsComponent,
+} from './devtools/index.js';
+
+export type {
+  SignalStoreMessageType,
+  SignalStoreMessage,
+  SignalMetadata,
+  SignalStoreDevToolsConnection,
+  SignalStoreDevToolsOptions,
+} from './devtools/index.js';
 
 // RxJS Interop
 export {
