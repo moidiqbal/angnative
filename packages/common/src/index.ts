@@ -16,7 +16,7 @@ import { NaMatCardComponent, NaMatCardHeaderComponent, NaMatCardTitleComponent, 
 import { NaMatFormFieldComponent, NaMatLabelComponent, NaMatInputComponent, NaMatHintComponent, NaMatErrorComponent } from './na-mat-form-field.component';
 import { NaMatSelectComponent, NaMatOptionComponent, NaMatIconComponent, NaMatCheckboxComponent } from './na-mat-select.component';
 import { NaMatTableComponent, NaMatTableContainerComponent, NaMatHeaderRowComponent, NaMatRowComponent, NaMatCellComponent, NaMatHeaderCellComponent, NaMatColumnDefComponent, NaMatSortComponent, NaMatSortHeaderComponent, NaMatPaginatorComponent } from './na-mat-table.component';
-import { NaMatToolbarComponent, NaMatToolbarRowComponent, NaMatSnackBarComponent, NaMatSnackBarContainerComponent, NaMatTooltipComponent } from './na-mat-toolbar-snackbar-tooltip.component';
+import { NaMatToolbarComponent, NaMatToolbarRowComponent, NaMatSnackBarComponent, NaMatSnackBarContainerComponent, NaMatTooltipComponent, NaMatDialogComponent, NaMatDialogTitleComponent, NaMatDialogContentComponent, NaMatDialogActionsComponent, NaMatDialogCloseComponent } from './na-mat-toolbar-snackbar-tooltip.component';
 import { NaMatRadioGroupComponent, NaMatRadioButtonComponent, NaMatSlideToggleComponent, NaMatSliderComponent, NaMatProgressSpinnerComponent, NaMatProgressBarComponent } from './na-mat-radio-slide-progress.component';
 import { NaMatChipComponent, NaMatChipListComponent, NaMatMenuComponent, NaMatMenuTriggerComponent, NaMatMenuItemComponent, NaMatDatepickerComponent, NaMatDatepickerInputComponent, NaMatDatepickerToggleComponent } from './na-mat-chip-menu-datepicker.component';
 import { NaMatAutocompleteComponent, NaMatAutocompleteTriggerComponent, NaMatSidenavContainerComponent, NaMatSidenavComponent, NaMatSidenavContentComponent, NaMatListComponent, NaMatListItemComponent, NaMatDividerComponent } from './na-mat-autocomplete-sidenav-list-divider.component';
@@ -68,6 +68,11 @@ export {
   NaMatSnackBarComponent,
   NaMatSnackBarContainerComponent,
   NaMatTooltipComponent,
+  NaMatDialogComponent,
+  NaMatDialogTitleComponent,
+  NaMatDialogContentComponent,
+  NaMatDialogActionsComponent,
+  NaMatDialogCloseComponent,
   NaMatRadioGroupComponent,
   NaMatRadioButtonComponent,
   NaMatSlideToggleComponent,
@@ -148,6 +153,11 @@ export const NATIVE_COMPONENTS = [
   NaMatSnackBarComponent,
   NaMatSnackBarContainerComponent,
   NaMatTooltipComponent,
+  NaMatDialogComponent,
+  NaMatDialogTitleComponent,
+  NaMatDialogContentComponent,
+  NaMatDialogActionsComponent,
+  NaMatDialogCloseComponent,
   NaMatRadioGroupComponent,
   NaMatRadioButtonComponent,
   NaMatSlideToggleComponent,
