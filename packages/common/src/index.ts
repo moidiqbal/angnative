@@ -21,6 +21,7 @@ import { NaMatRadioGroupComponent, NaMatRadioButtonComponent, NaMatSlideToggleCo
 import { NaMatChipComponent, NaMatChipListComponent, NaMatMenuComponent, NaMatMenuTriggerComponent, NaMatMenuItemComponent, NaMatDatepickerComponent, NaMatDatepickerInputComponent, NaMatDatepickerToggleComponent } from './na-mat-chip-menu-datepicker.component';
 import { NaMatAutocompleteComponent, NaMatAutocompleteTriggerComponent, NaMatSidenavContainerComponent, NaMatSidenavComponent, NaMatSidenavContentComponent, NaMatListComponent, NaMatListItemComponent, NaMatDividerComponent } from './na-mat-autocomplete-sidenav-list-divider.component';
 import { NaMatExpansionPanelComponent, NaMatExpansionPanelHeaderComponent, NaMatExpansionPanelTitleComponent, NaMatExpansionPanelDescriptionComponent, NaMatStepperComponent, NaMatStepComponent, NaMatTabsComponent, NaMatTabGroupComponent, NaMatTabComponent, NaMatTabLabelComponent } from './na-mat-expansion-stepper-tabs.component';
+import { NaPrimeButtonComponent, NaPrimeInputTextComponent, NaPrimeTableComponent, NaPrimeDialogComponent, NaPrimeToastComponent, NaPrimeDropdownComponent, NaPrimeCalendarComponent } from './na-prime-components.component';
 
 export {
   NaViewComponent,
@@ -105,6 +106,13 @@ export {
   NaMatTabGroupComponent,
   NaMatTabComponent,
   NaMatTabLabelComponent,
+  NaPrimeButtonComponent,
+  NaPrimeInputTextComponent,
+  NaPrimeTableComponent,
+  NaPrimeDialogComponent,
+  NaPrimeToastComponent,
+  NaPrimeDropdownComponent,
+  NaPrimeCalendarComponent,
 };
 
 export const NATIVE_COMPONENTS = [
@@ -190,4 +198,11 @@ export const NATIVE_COMPONENTS = [
   NaMatTabGroupComponent,
   NaMatTabComponent,
   NaMatTabLabelComponent,
+  NaPrimeButtonComponent,
+  NaPrimeInputTextComponent,
+  NaPrimeTableComponent,
+  NaPrimeDialogComponent,
+  NaPrimeToastComponent,
+  NaPrimeDropdownComponent,
+  NaPrimeCalendarComponent,
 ] as const;
