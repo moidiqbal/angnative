@@ -189,6 +189,52 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.11)(happy-dom@21.0.4)(vite@7.3.8(@types/node@26.6.11)(jiti@1.21.7)(less@4.2.0)(sass@1.108.2)(stylus@0.59.0(supports-color@8.1.1))(terser@5.51.4))
 
+  apps/ecosystem-formly:
+    dependencies:
+      '@angnative/common':
+        specifier: workspace:*
+        version: link:../../packages/common
+      '@angnative/contract':
+        specifier: workspace:*
+        version: link:../../packages/contract
+      '@angnative/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@angnative/formly':
+        specifier: workspace:*
+        version: link:../../packages/formly
+      '@angnative/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+      '@angular/common':
+        specifier: 22.3.0
+        version: 22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/compiler':
+        specifier: 22.3.0
+        version: 22.3.0
+      '@angular/core':
+        specifier: 22.3.0
+        version: 22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)
+      '@angular/forms':
+        specifier: 22.3.0
+        version: 22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/animations@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(rxjs@7.8.2)
+      '@angular/platform-browser':
+        specifier: 22.3.0
+        version: 22.3.0(@angular/animations@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))
+      '@angular/platform-browser-dynamic':
+        specifier: 22.3.0
+        version: 22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/compiler@22.3.0)(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/animations@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))
+      '@angular/router':
+        specifier: 22.3.0
+        version: 22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/animations@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(rxjs@7.8.2)
+      rxjs:
+        specifier: 7.8.2
+        version: 7.8.2
+    devDependencies:
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.11)(happy-dom@21.0.4)(vite@7.3.8(@types/node@26.6.11)(jiti@1.21.7)(less@4.2.0)(sass@1.108.2)(stylus@0.59.0(supports-color@8.1.1))(terser@5.51.4))
+
   apps/ecosystem-grid:
     dependencies:
       '@angnative/ag-grid':

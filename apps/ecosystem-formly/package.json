@@ -1,0 +1,30 @@
+{
+  "name": "@angnative/ecosystem-formly",
+  "version": "0.13.2",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "AngNative Formly showcase — dynamic forms from JSON schema",
+  "scripts": {
+    "start": "echo 'Run via platform shell'",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@angular/core": "22.3.0",
+    "@angular/common": "22.3.0",
+    "@angular/compiler": "22.3.0",
+    "@angular/forms": "22.3.0",
+    "@angular/platform-browser": "22.3.0",
+    "@angular/platform-browser-dynamic": "22.3.0",
+    "@angular/router": "22.3.0",
+    "@angnative/core": "workspace:*",
+    "@angnative/common": "workspace:*",
+    "@angnative/platform": "workspace:*",
+    "@angnative/contract": "workspace:*",
+    "@angnative/formly": "workspace:*",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  }
+}
