@@ -95,12 +95,15 @@ describe('web HMR client', () => {
   it('subscribes to the named "hmr" SSE event by default', () => {
     const added: string[] = [];
     const removed: string[] = [];
+    const listeners = new Map<string, EventListenerOrEventListenerObject>();
+    const removedListeners: Array<{ type: string; listener: EventListenerOrEventListenerObject }> = [];
     let closed = 0;
     let onmessageAssigned = false;
 
     class FakeEventSource {
       readonly url: string;
       private messageHandler: ((event: MessageEvent<string>) => void) | null = null;
+      private errorHandler: ((event: Event) => void) | null = null;
       constructor(url: string) {
         this.url = url;
       }
@@ -111,11 +114,19 @@ describe('web HMR client', () => {
       get onmessage(): ((event: MessageEvent<string>) => void) | null {
         return this.messageHandler;
       }
-      addEventListener(type: string): void {
-        added.push(type);
+      set onerror(handler: ((event: Event) => void) | null) {
+        this.errorHandler = handler;
       }
-      removeEventListener(type: string): void {
+      get onerror(): ((event: Event) => void) | null {
+        return this.errorHandler;
+      }
+      addEventListener(type: string, listener: EventListenerOrEventListenerObject): void {
+        added.push(type);
+        listeners.set(type, listener);
+      }
+      removeEventListener(type: string, listener: EventListenerOrEventListenerObject): void {
         removed.push(type);
+        removedListeners.push({ type, listener });
       }
       close(): void {
         closed += 1;
@@ -132,10 +143,12 @@ describe('web HMR client', () => {
       // DevServer publishes `event: hmr`; a default `onmessage` subscription
       // would silently miss every update. This guard fails if that regresses.
       expect(added).toEqual(['hmr']);
+      expect(typeof listeners.get('hmr')).toBe('function');
       expect(onmessageAssigned).toBe(false);
 
       stop();
       expect(removed).toEqual(['hmr']);
+      expect(removedListeners).toEqual([{ type: 'hmr', listener: listeners.get('hmr') }]);
       expect(closed).toBe(1);
     } finally {
       (globalThis as { EventSource?: unknown }).EventSource = original;

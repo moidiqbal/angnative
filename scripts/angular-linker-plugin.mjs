@@ -8,18 +8,15 @@
  */
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
-const pnpmStore = join(root, 'node_modules', '.pnpm', 'node_modules');
-
-const { transformSync } = require(require.resolve('@babel/core', {
-  paths: [pnpmStore],
-}));
 const linkerModule = require(require.resolve('@angular/compiler-cli/linker/babel'));
 const angularLinkerPlugin = linkerModule.default ?? linkerModule;
+// Angular 22's linker requires Babel 8. Resolve Babel beside compiler-cli so
+// pnpm's shared virtual store cannot accidentally select a Babel 7 copy used
+// by unrelated workspace tooling.
+const linkerRequire = createRequire(require.resolve('@angular/compiler-cli/linker/babel'));
+const { transformSync } = linkerRequire('@babel/core');
 
 const PARTIAL_MARKER = 'ɵɵngDeclare';
 
