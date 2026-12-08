@@ -1,0 +1,30 @@
+{
+  "name": "@angnative/gsap-demo",
+  "version": "0.13.2",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "AngNative GSAP Showcase — Native GSAP animations with ScrollTrigger, MotionPath, Flip",
+  "scripts": {
+    "start": "echo 'Run via platform shell'",
+    "build": "node ../../scripts/tsc7.mjs -b",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@angular/core": "22.3.0",
+    "@angular/common": "22.3.0",
+    "@angular/compiler": "22.3.0",
+    "@angular/platform-browser": "22.3.0",
+    "@angular/platform-browser-dynamic": "22.3.0",
+    "@angular/router": "22.3.0",
+    "@angnative/core": "workspace:*",
+    "@angnative/common": "workspace:*",
+    "@angnative/platform": "workspace:*",
+    "@angnative/contract": "workspace:*",
+    "@angnative/gsap": "workspace:*",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  }
+}
