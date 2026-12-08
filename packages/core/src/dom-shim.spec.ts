@@ -1,18 +1,29 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 
-// Get mocks from globalThis (set by setup file)
-const {
-  mockNaCreateElement,
-  mockNaAppendChild,
-  mockNaSetStyle,
-  mockNaSetProperty,
-  mockNaSetTextContent,
-  mockNaAddEventListener,
-  mockNaRemoveEventListener,
-  mockNaFlush,
-} = (globalThis as any).__DOM_SHIM_MOCKS__;
+// Define mocks using vi.hoisted so they're available before imports
+const { mockNaCreateElement, mockNaAppendChild, mockNaSetStyle, mockNaSetProperty, mockNaSetTextContent, mockNaAddEventListener, mockNaRemoveEventListener, mockNaFlush } = vi.hoisted(() => ({
+  mockNaCreateElement: vi.fn((tag: string) => Math.floor(Math.random() * 10000) + 1),
+  mockNaAppendChild: vi.fn(),
+  mockNaSetStyle: vi.fn(),
+  mockNaSetProperty: vi.fn(),
+  mockNaSetTextContent: vi.fn(),
+  mockNaAddEventListener: vi.fn(),
+  mockNaRemoveEventListener: vi.fn(),
+  mockNaFlush: vi.fn(),
+}));
 
-import './dom-shim';
+// Set globals before importing dom-shim
+globalThis.na_createElement = mockNaCreateElement;
+globalThis.na_appendChild = mockNaAppendChild;
+globalThis.na_setStyle = mockNaSetStyle;
+globalThis.na_setProperty = mockNaSetProperty;
+globalThis.na_setTextContent = mockNaSetTextContent;
+globalThis.na_addEventListener = mockNaAddEventListener;
+globalThis.na_removeEventListener = mockNaRemoveEventListener;
+globalThis.na_flush = mockNaFlush;
+
+// Import dom-shim after globals are set
+const { installDomShim } = await import('./dom-shim');
 
 describe('DOM Shim for QuickJS', () => {
   beforeEach(() => {
