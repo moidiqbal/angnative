@@ -1,8 +1,8 @@
 import { createServer, type Server } from 'http';
-import { existsSync, readFileSync, writeFileSync, rmSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync, rmSync, mkdirSync } from 'fs';
 import { spawn, type ChildProcess } from 'child_process';
 import { join, dirname } from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { DevServer, type DevConfig, DEFAULT_DEV_CONFIG } from './dev.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -69,7 +69,7 @@ export class HmrDaemon {
   private writePidFile(): void {
     const pidDir = dirname(this.config.pidFile);
     if (!existsSync(pidDir)) {
-      try { require('fs').mkdirSync(pidDir, { recursive: true }); } catch {}
+      try { mkdirSync(pidDir, { recursive: true }); } catch {}
     }
     writeFileSync(this.config.pidFile, String(process.pid));
   }
@@ -268,3 +268,25 @@ export async function stopDaemon(config: Partial<HmrDaemonConfig> = {}): Promise
 }
 
 export { DevServer, type DevConfig, DEFAULT_DEV_CONFIG } from './dev.js';
+
+// CLI entry point: `node hmr-daemon.js` or `npx angnative hmr-daemon`
+const selfPath = process.argv[1];
+if (selfPath && import.meta.url === pathToFileURL(selfPath).href) {
+  let port: number | undefined;
+  for (const arg of process.argv.slice(2)) {
+    if (arg.startsWith('--port=')) {
+      const parts = arg.split('=');
+      if (parts[1]) {
+        port = parseInt(parts[1], 10);
+      }
+      break;
+    }
+  }
+
+  const daemonConfig: Partial<HmrDaemonConfig> = {};
+  if (port) daemonConfig.daemonPort = port;
+
+  import('./hmr-daemon.js').then(m => m.hmrDaemonMain(daemonConfig))
+    .then(() => process.exit(0))
+    .catch(err => { console.error(err); process.exit(1); });
+}
