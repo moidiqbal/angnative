@@ -2,28 +2,32 @@
  * bridge.rs — Connects the desktop shell to the Rust host crates.
  *
  * Wraps angnative-host-core (MutationEngine), angnative-host-layout
- * (LayoutEngine), and angnative-host-view (OpEmitter) into a single
- * interface that the desktop shell can call.
+ * (LayoutEngine), angnative-host-view (OpEmitter), and angnative-runtime-bridge
+ * (RuntimeBridge) into a single interface that the desktop shell can call.
  */
 
 use angnative_host_core::command::{Command, CommandBatch};
 use angnative_host_core::mutation::MutationEngine;
+use angnative_host_engine::JsValue;
 use angnative_host_layout::{LayoutEngine, LayoutNodeInput, LayoutResult};
 use angnative_host_view::op_emitter::OpEmitter;
 use angnative_host_view::ops::PlatformOp;
+use angnative_runtime_bridge::RuntimeBridge;
 use std::collections::HashMap;
+use std::path::Path;
 
 /**
  * DesktopBridge — bridges the desktop window/renderer to the Rust host.
  *
- * Owns the MutationEngine, LayoutEngine, and OpEmitter. Processes command
- * batches from the desktop shell, runs layout, and emits platform ops
- * that the renderer draws.
+ * Owns the MutationEngine, LayoutEngine, OpEmitter, and RuntimeBridge.
+ * Processes command batches from the desktop shell, runs layout, and emits platform ops
+ * that the renderer draws. Also manages the Angular runtime for running Angular apps.
  */
 pub struct DesktopBridge {
     engine: MutationEngine,
     layout: LayoutEngine,
     emitter: OpEmitter,
+    runtime_bridge: Option<RuntimeBridge<angnative_host_engine::quickjs::QuickJsEngine>>,
     last_layout: Option<LayoutResult>,
 }
 
@@ -33,8 +37,47 @@ impl DesktopBridge {
             engine: MutationEngine::new(),
             layout: LayoutEngine::default(),
             emitter: OpEmitter::new(),
+            runtime_bridge: None,
             last_layout: None,
         }
+    }
+
+    /// Initialize the Angular runtime with QuickJS engine.
+    pub fn init_runtime(&mut self) -> Result<(), String> {
+        let mut bridge = RuntimeBridge::<angnative_host_engine::quickjs::QuickJsEngine>::new()
+            .map_err(|e| e.to_string())?;
+        bridge.load_script(r#"
+            globalThis.__desktopOps = [];
+            const dispatch = globalThis.__angnativeDispatchBatch;
+            globalThis.__angnativeDispatchBatch = function (batch) {
+                const ops = dispatch(batch);
+                if (typeof ops === 'string') __desktopOps.push(...JSON.parse(ops));
+                return ops;
+            };
+            0;
+        "#).map_err(|e| e.to_string())?;
+        self.runtime_bridge = Some(bridge);
+        Ok(())
+    }
+
+    /// Load and run an Angular app from bytecode file.
+    pub fn load_angular_app(&mut self, bytecode_path: &Path) -> Result<(), String> {
+        let bridge = self.runtime_bridge.as_mut().ok_or("Runtime not initialized. Call init_runtime() first.")?;
+        let bytecode = std::fs::read(bytecode_path).map_err(|e| e.to_string())?;
+        bridge.load_bytecode(&bytecode).map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    /// Drain every batch emitted since the last desktop layout.
+    pub fn take_runtime_ops(&mut self) -> Result<Vec<PlatformOp>, String> {
+        let bridge = self.runtime_bridge.as_mut().ok_or("Runtime not initialized")?;
+        let value = bridge.runtime_mut().eval(
+            "JSON.stringify(__desktopOps.splice(0))",
+        ).map_err(|e| e.to_string())?;
+        let JsValue::String(json) = value else {
+            return Ok(Vec::new());
+        };
+        serde_json::from_str(&json).map_err(|e| format!("Invalid Angular renderer ops: {e}"))
     }
 
     /// Process a command batch (JSON or raw commands).
@@ -97,6 +140,13 @@ impl DesktopBridge {
     /// Get the mutation engine (for tree inspection).
     pub fn engine(&mut self) -> &mut MutationEngine {
         &mut self.engine
+    }
+
+    /// Get mutable reference to runtime bridge (for event dispatch).
+    pub fn runtime_bridge_mut(
+        &mut self,
+    ) -> Option<&mut RuntimeBridge<angnative_host_engine::quickjs::QuickJsEngine>> {
+        self.runtime_bridge.as_mut()
     }
 }
 

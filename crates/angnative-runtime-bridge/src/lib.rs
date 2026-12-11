@@ -2342,8 +2342,10 @@ mod tests {
                         var batch = JSON.parse(__angnativeBatches[i]);
                         for (var j = 0; j < batch.commands.length; j++) {
                             var c = batch.commands[j];
-                            if (c.kind === 'SetProperty' && c.key === 'attr:bars' &&
-                                typeof c.value === 'string' && c.value.indexOf('BTC/USD') >= 0) n++;
+                            if (c.kind === 'SetProperty' && c.key === 'attr:bars' && typeof c.value === 'string') {
+                                var quote = JSON.parse(c.value);
+                                if (quote.symbol === 'BTC/USD' && quote.bars.length > 0) n++;
+                            }
                         }
                     }
                     return n;

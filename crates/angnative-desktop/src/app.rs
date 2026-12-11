@@ -470,3 +470,95 @@ mod tests {
         assert_eq!(inputs.get(&4).unwrap().children, vec![5, 6, 7]);
     }
 }
+
+/**
+ * MarketPulseApp — Angular crypto dashboard application.
+ *
+ * Loads the MarketPulse AOT-compiled bytecode and runs it via the
+ * QuickJS runtime. The Angular app handles its own UI tree creation
+ * through the AngNative platform.
+ */
+pub struct MarketPulseApp {
+    desktop: AngNativeDesktop,
+    host_tasks: crate::market_feed::HostTasks,
+}
+
+impl MarketPulseApp {
+    /// Create a new MarketPulse app.
+    pub async fn new(
+        event_loop: &winit::event_loop::EventLoop<()>,
+        bytecode_path: std::path::PathBuf,
+    ) -> Result<Self, String> {
+        eprintln!("[MarketPulseApp] Creating desktop window...");
+        let mut desktop = AngNativeDesktop::new(event_loop).await?;
+        eprintln!("[MarketPulseApp] Window created, initializing Angular runtime...");
+
+        // Initialize the Angular runtime
+        desktop.init_runtime()?;
+        eprintln!("[MarketPulseApp] Angular runtime initialized, loading bytecode...");
+
+        // Load the MarketPulse bytecode
+        desktop.load_angular_app(&bytecode_path)?;
+        desktop.window().set_title("Market Pulse");
+        desktop.update_viewport()?;
+        eprintln!("[MarketPulseApp] Bytecode loaded and native view tree laid out");
+        desktop.request_redraw();
+
+        Ok(Self {
+            desktop,
+            host_tasks: crate::market_feed::HostTasks::new(),
+        })
+    }
+
+    /// Render the current frame.
+    pub fn render(&mut self) -> Result<(), String> {
+        self.desktop.render_runtime()
+    }
+
+    /// Handle window resize.
+    pub fn resize(&mut self, new_size: winit::dpi::PhysicalSize<u32>) {
+        self.desktop.resize(new_size);
+        if let Err(error) = self.desktop.update_viewport() {
+            eprintln!("Market Pulse resize failed: {error}");
+        }
+    }
+
+    pub fn scroll(&mut self, delta: winit::event::MouseScrollDelta) {
+        let delta = match delta {
+            winit::event::MouseScrollDelta::LineDelta(_, y) => y * 32.0,
+            winit::event::MouseScrollDelta::PixelDelta(position) => {
+                (position.y / self.desktop.window().scale_factor()) as f32
+            }
+        };
+        self.desktop.scroll(delta);
+    }
+
+    pub fn tick(&mut self) -> Result<(), String> {
+        let runtime = self.desktop.bridge_mut().runtime_bridge_mut().ok_or("Runtime not initialized")?;
+        self.host_tasks.tick(runtime)?;
+        if self.desktop.sync_runtime_ui(false)? {
+            self.desktop.request_redraw();
+        }
+        Ok(())
+    }
+
+    /// Handle click events (delegated to Angular app via runtime).
+    pub fn on_click(&mut self, x: f32, y: f32) {
+        self.desktop.on_click(x, y);
+    }
+
+    /// Release button press.
+    pub fn release_button(&mut self) {
+        self.desktop.release_button();
+    }
+
+    /// Get mutable reference to the window.
+    pub fn window_mut(&mut self) -> &mut winit::window::Window {
+        self.desktop.window_mut()
+    }
+
+    /// Request a redraw.
+    pub fn request_redraw(&self) {
+        self.desktop.request_redraw();
+    }
+}

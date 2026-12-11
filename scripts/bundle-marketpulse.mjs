@@ -15,13 +15,11 @@ import path from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { angularLinkerEsbuildPlugin } from './angular-linker-plugin.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const pnpmStore = path.join(root, 'node_modules', '.pnpm', 'node_modules');
-const compilerEntry = require
-  .resolve('@angular/compiler', { paths: [pnpmStore] })
-  .replaceAll('\\', '/');
 // @angular/common is transitive in this workspace; resolve its http subpath
 // from pnpm's virtual store so esbuild can bundle the HttpClient provider.
 const httpEntry = require
@@ -31,11 +29,11 @@ const entry = path.join(root, 'dist', 'aot-marketpulse', 'marketpulse', 'main.ma
 const outfile = path.join(root, 'dist', 'aot', 'market-pulse-bundle.js');
 const quickjsEntry = path.join(root, 'dist', 'aot', 'market-pulse-entry.js');
 
-// The @angnative/common primitives ship as decorated JS and need Angular's
-// JIT compiler registered before bootstrap (same as the shipped counter app).
+// Link the common primitives so Angular can match their AOT definitions and
+// deliver text inputs and button outputs in QuickJS.
 await writeFile(
   quickjsEntry,
-  `import ${JSON.stringify(compilerEntry)};\nimport ${JSON.stringify(entry)};\n`,
+  `import ${JSON.stringify(entry)};\n`,
   'utf8',
 );
 
@@ -51,6 +49,7 @@ await build({
   // legal comments keeps the generated asset clean for `git diff --check`.
   legalComments: 'none',
   alias: { '@angular/common/http': httpEntry },
+  plugins: [angularLinkerEsbuildPlugin()],
   define: { ngDevMode: 'false' },
   logLevel: 'info',
 });

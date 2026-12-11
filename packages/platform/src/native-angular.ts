@@ -20,6 +20,7 @@ import {
 import {
   AngNativeRendererFactory2,
   AngNativeRenderer,
+  ANGNATIVE_RENDERER_FACTORY,
   ElementRegistry,
 } from '@angnative/core';
 import { type FlushHandler } from '@angnative/core/renderer';
@@ -118,6 +119,7 @@ export function provideNativeRendererFactory(config?: NativeAngularConfig): Prov
     // The factory token must be provided explicitly: primitives inject it, and
     // `AngNativeRendererFactory2` is intentionally not @Injectable.
     { provide: AngNativeRendererFactory2, useValue: factory },
+    { provide: ANGNATIVE_RENDERER_FACTORY, useExisting: AngNativeRendererFactory2 },
     { provide: RendererFactory2, useValue: factory },
     {
       provide: Renderer2,

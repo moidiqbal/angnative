@@ -172,9 +172,9 @@ const EMPTY_QUOTE_JSON =
                 [style.minHeight]="textHeight(17)" [text]="'Selected range'"></na-text>
               <na-text fontSize="12px" color="#60766D" [style.width]="(detailWidth() - 28) + 'px'"
                 [style.minHeight]="textHeight(12)"
-                [text]="historyLoading() ? 'Loading candles…' : 'Last ' + barCount() + ' bars · ' + timeframeLabel()"></na-text>
+                [text]="!sampleActive() && historyLoading() ? 'Loading candles…' : 'Last ' + barCount() + ' bars · ' + timeframeLabel()"></na-text>
               <na-text fontSize="12px" color="#60766D" [style.width]="(detailWidth() - 28) + 'px'"
-                [style.minHeight]="textHeight(12)" [text]="historyError() ? 'History unavailable' : 'Coinbase Exchange history'"></na-text>
+                [style.minHeight]="textHeight(12)" [text]="sampleActive() ? 'Simulated chart data' : historyError() ? 'History unavailable' : 'Coinbase Exchange history'"></na-text>
             </na-view>
             @for (row of overviewRows(); track $index) {
               <na-view [style.flexDirection]="largeText() ? 'column' : 'row'" [style.gap]="'8px'">
@@ -242,7 +242,7 @@ export class MarketPulseAppComponent implements OnInit, OnDestroy {
   readonly sampleActive = computed(() => this.sampleQuote() !== null);
   readonly timeframeLabel = computed(() => TIMEFRAMES.find((item) => item.key === this.selectedTimeframe())?.label ?? '30 min');
   readonly chartLabel = computed(() => {
-    if (this.historyLoading()) return `Loading ${this.timeframeLabel()} history…`;
+    if (!this.sampleActive() && this.historyLoading()) return `Loading ${this.timeframeLabel()} history…`;
     if (this.historyError() && this.barCount() === 0) return `${this.timeframeLabel()} history unavailable`;
     const count = this.barCount();
     return count === 0
@@ -254,6 +254,7 @@ export class MarketPulseAppComponent implements OnInit, OnDestroy {
     const quote = this.liveQuote();
     const liveBars = quote?.bars.length ?? 0;
     if (quote?.error || this.refreshFailed()) return liveBars ? 'Feed unavailable · last quote' : 'Feed unavailable';
+    if (quote?.streamState === 'polling' && liveBars) return 'Coinbase ticker · refreshes every 30s';
     if (quote?.fresh === true && liveBars) return 'Live feed';
     return liveBars ? 'Reconnecting · last quote' : 'Waiting for market data';
   });

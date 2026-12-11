@@ -10,6 +10,8 @@
  */
 
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
+use ab_glyph::{point, Font, FontVec, ScaleFont, VariableFont};
+use crate::{LocalViewNode, LocalViewTree};
 use wgpu::util::DeviceExt;
 use winit::window::Window;
 
@@ -84,6 +86,7 @@ pub struct DesktopRenderer {
     /// Demo interaction state: currently pressed button and counter value.
     pressed: Option<u64>,
     counter: i32,
+    fonts: Option<(FontVec, Option<FontVec>)>,
 }
 
 impl DesktopRenderer {
@@ -200,7 +203,7 @@ impl DesktopRenderer {
                 compilation_options: Default::default(),
                 targets: &[Some(wgpu::ColorTargetState {
                     format: surface_format,
-                    blend: Some(wgpu::BlendState::REPLACE),
+                    blend: Some(wgpu::BlendState::ALPHA_BLENDING),
                     write_mask: wgpu::ColorWrites::ALL,
                 })],
             }),
@@ -212,7 +215,9 @@ impl DesktopRenderer {
 
         let index_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("index-buffer"),
-            contents: bytemuck::cast_slice(&[0u16, 1, 2, 0, 2, 3]),
+            // Vertex bits encode the column and row. Both triangles share
+            // the diagonal between the lower-right and upper-left corners.
+            contents: bytemuck::cast_slice(&[0u16, 1, 2, 2, 1, 3]),
             usage: wgpu::BufferUsages::INDEX,
         });
 
@@ -230,6 +235,7 @@ impl DesktopRenderer {
             instance_capacity: INITIAL_INSTANCE_CAPACITY,
             pressed: None,
             counter: 0,
+            fonts: None,
         })
     }
 
@@ -297,7 +303,58 @@ impl DesktopRenderer {
             });
         }
 
-        // Grow the instance buffer if a frame has more nodes than it can hold.
+        self.present(&instances, wgpu::Color { r: 0.1, g: 0.1, b: 0.1, a: 1.0 })
+    }
+
+    /// Draw the actual Android/desktop shared Angular view styles and content.
+    pub(crate) fn render_tree(
+        &mut self, tree: &LocalViewTree, scale: f32, scroll_y: f32,
+    ) -> Result<(), String> {
+        if self.fonts.is_none() {
+            self.fonts = Some(load_fonts()?);
+        }
+        let (regular, bold) = self.fonts.as_ref().expect("fonts loaded");
+        let mut instances = Vec::new();
+        let mut stack = vec![1];
+        while let Some(id) = stack.pop() {
+            let Some(node) = tree.node(id) else { continue };
+            stack.extend(node.children.iter().rev().copied());
+            let mut scene = Scene {
+                instances: &mut instances, scale, scroll_y,
+                width: self.size.width, height: self.size.height,
+            };
+            if node.width <= 0.0 || node.height <= 0.0
+                || node.y + node.height <= scroll_y
+                || node.y - scroll_y >= self.size.height as f32 / scale
+            {
+                continue;
+            }
+            let bounds = [node.x, node.y, node.width, node.height];
+            if let Some(color) = style_color(node, "backgroundColor") {
+                scene.background(bounds, style_px(node, "borderRadius", 0.0), color);
+            }
+            if node.view_type == "Custom:na-candlestick" {
+                scene.candles(node, regular);
+            }
+            if let Some(text) = node.text.as_deref().filter(|text| !text.is_empty()) {
+                let button = node.view_type == "Button";
+                let color = style_color(node, "color").unwrap_or_else(|| {
+                    hex_color(if button { "#FFFFFF" } else { "#172E27" }).unwrap()
+                });
+                let weight = node.props.styles.get("fontWeight").map(String::as_str);
+                let font = if button || matches!(weight, Some("bold" | "600" | "700" | "800" | "900")) {
+                    bold.as_ref().unwrap_or(regular)
+                } else {
+                    regular
+                };
+                scene.text(bounds, text, font, style_px(node, "fontSize", 14.0), color, button);
+            }
+        }
+        let [r, g, b, _] = hex_color("#EAF2EE").unwrap();
+        self.present(&instances, wgpu::Color { r: r.into(), g: g.into(), b: b.into(), a: 1.0 })
+    }
+
+    fn present(&mut self, instances: &[RectUniform], clear: wgpu::Color) -> Result<(), String> {
         if instances.len() > self.instance_capacity {
             let mut capacity = self.instance_capacity.max(1);
             while capacity < instances.len() {
@@ -307,12 +364,21 @@ impl DesktopRenderer {
             self.instance_capacity = capacity;
         }
         self.queue
-            .write_buffer(&self.instance_buffer, 0, bytemuck::cast_slice(&instances));
+            .write_buffer(&self.instance_buffer, 0, bytemuck::cast_slice(instances));
 
-        let frame = self
-            .surface
-            .get_current_texture()
-            .map_err(|e| format!("Failed to acquire surface texture: {e}"))?;
+        let frame = match self.surface.get_current_texture() {
+            Ok(frame) => frame,
+            Err(wgpu::SurfaceError::Timeout) => return Ok(()),
+            Err(wgpu::SurfaceError::Lost | wgpu::SurfaceError::Outdated) => {
+                self.surface.configure(&self.device, &self.config);
+                match self.surface.get_current_texture() {
+                    Ok(frame) => frame,
+                    Err(wgpu::SurfaceError::OutOfMemory) => return Err("Desktop GPU is out of memory".into()),
+                    Err(_) => return Ok(()),
+                }
+            }
+            Err(error) => return Err(format!("Failed to acquire surface texture: {error}")),
+        };
 
         let view = frame.texture.create_view(&wgpu::TextureViewDescriptor::default());
 
@@ -329,12 +395,7 @@ impl DesktopRenderer {
                     view: &view,
                     resolve_target: None,
                     ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color {
-                            r: 0.1,
-                            g: 0.1,
-                            b: 0.1,
-                            a: 1.0,
-                        }),
+                        load: wgpu::LoadOp::Clear(clear),
                         store: wgpu::StoreOp::Store,
                     },
                 })],
@@ -377,6 +438,164 @@ fn rect_to_ndc(
         width / w * 2.0,
         height / h * 2.0,
     ]
+}
+
+fn load_fonts() -> Result<(FontVec, Option<FontVec>), String> {
+    fn load(pattern: &str, windows_file: &str, mac_file: &str) -> Option<FontVec> {
+        let path = if cfg!(target_os = "linux") {
+            let result = std::process::Command::new("fc-match")
+                .args(["-f", "%{file}", pattern]).output().ok()?;
+            if !result.status.success() {
+                return None;
+            }
+            std::path::PathBuf::from(String::from_utf8(result.stdout).ok()?)
+        } else if cfg!(target_os = "windows") {
+            std::path::PathBuf::from(std::env::var_os("WINDIR")?).join("Fonts").join(windows_file)
+        } else {
+            std::path::PathBuf::from("/System/Library/Fonts/Supplemental").join(mac_file)
+        };
+        FontVec::try_from_vec(std::fs::read(path).ok()?).ok()
+    }
+    let regular = load("sans", "segoeui.ttf", "Arial.ttf").ok_or("No desktop sans-serif font found")?;
+    let mut bold = load("sans:weight=bold", "segoeuib.ttf", "Arial Bold.ttf");
+    if let Some(font) = bold.as_mut() {
+        font.set_variation(b"wght", 700.0);
+    }
+    Ok((regular, bold))
+}
+
+fn style_px(node: &LocalViewNode, key: &str, fallback: f32) -> f32 {
+    node.props.styles.get(key)
+        .and_then(|value| value.trim_end_matches("px").parse::<f32>().ok())
+        .filter(|value| value.is_finite() && *value >= 0.0)
+        .unwrap_or(fallback)
+}
+
+fn style_color(node: &LocalViewNode, key: &str) -> Option<[f32; 4]> {
+    hex_color(node.props.styles.get(key)?)
+}
+
+fn hex_color(value: &str) -> Option<[f32; 4]> {
+    let hex = value.strip_prefix('#')?;
+    if hex.len() != 6 || !hex.is_ascii() {
+        return None;
+    }
+    let channel = |start| {
+        let srgb = f32::from(u8::from_str_radix(&hex[start..start + 2], 16).ok()?) / 255.0;
+        Some(if srgb <= 0.04045 { srgb / 12.92 } else { ((srgb + 0.055) / 1.055).powf(2.4) })
+    };
+    Some([channel(0)?, channel(2)?, channel(4)?, 1.0])
+}
+
+struct Scene<'a> {
+    instances: &'a mut Vec<RectUniform>,
+    scale: f32,
+    scroll_y: f32,
+    width: u32,
+    height: u32,
+}
+
+impl Scene<'_> {
+    fn rect(&mut self, [x, y, w, h]: [f32; 4], color: [f32; 4]) {
+        if w <= 0.0 || h <= 0.0 {
+            return;
+        }
+        let sx = self.scale / self.width.max(1) as f32;
+        let sy = self.scale / self.height.max(1) as f32;
+        self.instances.push(RectUniform {
+            rect: [(2.0 * x + w) * sx - 1.0, 1.0 - (2.0 * (y - self.scroll_y) + h) * sy, w * sx, h * sy],
+            color,
+        });
+    }
+
+    fn background(&mut self, [x, y, w, h]: [f32; 4], radius: f32, color: [f32; 4]) {
+        let r = radius.min(w / 2.0).min(h / 2.0);
+        self.rect([x, y + r, w, h - 2.0 * r], color);
+        let steps = (r * self.scale).ceil() as u32;
+        for row in 0..steps {
+            let step = r / steps as f32;
+            let distance = r - (row as f32 + 0.5) * step;
+            let inset = r - (r * r - distance * distance).sqrt();
+            self.rect([x + inset, y + row as f32 * step, w - 2.0 * inset, step], color);
+            self.rect([x + inset, y + h - (row + 1) as f32 * step, w - 2.0 * inset, step], color);
+        }
+    }
+
+    fn text(&mut self, [x, y, width, height]: [f32; 4], text: &str, font: &FontVec,
+            size: f32, color: [f32; 4], centered: bool) {
+        let scale = self.scale;
+        let scaled = font.as_scaled(font.pt_to_px_scale(size * 0.75 * scale).unwrap_or((size * scale).into()));
+        let width_px = width * scale;
+        let mut glyphs = Vec::new();
+        let mut advance = 0.0;
+        let mut previous = None;
+        for ch in text.chars().take_while(|ch| *ch != '\n') {
+            let id = scaled.glyph_id(ch);
+            let kern = previous.map_or(0.0, |previous| scaled.kern(previous, id));
+            let next = advance + kern + scaled.h_advance(id);
+            if next > width_px {
+                break;
+            }
+            glyphs.push((id, advance + kern));
+            advance = next;
+            previous = Some(id);
+        }
+        let start = x * scale + if centered { (width_px - advance) / 2.0 } else { 0.0 };
+        let baseline = (y + height / 2.0) * scale + (scaled.ascent() + scaled.descent()) / 2.0;
+        for (id, offset) in glyphs {
+            let glyph = id.with_scale_and_position(scaled.scale(), point(start + offset, baseline));
+            if let Some(outline) = font.outline_glyph(glyph) {
+                let bounds = outline.px_bounds();
+                outline.draw(|col, row, coverage| {
+                    if coverage > 0.04 {
+                        self.rect([
+                            (bounds.min.x + col as f32) / scale,
+                            (bounds.min.y + row as f32) / scale,
+                            1.0 / scale, 1.0 / scale,
+                        ], [color[0], color[1], color[2], color[3] * coverage]);
+                    }
+                });
+            }
+        }
+    }
+
+    fn candles(&mut self, node: &LocalViewNode, font: &FontVec) {
+        #[derive(serde::Deserialize)]
+        struct Bar { o: f64, h: f64, l: f64, c: f64 }
+        #[derive(serde::Deserialize)]
+        struct Quote { bars: Vec<Bar> }
+
+        let bounds = [node.x, node.y, node.width, node.height];
+        self.background(bounds, 10.0, hex_color("#F1F6F3").unwrap());
+        let quote = node.props.properties.get("attr:bars").and_then(|value| value.as_str())
+            .and_then(|json| serde_json::from_str::<Quote>(json).ok());
+        let Some(quote) = quote.filter(|quote| !quote.bars.is_empty()) else {
+            self.text(bounds, "No candles available", font, 13.0, hex_color("#4E655D").unwrap(), true);
+            return;
+        };
+        let high = quote.bars.iter().map(|bar| bar.h).fold(f64::NEG_INFINITY, f64::max);
+        let low = quote.bars.iter().map(|bar| bar.l).fold(f64::INFINITY, f64::min);
+        let range = (high - low).max(0.01);
+        let plot_height = (node.height - 30.0).max(1.0);
+        let plot_width = (node.width - 24.0).max(1.0);
+        let top = node.y + 15.0;
+        let left = node.x + 12.0;
+        let price_y = |price: f64| top + ((high - price) / range).clamp(0.0, 1.0) as f32 * plot_height;
+        for step in 0..=4 {
+            self.rect([left, top + step as f32 * plot_height / 4.0, plot_width, 1.0], hex_color("#D8E6DF").unwrap());
+        }
+        let spacing = plot_width / quote.bars.len() as f32;
+        let body = (spacing * 0.58).min(24.0);
+        for (i, bar) in quote.bars.iter().enumerate() {
+            let center = left + (i as f32 + 0.5) * spacing;
+            let color = hex_color(if bar.c >= bar.o { "#17604D" } else { "#B53A35" }).unwrap();
+            let open = price_y(bar.o);
+            let close = price_y(bar.c);
+            let high = price_y(bar.h);
+            self.rect([center - 0.5, high, 1.0, (price_y(bar.l) - high).max(1.0)], color);
+            self.rect([center - body / 2.0, open.min(close), body, (open - close).abs().max(2.0)], color);
+        }
+    }
 }
 
 /// Deterministic, distinct color per demo node id so each rectangle is

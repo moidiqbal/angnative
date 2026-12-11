@@ -194,6 +194,29 @@ impl LocalViewTree {
         self.order.iter().filter_map(move |id| self.nodes.get(id))
     }
 
+    /// Convert Taffy's parent-relative rectangles to window coordinates.
+    /// Detached nodes keep no drawable area until they rejoin the root.
+    pub(crate) fn apply_runtime_layout(&mut self, layout: &angnative_host_layout::LayoutResult) -> f32 {
+        let rects: HashMap<_, _> = layout.nodes.iter().map(|rect| (rect.node_id, rect)).collect();
+        for node in self.nodes.values_mut() {
+            node.width = 0.0;
+            node.height = 0.0;
+        }
+        let mut pending = vec![(1, 16.0, 16.0)];
+        let mut bottom = 0.0_f32;
+        while let Some((id, parent_x, parent_y)) = pending.pop() {
+            if let (Some(node), Some(rect)) = (self.nodes.get_mut(&id), rects.get(&id)) {
+                node.x = parent_x + rect.x;
+                node.y = parent_y + rect.y;
+                node.width = rect.width;
+                node.height = rect.height;
+                bottom = bottom.max(node.y + node.height - 16.0);
+                pending.extend(node.children.iter().map(|child| (*child, node.x, node.y)));
+            }
+        }
+        bottom
+    }
+
     /// Number of retained nodes.
     pub fn len(&self) -> usize {
         self.nodes.len()

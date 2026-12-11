@@ -1,6 +1,11 @@
 # Rust
 target/
 **/*.rs.bk
+/crates/angnative-desktop/rpmbuild/BUILD/
+/crates/angnative-desktop/rpmbuild/BUILDROOT/
+/crates/angnative-desktop/rpmbuild/RPMS/
+/crates/angnative-desktop/rpmbuild/SOURCES/
+/crates/angnative-desktop/rpmbuild/SRPMS/
 # Cargo.lock is intentionally committed for reproducible builds.
 
 # Generated native libraries — rebuild with scripts/build-android-native.ps1

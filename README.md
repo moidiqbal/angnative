@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/moidiqbal/angnative/releases/tag/v0.11.0"><img src="https://img.shields.io/badge/release-v0.11.0-brightgreen?style=for-the-badge" alt="Release"/></a>
+  <a href="https://github.com/moidiqbal/angnative/releases/tag/v0.17.1"><img src="https://img.shields.io/badge/release-v0.17.1-brightgreen?style=for-the-badge" alt="Release"/></a>
   <a href="https://github.com/moidiqbal/angnative/actions/workflows/ci.yml"><img src="https://github.com/moidiqbal/angnative/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
   <a href="https://angular.dev"><img src="https://img.shields.io/badge/Angular-22%2B-DD0031?style=for-the-badge&logo=angular&logoColor=white" alt="Angular"/></a>
   <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/Rust-nightly-orange?style=for-the-badge&logo=rust&logoColor=white" alt="Rust"/></a>
@@ -18,7 +18,7 @@
   <a href="https://github.com/moidiqbal/angnative/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="License"/></a>
 </p>
 
-> **Latest release: [`v0.11.0`](docs/releases/v0.11.0.md)** — Phase 0.11: ThemeSwitch resolver/consumer, validated payloads for all promoted primitives, and a typed capability-probe envelope. Builds on v0.10.0 and the hosted docs portal at https://moidiqbal.github.io/angnative/. No new device claim: the test device was detached. iOS Simulator verified by Ammar ([evidence](docs/evidence/IOS-SIMULATOR.md)); physical iPhone pending.
+> **Latest release [`v0.17.1`](docs/releases/v0.17.1.md)** fixes Market Pulse rendering on Linux and provides a Fedora 46 RPM with the dashboard bundled.
 
 ---
 
