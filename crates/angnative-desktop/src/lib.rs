@@ -23,9 +23,10 @@ pub mod renderer;
 pub mod bridge;
 pub mod app;
 pub mod view_tree;
+mod market_feed;
 
 pub use window::AngNativeDesktop;
 pub use renderer::DesktopRenderer;
 pub use bridge::DesktopBridge;
-pub use app::DemoApp;
+pub use app::{DemoApp, MarketPulseApp};
 pub use view_tree::{LocalViewNode, LocalViewTree};

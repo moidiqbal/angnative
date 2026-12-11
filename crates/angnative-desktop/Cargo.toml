@@ -1,6 +1,6 @@
 [package]
 name = "angnative-desktop"
-version.workspace = true
+version = "0.17.1"
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
@@ -13,8 +13,11 @@ log.workspace = true
 angnative-host-core = { path = "../angnative-host-core" }
 angnative-host-layout = { path = "../angnative-host-layout" }
 angnative-host-view = { path = "../angnative-host-view" }
+angnative-host-engine = { path = "../angnative-host-engine" }
+angnative-runtime-bridge = { path = "../angnative-runtime-bridge" }
 winit = "0.29"
 wgpu = "0.20"
 raw-window-handle = "0.6"
 bytemuck = "1.16"
+ab_glyph = "0.2"
 pollster = "0.3"
