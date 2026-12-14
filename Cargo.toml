@@ -1,7 +1,6 @@
 [workspace]
 resolver = "2"
 members = [
-    # "crates/angnative-core",  # legacy; no lib.rs
     "crates/angnative-host-core",
     "crates/angnative-host-layout",
     "crates/angnative-host-view",
@@ -10,11 +9,11 @@ members = [
     "crates/angnative-services-core",
     "crates/angnative-desktop",
     "crates/angnative-runtime-bridge",
-    # The crates below are planned (TaskList.txt Phase 2/3) but not yet created.
-    # They will be added here as they are implemented - one at a time, verified.
-    # "crates/angnative-compiler",
-    # "crates/angnative-runtime",
-    # "crates/angnative-android",
+    "crates/angnative-inspector",
+    "crates/angnative-profiler",
+    "crates/angnative-wasm",
+    "crates/angnative-ai",
+    "crates/angnative-services-core",
 ]
 
 [workspace.package]
@@ -27,16 +26,38 @@ repository = "https://github.com/angnative/angnative"
 # Release profile optimized for size — LTO + single codegen unit for the
 # 1 MB per-platform stripped+LTO budget (identity D-8 / TaskList R8).
 [profile.release]
-opt-level = "z"           # Optimize for binary size
-lto = "fat"               # Link-time optimization across the whole crate graph
-codegen-units = 1         # Better optimization at the cost of compile time
-panic = "abort"           # Smaller binaries (no unwind tables)
-strip = true              # Strip symbols from release binaries
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
 
 [workspace.dependencies]
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "1.0"
 log = "0.4"
+env_logger = "0.11"
 taffy = { version = "0.16.0", features = ["serde"] }
 rquickjs = { version = "0.14", features = ["classes", "chrono"] }
+tokio = { version = "1.0", features = ["full"] }
+tokio-tungstenite = "0.21"
+uuid = { version = "1.0", features = ["v4", "serde"] }
+anyhow = "1.0"
+parking_lot = "0.12"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+wasmtime = { version = "52.0.0-rc.1", features = ["component-model"] }
+wasmtime-wasi = { version = "52.0.0-rc.1", features = ["p2"] }
+burn = { version = "0.15", features = ["ndarray"] }
+candle-core = { version = "0.6", features = ["cuda", "metal"] }
+candle-nn = "0.6"
+candle-transformers = "0.6"
+tokenizers = "0.15"
+ort = { version = "2.0.0-rc.15", features = ["ndarray"] }
+llama-cpp-2 = { version = "0.1", features = ["metal", "cuda"] }
+async_trait = { version = "0.1", package = "async-trait" }
+
+[profile.dev]
+opt-level = 1
+debug = true

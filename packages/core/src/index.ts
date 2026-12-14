@@ -31,3 +31,29 @@ export {
   type AnimationHost,
   type NativeAnimationPlayer,
 } from './animation';
+
+export {
+  DEFAULT_TAILWIND_THEME,
+  DEFAULT_TAILWIND_CONFIG,
+  getNaCssApi,
+  naCssCreateNode,
+  naCssSetStyles,
+  naCssAppendChild,
+  naCssComputeLayout,
+  naCssGetLayout,
+  naCssRemoveNode,
+  naTailwindCompile,
+  naTailwindConfigure,
+  applyTailwindClasses,
+  applyNativeCss,
+} from './native-css-engine';
+
+export type {
+  NativeCssEngine,
+  TailwindEngine,
+  NaCssApi,
+  NaStyleProperty,
+  NaLayoutResult,
+  TailwindTheme,
+  TailwindConfig,
+} from './native-css-engine';

@@ -11,6 +11,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./native": {
+      "types": "./dist/native/na-formly-native.component.d.ts",
+      "default": "./dist/native/na-formly-native.component.js"
     }
   },
   "files": ["dist/**"],

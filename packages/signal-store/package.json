@@ -15,6 +15,10 @@
     "./rxjs-interop": {
       "types": "./dist/rxjs-interop/index.d.ts",
       "default": "./dist/rxjs-interop/index.js"
+    },
+    "./native": {
+      "types": "./dist/signal-store-native.d.ts",
+      "default": "./dist/signal-store-native.js"
     }
   },
   "files": ["dist/**"],

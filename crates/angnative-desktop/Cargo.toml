@@ -1,15 +1,17 @@
 [package]
 name = "angnative-desktop"
 version = "0.17.1"
-edition.workspace = true
-authors.workspace = true
-license.workspace = true
+edition = "2021"
+authors = ["AngNative Team"]
+license = "MIT"
+repository = "https://github.com/angnative/angnative"
+description = "AngNative Desktop Shell - Windows/macOS/Linux native desktop application"
 
 [dependencies]
-serde.workspace = true
-serde_json.workspace = true
-thiserror.workspace = true
-log.workspace = true
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+log = { workspace = true }
 angnative-host-core = { path = "../angnative-host-core" }
 angnative-host-layout = { path = "../angnative-host-layout" }
 angnative-host-view = { path = "../angnative-host-view" }
@@ -21,3 +23,14 @@ raw-window-handle = "0.6"
 bytemuck = "1.16"
 ab_glyph = "0.2"
 pollster = "0.3"
+anyhow = "1.0"
+tokio = { workspace = true, features = ["full"] }
+
+[package.metadata.rpm]
+package = "angnative-desktop"
+
+[package.metadata.rpm.cargo]
+buildflags = ["--release"]
+
+[package.metadata.rpm.targets]
+angnative-desktop = { path = "/usr/bin/angnative-desktop" }

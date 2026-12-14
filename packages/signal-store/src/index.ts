@@ -4,9 +4,13 @@
  * @ngrx/signals compatible state management with devtools bridge.
  */
 
-// Core signals
+// Native @ngrx/signals compatible SignalStore (primary API)
 export {
-  Signal,
+  signalStore,
+  signalStoreFeature,
+  provideSignalStoreFeature,
+  isWritableSignal,
+  isComputedSignal,
   signal,
   computed,
   effect,
@@ -15,12 +19,35 @@ export {
   SIGNAL_STORE,
   provideSignalStore,
   injectSignalStore,
-} from './signal.js';
+} from './signal-store-native.js';
 
 export type {
+  Signal,
+  WritableSignal,
   ComputedOptions,
   EffectCallback,
   EffectCleanup,
+  SignalStore,
+  SignalStoreConfig,
+} from './signal-store-native.js';
+
+// Legacy class-based signals (deprecated, use native API above)
+export {
+  Signal as LegacySignal,
+  signal as legacySignal,
+  computed as legacyComputed,
+  effect as legacyEffect,
+  untracked as legacyUntracked,
+  batch as legacyBatch,
+  SIGNAL_STORE as LEGACY_SIGNAL_STORE,
+  provideSignalStore as provideLegacySignalStore,
+  injectSignalStore as injectLegacySignalStore,
+} from './signal.js';
+
+export type {
+  ComputedOptions as LegacyComputedOptions,
+  EffectCallback as LegacyEffectCallback,
+  EffectCleanup as LegacyEffectCleanup,
 } from './signal.js';
 
 // Entity management

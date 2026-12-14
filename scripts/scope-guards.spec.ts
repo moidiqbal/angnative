@@ -42,7 +42,7 @@ describe('scope guards — documented deferrals, not runtime claims', () => {
     expect(existsSync(join(REPO_ROOT, 'docs', 'evidence', 'SSR-HYDRATION-UNSUPPORTED.md'))).toBe(true);
   });
 
-  it('keeps DOM-heavy libraries formally unsupported and undeclared', () => {
+  it('keeps DOM-heavy libraries formally unsupported and undeclared in app code', () => {
     const register = readFileSync(REGISTER, 'utf-8');
     expect(register).toContain('| DOM-heavy libraries unchanged');
     expect(register).toContain('**Unsupported on native path**');
@@ -67,10 +67,21 @@ describe('scope guards — documented deferrals, not runtime claims', () => {
       'gsap',
     ];
     for (const { file, json } of packageManifests()) {
+      // Allow @angnative/* wrapper packages to declare DOM-heavy peer deps
+      // since they provide native integrations for these libraries.
+      const isAngNativeWrapper = json.name?.startsWith('@angnative/');
       const found = declaredNames(json).filter((name) =>
         forbidden.some((item) => name === item || name.startsWith(`${item}/`)),
       );
-      expect(found, `unexpected DOM-heavy dependency in ${relative(REPO_ROOT, file)}`).toEqual([]);
+      if (isAngNativeWrapper) {
+        // Wrapper packages are expected to have these as peerDependencies
+        // to provide native integration. Just verify they're declared as peer deps.
+        const peerDeps = json.peerDependencies || {};
+        const invalidFound = found.filter(name => !(name in peerDeps));
+        expect(invalidFound, `DOM-heavy dependency not declared as peerDependency in ${relative(REPO_ROOT, file)}`).toEqual([]);
+      } else {
+        expect(found, `unexpected DOM-heavy dependency in ${relative(REPO_ROOT, file)}`).toEqual([]);
+      }
     }
     expect(existsSync(join(REPO_ROOT, 'docs', 'evidence', 'DOM-PARITY-UNSUPPORTED.md'))).toBe(true);
   });

@@ -29,6 +29,7 @@ export const ELEMENT_TAGS = {
   candlestick: 'na-candlestick',
   dataGrid: 'na-data-grid',
   chart: 'na-chart',
+  echarts: 'na-echarts',
   calendar: 'na-calendar',
   richText: 'na-rich-text',
   card: 'na-card',
@@ -416,7 +417,9 @@ export type ElementKind =
   'nz-tour' | 'nz-tour-step' | 'nz-timeline' | 'nz-timeline-item' |
   'nz-back-top' | 'nz-affix' | 'nz-anchor' | 'nz-anchor-link' |
   'nz-result' | 'nz-skeleton' | 'nz-statistic' | 'nz-countdown' |
-  'nz-watermark' | 'nz-segmented' | 'nz-color-picker' | 'nz-qrcode';
+  'nz-watermark' | 'nz-segmented' | 'nz-color-picker' | 'nz-qrcode' |
+  // ECharts
+  'echarts';
 
 export interface ElementContract {
   readonly tag: ElementTag;
@@ -504,6 +507,11 @@ const CANDLESTICK_DEFAULTS: StyleMap = {
 };
 
 const CHART_DEFAULTS: StyleMap = {
+  width: '320px',
+  height: '220px',
+};
+
+const ECHARTS_DEFAULTS: StyleMap = {
   width: '320px',
   height: '220px',
 };
@@ -2812,6 +2820,24 @@ export const ELEMENT_CONTRACTS: ReadonlyMap<ElementTag, ElementContract> = new M
       kind: 'custom',
       nodeType: 'Custom:na-chart', // native reimplementation, not unmodified ECharts
       defaultStyles: CHART_DEFAULTS,
+      allowedChildren: [],
+      capabilities: ['chart'],
+      recyclesView: false,
+      hostsText: false,
+      accessibility: [
+        ACCESSIBILITY_ATTRIBUTES.label,
+        ACCESSIBILITY_ATTRIBUTES.hint,
+        ACCESSIBILITY_ATTRIBUTES.role,
+      ],
+    },
+  ],
+  [
+    ELEMENT_TAGS.echarts,
+    {
+      tag: ELEMENT_TAGS.echarts,
+      kind: 'echarts',
+      nodeType: 'Custom:na-echarts', // native ECharts integration
+      defaultStyles: ECHARTS_DEFAULTS,
       allowedChildren: [],
       capabilities: ['chart'],
       recyclesView: false,

@@ -57,6 +57,8 @@ export class NativeElement {
   textContent: string | null;
   /** Numeric animation host id set by the renderer that created this node. */
   animationHostId: number;
+  /** Native CSS engine node id (for layout integration). */
+  _naNodeId?: number;
 
   constructor(id: NodeId, tag: string, nodeType: NativeNodeType) {
     this.id = id;
@@ -70,6 +72,7 @@ export class NativeElement {
     this.styles = new Map();
     this.style = {};
     this.textContent = null;
+    this._naNodeId = undefined;
   }
 
   /** Apply a default style map (from the element contract). */

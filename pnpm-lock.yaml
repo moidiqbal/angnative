@@ -502,6 +502,9 @@ importers:
         specifier: workspace:*
         version: link:../core
     devDependencies:
+      '@angnative/testing':
+        specifier: workspace:*
+        version: link:../testing
       '@angular/core':
         specifier: 22.3.0
         version: 22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)

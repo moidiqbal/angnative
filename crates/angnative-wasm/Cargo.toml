@@ -1,0 +1,18 @@
+[package]
+name = "angnative-wasm"
+version = "0.17.0"
+edition = "2021"
+license = "MIT"
+description = "WebAssembly integration for AngNative - wasmtime component model in host-engine"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = "1.0"
+thiserror = { workspace = true }
+angnative-core = { path = "../angnative-core" }
+angnative-host-engine = { path = "../angnative-host-engine" }
+
+[dev-dependencies]
+tokio-test = "0.4"
+serde_json = { workspace = true }

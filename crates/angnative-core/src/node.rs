@@ -54,3 +54,35 @@ impl ViewNode {
         }
     }
 }
+
+/// Registry for managing element references by ID.
+#[derive(Debug, Default)]
+pub struct ElementRegistry {
+    elements: std::collections::HashMap<NodeId, ViewNode>,
+}
+
+impl ElementRegistry {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn register(&mut self, node: ViewNode) {
+        self.elements.insert(node.id, node);
+    }
+
+    pub fn get(&self, id: NodeId) -> Option<&ViewNode> {
+        self.elements.get(&id)
+    }
+
+    pub fn get_mut(&mut self, id: NodeId) -> Option<&mut ViewNode> {
+        self.elements.get_mut(&id)
+    }
+
+    pub fn remove(&mut self, id: NodeId) -> Option<ViewNode> {
+        self.elements.remove(&id)
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (&NodeId, &ViewNode)> {
+        self.elements.iter()
+    }
+}
