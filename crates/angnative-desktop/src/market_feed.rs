@@ -4,6 +4,7 @@ use angnative_runtime_bridge::RuntimeBridge;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap};
+#[cfg(not(target_os = "ios"))]
 use std::process::Command;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -164,6 +165,23 @@ fn fetch(request: &str) -> Result<String, String> {
     historical(timeframe)
 }
 
+#[cfg(target_os = "ios")]
+fn coinbase<T: serde::de::DeserializeOwned>(resource: &str) -> Result<T, String> {
+    let agent = ureq::AgentBuilder::new()
+        .timeout_connect(Duration::from_secs(5))
+        .timeout(Duration::from_secs(12))
+        .user_agent("angnative-marketpulse/1")
+        .build();
+    let body = agent
+        .get(&format!("https://api.exchange.coinbase.com/products/BTC-USD/{resource}"))
+        .call()
+        .map_err(|error| error.to_string())?
+        .into_string()
+        .map_err(|error| error.to_string())?;
+    serde_json::from_str(&body).map_err(|error| error.to_string())
+}
+
+#[cfg(not(target_os = "ios"))]
 fn coinbase<T: serde::de::DeserializeOwned>(resource: &str) -> Result<T, String> {
     let response = Command::new("curl")
         .args([

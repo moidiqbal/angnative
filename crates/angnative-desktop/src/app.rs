@@ -486,7 +486,7 @@ pub struct MarketPulseApp {
 impl MarketPulseApp {
     /// Create a new MarketPulse app.
     pub async fn new(
-        event_loop: &winit::event_loop::EventLoop<()>,
+        event_loop: &winit::event_loop::EventLoopWindowTarget<()>,
         bytecode_path: std::path::PathBuf,
     ) -> Result<Self, String> {
         eprintln!("[MarketPulseApp] Creating desktop window...");

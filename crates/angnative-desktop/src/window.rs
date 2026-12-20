@@ -36,12 +36,19 @@ pub struct AngNativeDesktop {
 
 impl AngNativeDesktop {
     /// Create a new desktop window.
-    pub async fn new(event_loop: &winit::event_loop::EventLoop<()>) -> Result<Self, String> {
-        let window = WindowBuilder::new()
-            .with_title("AngNative Desktop")
-            .with_inner_size(winit::dpi::LogicalSize::new(900.0, 820.0))
-            .with_min_inner_size(winit::dpi::LogicalSize::new(320.0, 360.0))
-            .with_resizable(true)
+    pub async fn new(event_loop: &winit::event_loop::EventLoopWindowTarget<()>) -> Result<Self, String> {
+        let builder = WindowBuilder::new().with_title("AngNative Desktop");
+        // On iOS the window fills the screen; a requested size would be
+        // applied literally and overflow the display.
+        let builder = if cfg!(target_os = "ios") {
+            builder
+        } else {
+            builder
+                .with_inner_size(winit::dpi::LogicalSize::new(900.0, 820.0))
+                .with_min_inner_size(winit::dpi::LogicalSize::new(320.0, 360.0))
+                .with_resizable(true)
+        };
+        let window = builder
             .build(event_loop)
             .map_err(|e| format!("Failed to create window: {e}"))?;
 
@@ -188,7 +195,19 @@ impl AngNativeDesktop {
         if size.width == 0 || size.height == 0 {
             return Ok(());
         }
-        self.renderer.render_tree(&self.view_tree, self.window.scale_factor() as f32, self.scroll_y)
+        let offset = self.scroll_y - self.safe_area_top();
+        self.renderer.render_tree(&self.view_tree, self.window.scale_factor() as f32, offset)
+    }
+
+    /// Logical distance from the top of the drawable to the safe area (the
+    /// status bar / Dynamic Island on iOS; zero on desktop).
+    fn safe_area_top(&self) -> f32 {
+        if !cfg!(target_os = "ios") {
+            return 0.0;
+        }
+        self.window.inner_position()
+            .map(|position| position.y as f32 / self.window.scale_factor() as f32)
+            .unwrap_or(0.0)
     }
 
     pub(crate) fn scroll(&mut self, delta: f32) {
@@ -200,7 +219,7 @@ impl AngNativeDesktop {
     /// Dispatch a press to the native button under the physical cursor.
     pub fn on_click(&mut self, x: f32, y: f32) {
         let scale = self.window.scale_factor() as f32;
-        let (x, y) = (x / scale, y / scale + self.scroll_y);
+        let (x, y) = (x / scale, y / scale + self.scroll_y - self.safe_area_top());
         let id = self.view_tree.nodes().filter(|node| {
             node.view_type == "Button" && node.width > 0.0 && node.height > 0.0
                 && x >= node.x && x < node.x + node.width

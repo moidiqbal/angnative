@@ -63,8 +63,15 @@ impl DesktopBridge {
     /// Load and run an Angular app from bytecode file.
     pub fn load_angular_app(&mut self, bytecode_path: &Path) -> Result<(), String> {
         let bridge = self.runtime_bridge.as_mut().ok_or("Runtime not initialized. Call init_runtime() first.")?;
-        let bytecode = std::fs::read(bytecode_path).map_err(|e| e.to_string())?;
-        bridge.load_bytecode(&bytecode).map_err(|e| e.to_string())?;
+        // QuickJS bytecode is tied to the target that wrote it, so iOS ships
+        // the JavaScript bundle and compiles it on device.
+        if bytecode_path.extension().is_some_and(|ext| ext == "js") {
+            let source = std::fs::read_to_string(bytecode_path).map_err(|e| e.to_string())?;
+            bridge.load_script(&source).map_err(|e| e.to_string())?;
+        } else {
+            let bytecode = std::fs::read(bytecode_path).map_err(|e| e.to_string())?;
+            bridge.load_bytecode(&bytecode).map_err(|e| e.to_string())?;
+        }
         Ok(())
     }
 

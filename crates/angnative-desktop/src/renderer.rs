@@ -10,7 +10,7 @@
  */
 
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
-use ab_glyph::{point, Font, FontVec, ScaleFont, VariableFont};
+use ab_glyph::{point, Font, FontVec, ScaleFont};
 use crate::{LocalViewNode, LocalViewTree};
 use wgpu::util::DeviceExt;
 use winit::window::Window;
@@ -92,7 +92,9 @@ pub struct DesktopRenderer {
 impl DesktopRenderer {
     /// Create a new renderer for the given window.
     pub async fn new(window: &Window) -> Result<Self, String> {
-        let size = window.inner_size();
+        // On iOS winit reports the safe area as the inner size, but the
+        // drawable covers the whole screen.
+        let size = if cfg!(target_os = "ios") { window.outer_size() } else { window.inner_size() };
 
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
             backends: wgpu::Backends::PRIMARY,
@@ -440,7 +442,9 @@ fn rect_to_ndc(
     ]
 }
 
+#[cfg(not(target_os = "ios"))]
 fn load_fonts() -> Result<(FontVec, Option<FontVec>), String> {
+    use ab_glyph::VariableFont;
     fn load(pattern: &str, windows_file: &str, mac_file: &str) -> Option<FontVec> {
         let path = if cfg!(target_os = "linux") {
             let result = std::process::Command::new("fc-match")
@@ -461,6 +465,36 @@ fn load_fonts() -> Result<(FontVec, Option<FontVec>), String> {
     if let Some(font) = bold.as_mut() {
         font.set_variation(b"wght", 700.0);
     }
+    Ok((regular, bold))
+}
+
+/// iOS: read Helvetica from the system font collection. In the Simulator the
+/// iOS system root lives under `IPHONE_SIMULATOR_ROOT`.
+#[cfg(target_os = "ios")]
+fn load_fonts() -> Result<(FontVec, Option<FontVec>), String> {
+    let roots = [
+        std::env::var("IPHONE_SIMULATOR_ROOT").ok(),
+        std::env::var("SIMULATOR_ROOT").ok(),
+        Some(String::new()),
+    ];
+    let data = roots.into_iter().flatten().find_map(|root| {
+        std::fs::read(format!("{root}/System/Library/Fonts/Core/Helvetica.ttc")).ok()
+    }).ok_or("No iOS system font found")?;
+    let count = ttf_parser::fonts_in_collection(&data).unwrap_or(1);
+    // iOS system collections often carry only Mac-platform (Roman) names,
+    // so compare the raw bytes as well as the decoded Unicode names.
+    let has_full_name = |index: u32, wanted: &str| -> bool {
+        let Ok(face) = ttf_parser::Face::parse(&data, index) else { return false };
+        face.names().into_iter()
+            .filter(|name| name.name_id == ttf_parser::name_id::FULL_NAME)
+            .any(|name| name.name == wanted.as_bytes() || name.to_string().as_deref() == Some(wanted))
+    };
+    let find = |wanted: &str| (0..count).find(|&i| has_full_name(i, wanted));
+    let regular_index = find("Helvetica").unwrap_or(0);
+    let regular = FontVec::try_from_vec_and_index(data.clone(), regular_index)
+        .map_err(|e| format!("Invalid iOS system font: {e}"))?;
+    let bold = find("Helvetica Bold")
+        .and_then(|index| FontVec::try_from_vec_and_index(data.clone(), index).ok());
     Ok((regular, bold))
 }
 
