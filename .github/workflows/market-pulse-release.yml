@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-26
+          - runner: macos-15
             target: apple
           - runner: windows-2025
             target: windows
@@ -68,7 +68,8 @@ jobs:
           cargo +stable build --release --locked -p angnative-desktop
           cp target/release/angnative-desktop.exe dist/windows/MarketPulse.exe
           cp dist/aot/market-pulse-bundle.js dist/windows/
-          tar.exe -a -cf "dist/release/MarketPulse-${version}-Windows-x64.zip" -C dist/windows .
+          python -m zipfile -c "dist/release/MarketPulse-${version}-Windows-x64.zip" \
+            dist/windows/MarketPulse.exe dist/windows/market-pulse-bundle.js
       - uses: actions/upload-artifact@v4
         with:
           name: market-pulse-${{ matrix.target }}
