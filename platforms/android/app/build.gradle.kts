@@ -14,8 +14,8 @@ android {
     applicationId = "com.angnative.app"
     minSdk = 24
     targetSdk = 34
-    versionCode = 1
-    versionName = "0.1.0"
+    versionCode = 1900
+    versionName = "0.19.0"
 
     // Device-side runtime-bridge tests (thread affinity, main-looper callbacks,
     // real AOT bundle boot). The Rust release profile uses panic="abort", so

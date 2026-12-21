@@ -22,10 +22,10 @@ fn market_pulse_bytecode_path() -> Result<PathBuf, String> {
     let exe_dir = std::env::current_exe()
         .ok()
         .and_then(|exe| exe.parent().map(PathBuf::from));
-    // iOS .app bundles are flat: the JS bundle sits next to the executable.
-    let ios_bundle = exe_dir
+    // iOS .app bundles and portable Windows ZIPs keep the JS beside the executable.
+    let adjacent_bundle = exe_dir
         .as_ref()
-        .filter(|_| cfg!(target_os = "ios"))
+        .filter(|_| cfg!(any(target_os = "ios", target_os = "windows")))
         .map(|dir| dir.join("market-pulse-bundle.js"));
     // macOS .app bundle: Contents/MacOS/<exe> -> Contents/Resources/
     let mac_bundle = exe_dir.map(|dir| dir.join("../Resources/market-pulse-bundle.qjsbc"));
@@ -34,7 +34,7 @@ fn market_pulse_bytecode_path() -> Result<PathBuf, String> {
         .join("../..")
         .join("dist/aot/market-pulse-bundle.qjsbc");
 
-    ios_bundle
+    adjacent_bundle
         .into_iter()
         .chain(mac_bundle)
         .chain([installed, development])

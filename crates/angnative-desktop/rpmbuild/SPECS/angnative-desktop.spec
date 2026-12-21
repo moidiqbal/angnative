@@ -4,7 +4,7 @@
 
 Name: angnative-desktop
 Summary: AngNative Desktop Shell - Native desktop application
-Version: 0.18.0
+Version: 0.19.0
 Release: 1%{?dist}
 License: MIT
 Group: Applications/System
