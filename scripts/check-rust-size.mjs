@@ -2,12 +2,12 @@
 /**
  * check-rust-size.mjs — Rust core size budget gate (Task R8 / identity D-8).
  *
- * Measures the stripped + LTO static library size of
+ * Measures the release library artifact size of
  *   angnative-host-core + angnative-host-layout + angnative-host-view +
  *   angnative-host-engine
  * per target platform and enforces the 1 MB budget.
  *
- * Exits 0 if all measured binaries are within budget; exits 1 if any exceed
+ * Exits 0 if all measured artifacts are within budget; exits 1 if any exceed
  * the budget or if a target fails to build.
  *
  * Usage:
@@ -162,17 +162,31 @@ function findArtifact(targetDir, target, crateName) {
   return matches[0];
 }
 
-function isStripped(path) {
-  // Heuristic: read first bytes and check for common stripped indicators.
-  // A truly stripped ELF/Mach-O/PE will have minimal symbol table data.
-  // We can't fully verify without platform tools (strip --strip-all, etc.),
-  // but the release profile sets strip = true which handles it at build time.
-  try {
-    const stat = statSync(path);
-    return stat.isFile() && stat.size > 0;
-  } catch {
-    return false;
+// An rlib can contain LLVM IR that will be optimized at the final link.
+// Cargo's strip setting alone cannot turn that archive into a native binary.
+function bitcodeBytesInArchive(artifactPath) {
+  if (!artifactPath.endsWith('.rlib') && !artifactPath.endsWith('.a')) return 0;
+  const artifact = readFileSync(artifactPath);
+  if (artifact.toString('ascii', 0, 8) !== '!<arch>\n') return 0;
+
+  let bitcodeBytes = 0;
+  for (let offset = 8; offset + 60 <= artifact.length;) {
+    const name = artifact.toString('ascii', offset, offset + 16).trim();
+    const size = Number(artifact.toString('ascii', offset + 48, offset + 58).trim());
+    const start = offset + 60;
+    const end = start + size;
+    if (!Number.isSafeInteger(size) || size < 0 || end > artifact.length) break;
+
+    // BSD archives can include an extended member name before the contents.
+    const nameBytes = name.startsWith('#1/') ? Number(name.slice(3)) : 0;
+    const payload = start + nameBytes;
+    if (Number.isSafeInteger(nameBytes) && nameBytes >= 0 && payload + 4 <= end) {
+      const magic = artifact.readUInt32LE(payload);
+      if (magic === 0xdec04342 || magic === 0x0b17c0de) bitcodeBytes += end - payload;
+    }
+    offset = end + (size % 2);
   }
+  return bitcodeBytes;
 }
 
 async function main() {
@@ -181,7 +195,7 @@ async function main() {
 
   console.log('AngNative Rust core size budget gate (Task R8 / identity D-8)');
   console.log(`Budget: ${formatBytes(budgetBytes)} per platform`);
-  console.log(`Targets: ${targets.join(', ')}`);
+  console.log(`Targets: ${targets.map((target) => target || 'host').join(', ')}`);
   console.log(`Target dir: ${targetDir}`);
   console.log('');
 
@@ -231,7 +245,7 @@ async function main() {
 
       const size = statSync(artifactPath).size;
       const passed = size <= budgetBytes;
-      const stripped = isStripped(artifactPath);
+      const bitcodeBytes = bitcodeBytesInArchive(artifactPath);
 
       if (!passed) {
         allPassed = false;
@@ -239,12 +253,14 @@ async function main() {
 
       console.log(
         `  ${passed ? '✓' : '✗'} ${crate}: ${formatBytes(size)} ` +
-          `(budget: ${formatBytes(budgetBytes)}) ` +
-          `(stripped: ${stripped ? 'yes' : 'no/unknown'})`,
+          `(budget: ${formatBytes(budgetBytes)})`,
       );
       console.log(`    artifact: ${artifactPath}`);
+      if (bitcodeBytes > 0) {
+        console.log(`    LLVM bitcode: ${formatBytes(bitcodeBytes)} before final linking`);
+      }
 
-      results.push({ target, crate, size, budgetBytes, passed, stripped });
+      results.push({ target, crate, size, budgetBytes, passed });
     }
   }
 
@@ -261,9 +277,9 @@ async function main() {
     console.log('\nFailures:');
     for (const r of failed) {
       if (r.size !== undefined) {
-        console.log(`  ✗ ${r.target}/${r.crate}: ${formatBytes(r.size)} (budget: ${formatBytes(budgetBytes)})`);
+        console.log(`  ✗ ${r.target || 'host'}/${r.crate}: ${formatBytes(r.size)} (budget: ${formatBytes(budgetBytes)})`);
       } else {
-        console.log(`  ✗ ${r.target}/${r.crate}: ${r.status}`);
+        console.log(`  ✗ ${r.target || 'host'}/${r.crate}: ${r.status}`);
       }
     }
   }

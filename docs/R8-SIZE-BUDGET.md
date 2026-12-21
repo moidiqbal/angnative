@@ -32,10 +32,12 @@ strip = true              # Strip symbols from release binaries
 
 ## Size measurement script (`scripts/check-rust-size.mjs`)
 
-Measures the stripped + LTO static library size of
+Measures the Cargo release library artifacts for
 `angnative-host-core + angnative-host-layout + angnative-host-view +
 angnative-host-engine` per target platform and enforces the budget from
-`packages/cli/src/budgets.json` (`rustCoreMaxBytesPerPlatform`).
+`packages/cli/src/budgets.json` (`rustCoreMaxBytesPerPlatform`). The check
+reports any pre-link LLVM bitcode separately. Cargo `.rlib` archive sizes
+include that bitcode and differ from the size of the final linked executable.
 
 **Usage:**
 ```bash
