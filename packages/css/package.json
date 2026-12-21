@@ -13,12 +13,12 @@
       "default": "./dist/index.js"
     },
     "./taffy": {
-      "types": "./dist/taffy.d.ts",
-      "default": "./dist/taffy.js"
+      "types": "./dist/taffy/taffy-engine.d.ts",
+      "default": "./dist/taffy/taffy-engine.js"
     },
     "./tailwind": {
-      "types": "./dist/tailwind.d.ts",
-      "default": "./dist/tailwind.js"
+      "types": "./dist/tailwind/tailwind-jit.d.ts",
+      "default": "./dist/tailwind/tailwind-jit.js"
     }
   },
   "files": ["dist/**"],

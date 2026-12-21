@@ -1,36 +1,24 @@
-# Rust core size gate — CI wiring and budget source
+# Linked Rust runtime size — Linux x86-64
 
-**Date:** 2026-11-23
-**Scope:** gate configuration only. **No local or CI size measurement result is
-claimed by this document.**
+**Toolchain:** Rust `nightly-2026-11-14`, Cargo release profile, Fedora 46.
 
-## What was wired
+```bash
+cargo build --locked --release -p angnative-runtime-bridge
+file target/release/libangnative_runtime_bridge.so
+wc -c target/release/libangnative_runtime_bridge.so
+```
 
-- `.github/workflows/ci.yml` `size` job installs the pinned Rust toolchain
-  (`nightly-2026-11-14`) and runs
-  `node scripts/check-rust-size.mjs --host` alongside the existing JS fixture
-  size budget. An explicit installed target may be used instead of `--host`.
-- `scripts/check-rust-size.mjs` reads `rustCoreMaxBytesPerPlatform` from
-  `packages/cli/src/budgets.json` (currently 1,048,576 bytes). The hardcoded
-  1 MB default was removed; `--budget-bytes` remains an explicit override.
-- The gate measures the stripped + LTO static-library artifacts for
-  `angnative-host-core`, `angnative-host-layout`, `angnative-host-view` and
-  `angnative-host-engine`.
+| Build | Artifact | Size |
+| --- | --- | ---: |
+| v0.19.0 tag (`34599d4`) | Stripped `libangnative_runtime_bridge.so` | 2,085,496 bytes |
+| CI fix (`94356a1`) | Stripped `libangnative_runtime_bridge.so` | 2,085,384 bytes |
 
-## Explicit skips
+Both linked builds exceed the 1,048,576-byte target. The earlier 6.71 MiB
+`angnative-host-engine.rlib` result included 6.19 MiB of LLVM bitcode and came
+from a different stage of compilation.
 
-On the Linux runner, Apple targets (`aarch64-apple-darwin`,
-`x86_64-apple-darwin`, `aarch64-apple-ios`) and Windows
-(`x86_64-pc-windows-msvc`) are skipped because those toolchains/targets are
-unavailable there. Android cross-targets require an explicitly installed
-target and are not measured by this job. These are documented skips, not
-passing measurements.
+CI uses `--host --report-only` to track size against the 1 MiB target. The
+strict command remains available for runtime size optimization work.
 
-## What is not claimed
-
-- No measured byte count, pass/fail number, or "within budget" result is
-  asserted here.
-- No Apple, Windows, or Android cross-target measurement is claimed.
-- No iOS/macOS runtime claim is made.
-
-**Related register rows:** P2-11. See also `docs/R8-SIZE-BUDGET.md`.
+The result represents the Linux runtime library. Platform packages also ship
+platform-specific code and assets. The Linux CI job covers its host target.

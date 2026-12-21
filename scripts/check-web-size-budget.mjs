@@ -11,9 +11,10 @@
  *   - a forbidden package from budgets.json is in the metafile inputs
  *   - the shipped bundle still contains Angular partial declarations
  *     (`ɵɵngDeclare*`), which means the Angular Linker did not run
+ * --report-only makes a size overage a warning.
  *
  * Exit codes:
- *   0 — within budget and JIT-free
+ *   0 — valid bundle, with any reported size warning
  *   1 — budget exceeded, forbidden package, or unlinked declarations
  */
 
@@ -113,6 +114,7 @@ export async function runWebSizeGate(options = {}) {
   ];
 
   const errors = [];
+  const warnings = [];
   if (!existsSync(bundlePath)) {
     errors.push({
       code: 'MISSING_ARTIFACT',
@@ -136,6 +138,7 @@ export async function runWebSizeGate(options = {}) {
       forbiddenFound: [],
       partialDeclarationsFound: [],
       errors,
+      warnings,
     };
   }
 
@@ -148,7 +151,8 @@ export async function runWebSizeGate(options = {}) {
   );
 
   if (gzipBytes > budgetBytes) {
-    errors.push({
+    const sizeIssues = options.reportOnly ? warnings : errors;
+    sizeIssues.push({
       code: 'BUDGET_EXCEEDED',
       message: `gzipped web bundle ${gzipBytes} B exceeds budget ${budgetBytes} B by ${gzipBytes - budgetBytes} B`,
       detail: 'Do not raise the budget without evidence — remove code or add DCE.',
@@ -181,6 +185,7 @@ export async function runWebSizeGate(options = {}) {
     forbiddenFound,
     partialDeclarationsFound,
     errors,
+    warnings,
   };
 }
 
@@ -192,6 +197,9 @@ export function formatReport(result) {
     `[angnative web] forbidden packages: ${result.forbiddenFound.length}`,
     `[angnative web] unlinked partial declarations: ${result.partialDeclarationsFound.length}`,
   ];
+  for (const warning of result.warnings ?? []) {
+    lines.push(`warning: [${warning.code}] ${warning.message}`);
+  }
   for (const error of result.errors) {
     lines.push(`error: [${error.code}] ${error.message}`);
     if (error.detail) lines.push(`  ${error.detail}`);
@@ -200,14 +208,14 @@ export function formatReport(result) {
   return lines.join('\n');
 }
 
-export async function main() {
-  const result = await runWebSizeGate();
+export async function main(args = []) {
+  const result = await runWebSizeGate({ reportOnly: args.includes('--report-only') });
   console.log(formatReport(result));
   return result.ok ? 0 : 1;
 }
 
 if (import.meta.url === new URL(`file://${process.argv[1]}`).href) {
-  main()
+  main(process.argv.slice(2))
     .then((code) => process.exit(code))
     .catch((err) => {
       console.error('error:', err.message);

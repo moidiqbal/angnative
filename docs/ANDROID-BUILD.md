@@ -122,27 +122,16 @@ armeabi-v7a/libangnative_host_ffi.a
 x86_64/libangnative_host_ffi.a
 ```
 
-## Step 4: Verify Size Budget (≤1 MB per platform)
+## Step 4: Check the linked Rust runtime size
 
 ```bash
 cd angnative
-pnpm run check:rust-size
+node scripts/check-rust-size.mjs --target aarch64-linux-android
 ```
 
-Expected output:
-```
-AngNative Rust core size budget gate (Task R8 / identity D-8)
-Budget: 1.0 MB per platform
-Targets: x86_64-unknown-linux-gnu, aarch64-apple-darwin, ...
-
-=== Target: aarch64-linux-android ===
-  ✓ angnative-host-core: 123 KB (budget: 1.0 MB)
-  ✓ angnative-host-layout: 245 KB (budget: 1.0 MB)
-  ✓ angnative-host-view: 189 KB (budget: 1.0 MB)
-  ✓ angnative-host-engine: 312 KB (budget: 1.0 MB)
-
-✅ SIZE BUDGET MET — Rust core is within 1 MB per platform.
-```
+Set up the NDK linker for the selected target. The check prints the linked
+runtime library path, its size, and the current budget. See
+[the Rust size budget](R8-SIZE-BUDGET.md) for the measurement procedure.
 
 ## Step 5: Build Android APK
 
@@ -234,7 +223,7 @@ bash scripts/setup-android-native.sh
 
 ## Next Steps After Build
 
-1. Run `pnpm run check:rust-size` to verify ≤1 MB budget
+1. Run the Rust size check for the Android target
 2. Install APK on device/emulator
 3. Verify counter app renders and responds to input
 4. Check logcat for any FFI errors

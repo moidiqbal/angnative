@@ -79,7 +79,9 @@ class NativeViewFactory(
     // Keyboard navigation: add focusable views to focus order
     if (view.isFocusable || view is EditText || view is Button || view is Switch) {
       view.isFocusable = true
-      view.isFocusableInTouchMode = true
+      // Android consumes the first tap when a non-editor takes touch focus.
+      // Keep keyboard focus, and let editors acquire focus from a tap.
+      view.isFocusableInTouchMode = view is EditText
       focusOrder.add(nodeId)
     }
     if (nodeId in rootIds && view.parent == null) {
@@ -481,7 +483,7 @@ class NativeViewFactory(
   private fun applyFocusable(view: View, value: String) {
     val focusable = parseBoolean(value) ?: true
     view.isFocusable = focusable
-    view.isFocusableInTouchMode = focusable
+    view.isFocusableInTouchMode = focusable && view is EditText
     if (focusable && !focusOrder.contains(view.tag as? Long ?: -1)) {
       focusOrder.add(view.tag as Long)
     } else if (!focusable) {
