@@ -30,31 +30,19 @@ Angular developers should not have to choose between WebViews and abandoning Typ
 
 ---
 
-## ✅ Verified status (v0.4.0)
+## v0.19.0 release status
 
-Full evidence: [`docs/releases/v0.4.0.md`](docs/releases/v0.4.0.md) · [`docs/evidence/RELEASE-0.4.0-FRESH-CHECKOUT.md`](docs/evidence/RELEASE-0.4.0-FRESH-CHECKOUT.md) · [`docs/VERIFICATION-REPORT.md`](docs/VERIFICATION-REPORT.md) · [`docs/COMPATIBILITY-EVIDENCE.md`](docs/COMPATIBILITY-EVIDENCE.md)
+The current public release packages the Market Pulse desktop app for Fedora 46, Windows x64 and Apple silicon macOS, plus Android and iOS Simulator builds. Download links and install notes are in the [release page](https://github.com/moidiqbal/angnative/releases/tag/v0.19.0).
 
-| Component | Status | Proof |
-|---|---|---|
-| Rust host crates + engine | ✅ | `cargo test --workspace` → **192 passed / 19 ignored**; ignored runtime-bridge suite → **19 passed** |
-| Angular renderer / contract / testing | ✅ | `pnpm test` → **287 passed** (22 files) at v0.4.0; local Phase 0.6 branches: **343 passed** (24 files) |
-| Production AOT (`ngc` + esbuild) | ✅ | `pnpm run compile:aot`, `angnative build`; Ivy `ɵɵdefineComponent` verified in `dist/aot/` |
-| Android shell (10 APKs) | ✅ | built, installed and launched on emulator **and OnePlus Open (Android 16)**; `WebViews: 0` on every app |
-| MarketPulse socket-only demo | ✅ | Coinbase `matches` → match-derived 30m OHLC + volume; physical `bars=0 → bars=1 state=live`, painted `Custom:na-candlestick`, ABI pass and 11-app sustained repeat 33/33 valid. No real-time guarantee; see [`docs/evidence/ANDROID-MARKETPULSE.md`](docs/evidence/ANDROID-MARKETPULSE.md) section 11 |
-| Desktop shell (winit + wgpu) | ✅ | 11 tests; window opens; interactive button; shader fix |
-| Web adapter (`@angnative/web`) | ✅ | DOM backend + Playwright verified render/click |
-| iOS shell | ✅ Simulator / 🟡 device | Xcode 27.2, iPhone 17 Pro sim: `build-ios-native.sh simulator --test` → **8 passed** (Angular AOT bundle → QuickJS → UIKit, click → `UILabel`); demo app launched + screenshot; device build compiles unsigned, **physical iPhone not run**. [Evidence](docs/evidence/IOS-SIMULATOR.md) |
-| Size budget gate | ✅ | `GATE EXIT=0`, 203 B gzip / 60 KB |
+| Platform | v0.19.0 status |
+|---|---|
+| Fedora Linux 46 x86_64 | RPM package published |
+| Windows x64 | Portable ZIP published |
+| macOS Apple silicon | DMG and ZIP published |
+| Android | Debug APK published |
+| iOS Simulator on Apple silicon | Simulator app ZIP published |
 
-### Performance (real hardware, OnePlus Open, Android 16)
-
-| Benchmark | Emulator (SwiftShader) | OnePlus Open (real GPU) |
-|---|---:|---:|
-| 10,000-row virtualized grid jank | 16.13% | **1.76%** |
-| Grid p50 frame time | 20 ms | **6 ms** |
-| Views recycled during scroll test | 177 | **771** |
-
-Reports + screenshots: [`docs/benchmarks/physical/README.md`](docs/benchmarks/physical/README.md), [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md).
+This release has simulator and desktop build evidence. A physical iPhone run, Intel Mac package and macOS notarization are not part of the release. See the [v0.19.0 release notes](docs/releases/v0.19.0.md).
 
 ---
 
