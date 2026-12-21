@@ -1,15 +1,15 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "outDir": "../../dist/packages/nx",
-    "tsBuildInfoFile": "../../dist/packages/nx/tsconfig.tsbuildinfo",
-    "rootDir": ".",
+    "outDir": "./dist",
+    "tsBuildInfoFile": "./dist/tsconfig.tsbuildinfo",
+    "rootDir": "./src",
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
     "module": "NodeNext",
     "moduleResolution": "NodeNext"
   },
-  "include": ["src/generators/**/*.ts", "src/executors/**/*.ts", "src/utils/**/*.ts", "generators.json", "executors.json"],
-  "exclude": ["node_modules", "dist", "src/generators/**/files/**"]
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules", "dist", "**/*.spec.ts", "src/generators/**/files/**"]
 }

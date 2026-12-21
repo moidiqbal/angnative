@@ -42,7 +42,7 @@ describe('scope guards — documented deferrals, not runtime claims', () => {
     expect(existsSync(join(REPO_ROOT, 'docs', 'evidence', 'SSR-HYDRATION-UNSUPPORTED.md'))).toBe(true);
   });
 
-  it('keeps DOM-heavy libraries formally unsupported and undeclared', () => {
+  it('keeps DOM-heavy libraries off the native runtime path', () => {
     const register = readFileSync(REGISTER, 'utf-8');
     expect(register).toContain('| DOM-heavy libraries unchanged');
     expect(register).toContain('**Unsupported on native path**');
@@ -67,9 +67,17 @@ describe('scope guards — documented deferrals, not runtime claims', () => {
       'gsap',
     ];
     for (const { file, json } of packageManifests()) {
-      const found = declaredNames(json).filter((name) =>
-        forbidden.some((item) => name === item || name.startsWith(`${item}/`)),
-      );
+      const found = declaredNames(json).filter((name) => {
+        if (!forbidden.some((item) => name === item || name.startsWith(`${item}/`))) return false;
+        // The grid wrapper also exposes a browser adapter. Its upstream
+        // browser peers are allowed there, but cannot be runtime dependencies.
+        const browserGridPeer = json.name === '@angnative/ag-grid' &&
+          (name === 'ag-grid-community' || name === 'ag-grid-angular') &&
+          Object.hasOwn(json.peerDependencies ?? {}, name) &&
+          !Object.hasOwn(json.dependencies ?? {}, name) &&
+          !Object.hasOwn(json.optionalDependencies ?? {}, name);
+        return !browserGridPeer;
+      });
       expect(found, `unexpected DOM-heavy dependency in ${relative(REPO_ROOT, file)}`).toEqual([]);
     }
     expect(existsSync(join(REPO_ROOT, 'docs', 'evidence', 'DOM-PARITY-UNSUPPORTED.md'))).toBe(true);

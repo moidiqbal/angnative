@@ -27,6 +27,7 @@
     "@angular/core": "22.3.0",
     "@angnative/core": "workspace:*",
     "@angnative/common": "workspace:*",
+    "@angnative/testing": "workspace:*",
     "typescript": "5.3.3",
     "vitest": "5.1.2"
   },

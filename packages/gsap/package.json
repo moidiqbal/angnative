@@ -13,16 +13,16 @@
       "default": "./dist/index.js"
     },
     "./ScrollTrigger": {
-      "types": "./dist/ScrollTrigger.d.ts",
-      "default": "./dist/ScrollTrigger.js"
+      "types": "./dist/plugins/ScrollTrigger.d.ts",
+      "default": "./dist/plugins/ScrollTrigger.js"
     },
     "./MotionPath": {
-      "types": "./dist/MotionPath.d.ts",
-      "default": "./dist/MotionPath.js"
+      "types": "./dist/plugins/MotionPath.d.ts",
+      "default": "./dist/plugins/MotionPath.js"
     },
     "./Flip": {
-      "types": "./dist/Flip.d.ts",
-      "default": "./dist/Flip.js"
+      "types": "./dist/plugins/Flip.d.ts",
+      "default": "./dist/plugins/Flip.js"
     }
   },
   "files": ["dist/**"],
