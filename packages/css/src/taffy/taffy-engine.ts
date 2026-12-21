@@ -136,6 +136,37 @@ export interface LayoutResult {
   children: LayoutResult[];
 }
 
+/** Input for creating a layout node */
+export interface LayoutNodeInput {
+  style: TaffyStyle;
+  children: number[];
+}
+
+/** Taffy node - represents a node in the layout tree */
+export interface LayoutNode {
+  id: string;
+  style: TaffyStyle;
+  children: LayoutNode[];
+  data?: NativeElement;
+  layout?: LayoutResult;
+}
+
+/** Taffy engine options */
+export interface TaffyEngineOptions {
+  useWasm?: boolean;
+  wasmPath?: string;
+}
+
+/** Computed layout result from Taffy */
+export interface LayoutResult {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  order: number;
+  children: LayoutResult[];
+}
+
 /** Taffy node - represents a node in the layout tree */
 export interface TaffyNode {
   id: string;
@@ -157,7 +188,7 @@ export interface TaffyEngineOptions {
  * This is a TypeScript implementation that mirrors Taffy's API.
  * In production, this would call the native Rust Taffy via WASM.
  */
-export class TaffyEngine {
+export class TaffyLayoutEngine {
   private wasmModule: any = null;
   private useWasm: boolean;
   private nodeCounter = 0;
@@ -520,5 +551,12 @@ export class TaffyEngine {
     };
 
     applyToElement(root);
+  }
+
+  /**
+   * Set children for a node
+   */
+  setChildren(parent: TaffyNode, children: TaffyNode[]): void {
+    parent.children = children;
   }
 }

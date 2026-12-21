@@ -1,0 +1,33 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "dist/aot/ngzorro",
+    "rootDir": "showcases/ngzorro/app/src/angular",
+    "declaration": false,
+    "sourceMap": true,
+    "inlineSources": true
+  },
+  "angularCompilerOptions": {
+    "enableIvy": true,
+    "enableResourceInlining": true,
+    "flatModuleOutDir": "dist/aot/ngzorro",
+    "flatModuleId": "angnative-ngzorro-showcase",
+    "skipTemplateCodegen": false,
+    "strictMetadataEmit": true,
+    "fullTemplateTypeCheck": true,
+    "strictInjectionParameters": true,
+    "strictInputTypes": true,
+    "strictOutputTypes": true,
+    "strictDomEventTypes": true
+  },
+  "files": [
+    "showcases/ngzorro/app/src/angular/main.ts"
+  ],
+  "include": [
+    "showcases/ngzorro/app/src/angular/**/*.ts"
+  ],
+  "exclude": [
+    "showcases/ngzorro/app/src/angular/**/*.spec.ts",
+    "showcases/ngzorro/app/src/angular/**/*.spec.d.ts"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "demo-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "AngNative app: demo-app",
+  "scripts": {
+    "start": "echo \"Run on a platform shell: android | ios | desktop | web\"",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@angular/core": "22.3.0",
+    "@angular/common": "22.3.0",
+    "@angnative/core": "0.11.0",
+    "@angnative/common": "0.11.0",
+    "@angnative/platform": "0.11.0",
+    "@angnative/contract": "0.11.0"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  }
+}
