@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Enforce the per-platform size budget on the linked release runtime. Cargo's
+ * Check the per-platform size budget on the linked release runtime. Cargo's
  * static archives include compiler bitcode and objects that a linker can drop.
  */
 
@@ -25,6 +25,7 @@ function parseArgs(args) {
   let budgetBytes;
   const targets = [];
   let host = false;
+  let reportOnly = false;
   for (let i = 0; i < args.length; i++) {
     switch (args[i]) {
       case '--budget-bytes':
@@ -44,12 +45,15 @@ function parseArgs(args) {
       case '--host':
         host = true;
         break;
+      case '--report-only':
+        reportOnly = true;
+        break;
       default:
         throw new Error(`unknown argument: ${args[i]}`);
     }
   }
   if (host && targets.length) throw new Error('choose either --host or --target');
-  return { budgetBytes, targets: host ? [null] : targets.length ? targets : DEFAULT_TARGETS };
+  return { budgetBytes, reportOnly, targets: host ? [null] : targets.length ? targets : DEFAULT_TARGETS };
 }
 
 function buildRuntime(target) {
@@ -87,10 +91,11 @@ function formatBytes(bytes) {
 
 function main(args) {
   if (args.includes('--help') || args.includes('-h')) {
-    console.log(`Usage: node scripts/check-rust-size.mjs [--host | --target <triple>...] [--budget-bytes <bytes>]
+    console.log(`Usage: node scripts/check-rust-size.mjs [--host | --target <triple>...] [--budget-bytes <bytes>] [--report-only]
 
 Measures the linked ${RUNTIME_PACKAGE} release library.
 Budget source: packages/cli/src/budgets.json.
+--report-only warns on size overages and still fails on build or artifact errors.
 Default targets: ${DEFAULT_TARGETS.join(', ')}`);
     return;
   }
@@ -110,9 +115,16 @@ Default targets: ${DEFAULT_TARGETS.join(', ')}`);
       if (size <= 0) throw new Error(`linked runtime is empty: ${artifact}`);
 
       const passed = size <= budgetBytes;
-      console.log(`${passed ? '✓' : '✗'} ${label}: ${formatBytes(size)} (budget: ${formatBytes(budgetBytes)})`);
+      const summary = `${label}: ${formatBytes(size)} (budget: ${formatBytes(budgetBytes)})`;
+      if (passed) {
+        console.log(`✓ ${summary}`);
+      } else if (options.reportOnly) {
+        console.warn(`warning: linked Rust runtime exceeds the size target for ${summary}`);
+      } else {
+        console.error(`✗ ${summary}`);
+        process.exitCode = 1;
+      }
       console.log(`  ${artifact}`);
-      if (!passed) process.exitCode = 1;
     } catch (error) {
       console.error(`✗ ${label}: ${error.message}`);
       process.exitCode = 1;

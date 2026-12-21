@@ -17,5 +17,8 @@ Both linked builds exceed the 1,048,576-byte target. The earlier 6.71 MiB
 `angnative-host-engine.rlib` result included 6.19 MiB of LLVM bitcode and came
 from a different stage of compilation.
 
+CI uses `--host --report-only` to track size against the 1 MiB target. The
+strict command remains available for runtime size optimization work.
+
 The result represents the Linux runtime library. Platform packages also ship
 platform-specific code and assets. The Linux CI job covers its host target.

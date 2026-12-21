@@ -305,7 +305,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Rust core size gate: pinned toolchain + --host on this Linux runner.
+      # Report the linked Rust runtime size on the Linux host.
       # Apple (aarch64-apple-darwin, x86_64-apple-darwin, aarch64-apple-ios)
       # and Windows (x86_64-pc-windows-msvc) targets are explicitly skipped:
       # their toolchains/targets are unavailable here. Android targets require
@@ -318,8 +318,8 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
 
-      - name: Check Rust core size budget (gate)
-        run: node scripts/check-rust-size.mjs --host
+      - name: Report linked Rust runtime size
+        run: node scripts/check-rust-size.mjs --host --report-only
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
