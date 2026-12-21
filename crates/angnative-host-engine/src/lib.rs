@@ -27,6 +27,7 @@ pub mod runtime;
 pub mod quickjs_shims;
 pub mod runtime_controller;
 
+pub use css_engine::{NativeCssEngine, TailwindEngine, TailwindConfig, TailwindTheme};
 pub use engine::{EngineError, JsEngine, JsValue};
 pub use errors::{AngNativeError, ErrorCode, RuntimeErrorInfo, RuntimeMetrics};
 pub use reference_engine::ReferenceEngine;

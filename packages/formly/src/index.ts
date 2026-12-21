@@ -26,6 +26,28 @@ export { FormlyColorComponent } from './components/formly-field.component.js';
 export { FormlyFileComponent } from './components/formly-field.component.js';
 export { FormlyHiddenComponent } from './components/formly-field.component.js';
 
+// Native components (AngNative primitives)
+export {
+  NaFormlyFormComponent,
+  NaFormlyFieldComponent,
+  NaFormlyInputComponent,
+  NaFormlyTextareaComponent,
+  NaFormlySelectComponent,
+  NaFormlyCheckboxComponent,
+  NaFormlyRadioComponent,
+  NaFormlyRadioGroupComponent,
+  NaFormlyCheckboxGroupComponent,
+  NaFormlyDateComponent,
+  NaFormlyDatetimeComponent,
+  NaFormlyTimeComponent,
+  NaFormlyColorComponent,
+  NaFormlyFileComponent,
+  NaFormlyHiddenComponent,
+  NaFormlyFieldGroupComponent,
+  NaFormlyFieldArrayComponent,
+  NATIVE_FORMLY_COMPONENTS,
+} from './native/na-formly-native.component.js';
+
 // Interfaces
 export type {
   FormlyFieldConfig,

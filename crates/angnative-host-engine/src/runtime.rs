@@ -8,12 +8,12 @@
  *
  * This is the bridge between the embedded JS engine and the Rust host tree.
  */
+use crate::css_engine::{NativeCssEngine, TailwindEngine, TailwindConfig, TailwindTheme};
+use crate::engine::{EngineError, JsEngine, JsValue};
+use crate::quickjs_shims::install_dom_shims;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
-
-use crate::engine::{EngineError, JsEngine, JsValue};
-use crate::quickjs_shims::install_dom_shims;
 
 /// Configuration for the AngNative JS runtime.
 #[derive(Debug, Clone)]
@@ -46,6 +46,10 @@ pub struct AngNativeRuntime<E: JsEngine> {
     engine: E,
     adapter: MutationEngineAdapter,
     config: RuntimeConfig,
+    /// CSS Engine for native layout computation (Flexbox/Grid via Taffy)
+    css_engine: Arc<Mutex<NativeCssEngine>>,
+    /// Tailwind JIT Engine for compiling utility classes to native styles
+    tailwind_engine: Arc<Mutex<TailwindEngine>>,
     /// (node_id, event_name) → registered listener ids. Listeners are invoked
     /// by calling the JS global `na_onEvent(listenerId, payloadJson)`.
     event_listeners: Arc<Mutex<HashMap<(u64, String), Vec<u64>>>>,
@@ -58,6 +62,8 @@ impl<E: JsEngine> AngNativeRuntime<E> {
             engine,
             adapter: MutationEngineAdapter::new(),
             config,
+            css_engine: Arc::new(Mutex::new(NativeCssEngine::new())),
+            tailwind_engine: Arc::new(Mutex::new(TailwindEngine::default())),
             event_listeners: Arc::new(Mutex::new(HashMap::new())),
         }
     }
@@ -261,8 +267,190 @@ impl<E: JsEngine> AngNativeRuntime<E> {
             Ok(JsValue::Null)
         });
 
-        // Create a convenience `na` namespace object. register_function() above
-        // exposed each na_* function directly as a JS global, so call them by name.
+        // Native CSS Engine: createNode(cssText) → nodeId
+        let css_engine = self.css_engine.clone();
+        self.engine.register_function("na_cssCreateNode", move |args| {
+            if args.len() != 1 {
+                return Err(EngineError::CallError(
+                    "na.cssCreateNode expects 1 arg (cssText)".to_string(),
+                ));
+            }
+            match &args[0] {
+                JsValue::String(css_text) => {
+                    let mut engine = css_engine.lock().unwrap();
+                    let node_id = engine.create_node(css_text);
+                    Ok(JsValue::Number(node_id as f64))
+                }
+                _ => Err(EngineError::CallError(
+                    "na.cssCreateNode expects a string".to_string(),
+                )),
+            }
+        });
+
+        // Native CSS Engine: setStyles(nodeId, cssText)
+        let css_engine = self.css_engine.clone();
+        self.engine.register_function("na_cssSetStyles", move |args| {
+            if args.len() != 2 {
+                return Err(EngineError::CallError(
+                    "na.cssSetStyles expects 2 args (nodeId, cssText)".to_string(),
+                ));
+            }
+            match (&args[0], &args[1]) {
+                (JsValue::Number(id), JsValue::String(css_text)) => {
+                    let mut engine = css_engine.lock().unwrap();
+                    engine.set_styles(*id as u32, css_text)
+                        .map_err(|e| EngineError::CallError(e))?;
+                    Ok(JsValue::Null)
+                }
+                _ => Err(EngineError::CallError(
+                    "na.cssSetStyles expects (number, string)".to_string(),
+                )),
+            }
+        });
+
+        // Native CSS Engine: appendChild(parentId, childId)
+        let css_engine = self.css_engine.clone();
+        self.engine.register_function("na_cssAppendChild", move |args| {
+            if args.len() != 2 {
+                return Err(EngineError::CallError(
+                    "na.cssAppendChild expects 2 args (parentId, childId)".to_string(),
+                ));
+            }
+            match (&args[0], &args[1]) {
+                (JsValue::Number(p), JsValue::Number(c)) => {
+                    let mut engine = css_engine.lock().unwrap();
+                    engine.append_child(*p as u32, *c as u32)
+                        .map_err(|e| EngineError::CallError(e))?;
+                    Ok(JsValue::Null)
+                }
+                _ => Err(EngineError::CallError(
+                    "na.cssAppendChild expects two numbers".to_string(),
+                )),
+            }
+        });
+
+        // Native CSS Engine: computeLayout() → array of {nodeId, layout}
+        let css_engine = self.css_engine.clone();
+        self.engine.register_function("na_cssComputeLayout", move |_args| {
+            let mut engine = css_engine.lock().unwrap();
+            match engine.compute_layout() {
+                Ok(layouts) => {
+                    let result: Vec<Value> = layouts
+                        .into_iter()
+                        .map(|(node_id, layout)| {
+                            serde_json::json!({
+                                "nodeId": node_id,
+                                "x": layout.location.x,
+                                "y": layout.location.y,
+                                "width": layout.size.width,
+                                "height": layout.size.height,
+                            })
+                        })
+                        .collect();
+                    Ok(JsValue::from(serde_json::to_value(result).unwrap()))
+                }
+                Err(e) => Err(EngineError::CallError(e)),
+            }
+        });
+
+        // Native CSS Engine: getLayout(nodeId) → {x, y, width, height}
+        let css_engine = self.css_engine.clone();
+        self.engine.register_function("na_cssGetLayout", move |args| {
+            if args.len() != 1 {
+                return Err(EngineError::CallError(
+                    "na.cssGetLayout expects 1 arg (nodeId)".to_string(),
+                ));
+            }
+            match &args[0] {
+                JsValue::Number(id) => {
+                    let engine = css_engine.lock().unwrap();
+                    match engine.get_layout(*id as u32) {
+                        Some(layout) => Ok(JsValue::from(serde_json::json!({
+                            "x": layout.location.x,
+                            "y": layout.location.y,
+                            "width": layout.size.width,
+                            "height": layout.size.height,
+                        }))),
+                        None => Ok(JsValue::Null),
+                    }
+                }
+                _ => Err(EngineError::CallError(
+                    "na.cssGetLayout expects a number".to_string(),
+                )),
+            }
+        });
+
+        // Native CSS Engine: removeNode(nodeId)
+        let css_engine = self.css_engine.clone();
+        self.engine.register_function("na_cssRemoveNode", move |args| {
+            if args.len() != 1 {
+                return Err(EngineError::CallError(
+                    "na.cssRemoveNode expects 1 arg (nodeId)".to_string(),
+                ));
+            }
+            match &args[0] {
+                JsValue::Number(id) => {
+                    let mut engine = css_engine.lock().unwrap();
+                    engine.remove_node(*id as u32)
+                        .map_err(|e| EngineError::CallError(e))?;
+                    Ok(JsValue::Null)
+                }
+                _ => Err(EngineError::CallError(
+                    "na.cssRemoveNode expects a number".to_string(),
+                )),
+            }
+        });
+
+        // Tailwind Engine: compile(classes) → array of [property, value]
+        let tailwind_engine = self.tailwind_engine.clone();
+        self.engine.register_function("na_tailwindCompile", move |args| {
+            if args.len() != 1 {
+                return Err(EngineError::CallError(
+                    "na.tailwindCompile expects 1 arg (classes)".to_string(),
+                ));
+            }
+            match &args[0] {
+                JsValue::String(classes) => {
+                    let mut engine = tailwind_engine.lock().unwrap();
+                    let styles = engine.compile(classes);
+                    let result: Vec<Value> = styles
+                        .into_iter()
+                        .map(|(k, v)| serde_json::json!([k, v]))
+                        .collect();
+                    Ok(JsValue::from(serde_json::to_value(result).unwrap()))
+                }
+                _ => Err(EngineError::CallError(
+                    "na.tailwindCompile expects a string".to_string(),
+                )),
+            }
+        });
+
+        // Tailwind Engine: configure(configJson)
+        let tailwind_engine = self.tailwind_engine.clone();
+        self.engine.register_function("na_tailwindConfigure", move |args| {
+            if args.len() != 1 {
+                return Err(EngineError::CallError(
+                    "na.tailwindConfigure expects 1 arg (configJson)".to_string(),
+                ));
+            }
+            match &args[0] {
+                JsValue::String(config_json) => {
+                    let mut engine = tailwind_engine.lock().unwrap();
+                    match serde_json::from_str::<TailwindConfig>(config_json) {
+                        Ok(config) => {
+                            *engine = TailwindEngine::new(config);
+                            Ok(JsValue::Null)
+                        }
+                        Err(e) => Err(EngineError::CallError(format!("Invalid Tailwind config: {}", e))),
+                    }
+                }
+                _ => Err(EngineError::CallError(
+                    "na.tailwindConfigure expects a JSON string".to_string(),
+                )),
+            }
+        });
+
+        // Create a convenience `na` namespace object.
         let na_js = r#"
             var na = {
                 createElement: function(tag) { return na_createElement(tag); },
@@ -272,7 +460,21 @@ impl<E: JsEngine> AngNativeRuntime<E> {
                 setTextContent: function(nodeId, text) { return na_setTextContent(nodeId, text); },
                 addEventListener: function(nodeId, event, listenerId) { return na_addEventListener(nodeId, event, listenerId); },
                 removeEventListener: function(nodeId, event, listenerId) { return na_removeEventListener(nodeId, event, listenerId); },
-                flush: function() { return na_flush(); }
+                flush: function() { return na_flush(); },
+                // Native CSS Engine
+                css: {
+                    createNode: function(cssText) { return na_cssCreateNode(cssText); },
+                    setStyles: function(nodeId, cssText) { return na_cssSetStyles(nodeId, cssText); },
+                    appendChild: function(parentId, childId) { return na_cssAppendChild(parentId, childId); },
+                    computeLayout: function() { return na_cssComputeLayout(); },
+                    getLayout: function(nodeId) { return na_cssGetLayout(nodeId); },
+                    removeNode: function(nodeId) { return na_cssRemoveNode(nodeId); },
+                },
+                // Tailwind JIT Engine
+                tailwind: {
+                    compile: function(classes) { return na_tailwindCompile(classes); },
+                    configure: function(configJson) { return na_tailwindConfigure(configJson); },
+                },
             };
         "#;
         self.engine.eval(na_js)?;

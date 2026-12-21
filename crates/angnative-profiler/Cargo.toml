@@ -1,0 +1,19 @@
+[package]
+name = "angnative-profiler"
+version = "0.17.0"
+edition = "2021"
+license = "MIT"
+description = "Performance profiler for AngNative with Perfetto trace output"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true, features = ["full"] }
+tracing = { workspace = true }
+thiserror = { workspace = true }
+angnative-core = { path = "../angnative-core" }
+angnative-host-core = { path = "../angnative-host-core" }
+
+[dev-dependencies]
+tokio-test = "0.4"
+serde_json = { workspace = true }

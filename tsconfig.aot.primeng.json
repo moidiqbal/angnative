@@ -1,0 +1,33 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "dist/aot/primeng",
+    "rootDir": "showcases/primeng/app/src/angular",
+    "declaration": false,
+    "sourceMap": true,
+    "inlineSources": true
+  },
+  "angularCompilerOptions": {
+    "enableIvy": true,
+    "enableResourceInlining": true,
+    "flatModuleOutDir": "dist/aot/primeng",
+    "flatModuleId": "angnative-primeng-showcase",
+    "skipTemplateCodegen": false,
+    "strictMetadataEmit": true,
+    "fullTemplateTypeCheck": true,
+    "strictInjectionParameters": true,
+    "strictInputTypes": true,
+    "strictOutputTypes": true,
+    "strictDomEventTypes": true
+  },
+  "files": [
+    "showcases/primeng/app/src/angular/main.ts"
+  ],
+  "include": [
+    "showcases/primeng/app/src/angular/**/*.ts"
+  ],
+  "exclude": [
+    "showcases/primeng/app/src/angular/**/*.spec.ts",
+    "showcases/primeng/app/src/angular/**/*.spec.d.ts"
+  ]
+}

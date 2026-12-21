@@ -478,14 +478,14 @@ pub struct TailwindEngine {
     cache: HashMap<String, Vec<(String, String)>>, // class -> [(property, value)]
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct TailwindConfig {
     pub theme: TailwindTheme,
     pub content: Vec<String>,
     pub plugins: Vec<String>,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct TailwindTheme {
     pub colors: HashMap<String, String>,
     pub spacing: HashMap<String, String>,

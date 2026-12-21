@@ -5,7 +5,7 @@
  * and Tailwind CSS JIT compilation for native rendering.
  */
 
-export { TaffyEngine, type TaffyNode, type TaffyStyle, type LayoutResult } from './taffy/taffy-engine.js';
+export { TaffyLayoutEngine, type LayoutNodeInput, type LayoutResult, type LayoutNode } from './taffy/taffy-engine.js';
 export { TailwindJIT, type TailwindConfig, type TailwindClass } from './tailwind/tailwind-jit.js';
 export { CSSParser, type CSSRule, type CSSDeclaration } from './parser/css-parser.js';
 export { StyleSheet, type StyleSheetOptions } from './stylesheet/stylesheet.js';

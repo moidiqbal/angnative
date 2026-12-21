@@ -28,6 +28,7 @@ import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.Switch
 import android.widget.TextView
+import com.angnative.app.DataGridView
 import org.json.JSONObject
 
 class NativeViewFactory(
@@ -53,6 +54,7 @@ class NativeViewFactory(
     const val CUSTOM_SWITCH_TAG = "Custom:na-switch"
     const val CUSTOM_ACTIVITY_INDICATOR_TAG = "Custom:na-activity-indicator"
     const val CUSTOM_CANDLESTICK_TAG = "Custom:na-candlestick"
+    const val CUSTOM_DATA_GRID_TAG = "Custom:na-data-grid"
   }
 
   /** Mark a node as a root: it will be attached directly to [rootContainer]. */
@@ -241,6 +243,8 @@ class NativeViewFactory(
         }
       CUSTOM_CANDLESTICK_TAG ->
         CandlestickView(context).apply { markCanonicalTag(CUSTOM_CANDLESTICK_TAG) }
+      CUSTOM_DATA_GRID_TAG ->
+        DataGridView(context).apply { markCanonicalTag(CUSTOM_DATA_GRID_TAG) }
       "View", "Custom", "ScrollView" -> FrameLayout(context)
       "Text" -> TextView(context).apply {
         gravity = Gravity.CENTER_VERTICAL
@@ -275,6 +279,7 @@ class NativeViewFactory(
   private fun applyProp(nodeId: Long, view: View, key: String, value: String) {
     when {
       (key == "bars" || key == "attr:bars") && view is CandlestickView -> view.setBars(value)
+      (key == "rows" || key == "attr:rows") && view is DataGridView -> view.setRows(value)
       key == "data-action" || key == "attr:data-action" -> actionByNode[nodeId] = value
       key == "attr:aria-label" -> applyAccessibilityLabel(view, value)
       key == "attr:aria-hint" -> applyAccessibilityHint(view, value)
