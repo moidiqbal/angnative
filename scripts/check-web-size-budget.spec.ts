@@ -6,6 +6,7 @@ import {
   REGENERATE_HINT,
   findForbidden,
   findPartialDeclarations,
+  formatReport,
   gzipSize,
   loadBudgets,
   runWebSizeGate,
@@ -120,6 +121,18 @@ describe('web size budget — end-to-end gate', () => {
     expect(result.errors.map((e) => e.code)).toContain('BUDGET_EXCEEDED');
   });
 
+  it('reports a size overage as a warning in report-only mode', async () => {
+    const result = await runWebSizeGate({
+      bundlePath: BUNDLE,
+      metafilePath: METAFILE,
+      budgetBytes: 1,
+      reportOnly: true,
+    });
+    expect(result.ok).toBe(true);
+    expect(result.errors).toEqual([]);
+    expect(formatReport(result)).toContain('warning: [BUDGET_EXCEEDED]');
+  });
+
   it('fails with FORBIDDEN_PACKAGE for @angular/compiler input', async () => {
     writeFixtures('export const x = 1;', {
       ...allowedInputs,
@@ -150,11 +163,31 @@ describe('web size budget — end-to-end gate', () => {
     );
   });
 
+  it('still rejects forbidden packages and unlinked declarations in report-only mode', async () => {
+    writeFixtures('ɵɵngDeclareFactory({});', {
+      ...allowedInputs,
+      'node_modules/@angular/compiler/fesm2022/compiler.mjs': { bytes: 1 },
+    });
+    const result = await runWebSizeGate({
+      bundlePath: BUNDLE,
+      metafilePath: METAFILE,
+      budgetBytes: 1,
+      reportOnly: true,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.map((error) => error.code)).toEqual([
+      'FORBIDDEN_PACKAGE',
+      'UNLINKED_PARTIAL_DECLARATION',
+    ]);
+    expect(result.warnings.map((warning) => warning.code)).toEqual(['BUDGET_EXCEEDED']);
+  });
+
   it('fails with MISSING_ARTIFACT and a regeneration hint', async () => {
     const result = await runWebSizeGate({
       budgetsPath: BUDGETS_PATH,
       bundlePath: MISSING,
       metafilePath: METAFILE,
+      reportOnly: true,
     });
     expect(result.ok).toBe(false);
     const missing = result.errors.find((e) => e.code === 'MISSING_ARTIFACT');

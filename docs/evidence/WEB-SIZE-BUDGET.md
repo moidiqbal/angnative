@@ -13,6 +13,11 @@ if its metafile/bundle is missing, if a forbidden package
 (`@angular/compiler`, `zone.js`) appears in metafile inputs, or if unlinked
 Angular `ɵɵngDeclare*` markers reach the shipped bundle.
 
+CI runs `pnpm check:web-size --report-only`. It warns above the 128,000 B
+gzip target and still fails on a missing artifact, forbidden package, or
+unlinked Angular declaration. The local command without the flag enforces
+the size target as well.
+
 ---
 
 ## 1. Budget source and CI wiring
