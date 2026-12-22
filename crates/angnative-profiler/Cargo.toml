@@ -1,8 +1,9 @@
 [package]
 name = "angnative-profiler"
-version = "0.17.0"
-edition = "2021"
-license = "MIT"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
 description = "Performance profiler for AngNative with Perfetto trace output"
 
 [dependencies]

@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
+repository.workspace = true
+description = "LEGACY: Core types and traits — superseded by angnative-host-core and angnative-host-view. Kept for backward compatibility with inspector/profiler/wasm crates; removal target: v0.20.0."
 
 [dependencies]
 serde.workspace = true

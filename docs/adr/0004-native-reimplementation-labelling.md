@@ -1,4 +1,4 @@
-# ADR 0003 — Label native equivalents explicitly, never claim unchanged compatibility
+# ADR 0004 — Label native equivalents explicitly, never claim unchanged compatibility
 
 - **Date:** 2026-11-21
 - **Status:** Accepted

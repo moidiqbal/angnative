@@ -1,8 +1,9 @@
 [package]
 name = "angnative-wasm"
-version = "0.17.0"
-edition = "2021"
-license = "MIT"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
 description = "WebAssembly integration for AngNative - wasmtime component model in host-engine"
 
 [dependencies]

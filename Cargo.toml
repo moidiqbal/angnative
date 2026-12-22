@@ -17,11 +17,11 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.19.0"
 edition = "2021"
 authors = ["AngNative Team"]
 license = "MIT"
-repository = "https://github.com/angnative/angnative"
+repository = "https://github.com/moidiqbal/angnative"
 
 # Release profile optimized for size — LTO + single codegen unit for the
 # 1 MB per-platform stripped+LTO budget (identity D-8 / TaskList R8).

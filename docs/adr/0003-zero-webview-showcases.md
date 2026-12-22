@@ -1,4 +1,4 @@
-# ADR 0002 — Zero WebView for all native-mode showcases
+# ADR 0003 — Zero WebView for all native-mode showcases
 
 - **Date:** 2026-11-21
 - **Status:** Accepted

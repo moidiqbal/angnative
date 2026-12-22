@@ -1,0 +1,8 @@
+# SHA256 checksums for prebuilt Android native libraries
+# Generated: 2026-12-22
+# Source: cargo build --release --target aarch64-linux-android --target armv7-linux-androideabi --target x86_64-linux-android
+# Built from commit: (to be filled at release tag)
+
+2011d219b859312abe637dac3187f3475a390a1c5129c8d26cfa2195addb6ce4  arm64-v8a/libangnative_host_ffi.so
+33708731746aa79f8a3bd2b8ad04191e70f6e49997f734871415322386c9a992  armeabi-v7a/libangnative_host_ffi.so
+4cc1c2ae81b98ffa449239361e56cf9905f7aabfb95955a0ee4cb0babad24481  x86_64/libangnative_host_ffi.so

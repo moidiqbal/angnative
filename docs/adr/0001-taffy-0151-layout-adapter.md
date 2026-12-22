@@ -1,15 +1,16 @@
-# ADR 0001: Isolate layout behind the Taffy 0.15.1 adapter
+# ADR 0001: Isolate layout behind the Taffy 0.16.0 adapter
 
 - Status: Accepted
 - Date: 2026-11-17
+- Updated: 2026-12-22 (Taffy 0.16.0 upgrade via ADR 0002)
 
 ## Context
 
 `angnative-host-layout` needs production Flexbox behavior, CSS-subset style
 mapping, intrinsic host measurement, and safe updates as the retained AngNative
 tree changes. The previous implementation did not compile against the resolved
-Taffy crate and its `TextMeasurer` was never called. Taffy 0.15.1 is pinned in
-the workspace and lockfile.
+Taffy crate and its `TextMeasurer` was never called. Taffy 0.15.1 was pinned in
+the workspace and lockfile; upgraded to 0.16.0 per ADR 0002.
 
 ## Decision
 

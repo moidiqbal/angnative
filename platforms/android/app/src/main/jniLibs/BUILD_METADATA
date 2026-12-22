@@ -1,0 +1,42 @@
+# Build Provenance for Android jniLibs
+# ====================================
+# These prebuilt libraries are tracked in git to allow contributors to run
+# Android projects without requiring a full NDK + Rust toolchain setup.
+
+# Build Configuration
+# -------------------
+# Rust toolchain: nightly-2026-11-14 (pinned in rust-toolchain.toml)
+# NDK version: 27.2.12479018 (API 24 minimum)
+# Build command: cargo build --release --target aarch64-linux-android --target armv7-linux-androideabi --target x86_64-linux-android
+# Cargo profile: release (opt-level="z", lto="fat", codegen-units=1, panic="abort", strip=true)
+# Profile location: Cargo.toml [profile.release]
+
+# Target ABIs
+# -----------
+# - arm64-v8a   → aarch64-linux-android
+# - armeabi-v7a → armv7-linux-androideabi
+# - x86_64      → x86_64-linux-android
+
+# Artifacts
+# ---------
+# libangnative_host_ffi.so — C-ABI entry point for Android JNI bridge
+#   Contains: host-core, host-layout (Taffy 0.16.0), host-view, host-ffi, host-engine (rquickjs 0.14), runtime-bridge, services-core
+
+# Verification
+# ------------
+# Verify checksums: sha256sum -c SHA256SUMS
+# Rebuild locally: ./scripts/build-android-native.sh all (or .ps1 on Windows)
+
+# Version Lockstep
+# ----------------
+# These binaries correspond to angnative-host-ffi crate version = workspace.version = 0.19.0
+# Repository: https://github.com/moidiqbal/angnative
+# Release tag: v0.19.0 (to be created)
+
+# Note for Contributors
+# ---------------------
+# If you modify any Rust host crate, regenerate these binaries:
+#   1. Ensure rust-toolchain.toml targets are installed: rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+#   2. Run: ./scripts/build-android-native.sh all
+#   3. Update SHA256SUMS with new checksums
+#   4. Commit both .so files and SHA256SUMS together

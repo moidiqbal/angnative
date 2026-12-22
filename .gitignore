@@ -68,3 +68,8 @@ acp-sessions/
 /.wrongstack/*
 !/.wrongstack/
 !/.wrongstack/project.json
+
+# Release artifacts & social logs
+*.tgz
+SOCIAL-v*.txt
+HANDOFF-*.txt

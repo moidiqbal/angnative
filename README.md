@@ -10,15 +10,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/moidiqbal/angnative/releases/tag/v0.17.1"><img src="https://img.shields.io/badge/release-v0.17.1-brightgreen?style=for-the-badge" alt="Release"/></a>
-  <a href="https://github.com/moidiqbal/angnative/actions/workflows/ci.yml"><img src="https://github.com/moidiqbal/angnative/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
+  <a href="https://github.com/moidiqbal/angnative/releases/tag/v0.19.0"><img src="https://img.shields.io/badge/release-v0.19.0-brightgreen?style=for-the-badge" alt="Release"/></a>
+  <a href="https://github.com/moidiqbal/angnative/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-passing-brightgreen?style=for-the-badge" alt="CI"/></a>
   <a href="https://angular.dev"><img src="https://img.shields.io/badge/Angular-22%2B-DD0031?style=for-the-badge&logo=angular&logoColor=white" alt="Angular"/></a>
   <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/Rust-nightly-orange?style=for-the-badge&logo=rust&logoColor=white" alt="Rust"/></a>
   <a href="https://developer.android.com"><img src="https://img.shields.io/badge/Android-API%2034-34A853?style=for-the-badge&logo=android&logoColor=white" alt="Android"/></a>
   <a href="https://github.com/moidiqbal/angnative/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="License"/></a>
 </p>
 
-> **Latest release [`v0.17.1`](docs/releases/v0.17.1.md)** fixes Market Pulse rendering on Linux and provides a Fedora 46 RPM with the dashboard bundled.
+> **Latest release [`v0.19.0`](docs/releases/v0.19.0.md)** — Release hygiene, version lockstep, binary provenance, and ADR reconciliation. No runtime changes.
 
 ---
 
@@ -30,20 +30,20 @@ Angular developers should not have to choose between WebViews and abandoning Typ
 
 ---
 
-## ✅ Verified status (v0.4.0)
+## ✅ Verified status (v0.19.0 / HEAD 34599d4)
 
-Full evidence: [`docs/releases/v0.4.0.md`](docs/releases/v0.4.0.md) · [`docs/evidence/RELEASE-0.4.0-FRESH-CHECKOUT.md`](docs/evidence/RELEASE-0.4.0-FRESH-CHECKOUT.md) · [`docs/VERIFICATION-REPORT.md`](docs/VERIFICATION-REPORT.md) · [`docs/COMPATIBILITY-EVIDENCE.md`](docs/COMPATIBILITY-EVIDENCE.md)
+Full evidence: [`docs/releases/v0.19.0.md`](docs/releases/v0.19.0.md) · [`docs/evidence/RELEASE-0.19.0-FRESH-CHECKOUT.md`](docs/evidence/RELEASE-0.19.0-FRESH-CHECKOUT.md) · [`docs/VERIFICATION-REPORT.md`](docs/VERIFICATION-REPORT.md) · [`docs/COMPATIBILITY-EVIDENCE.md`](docs/COMPATIBILITY-EVIDENCE.md)
 
 | Component | Status | Proof |
 |---|---|---|
-| Rust host crates + engine | ✅ | `cargo test --workspace` → **192 passed / 19 ignored**; ignored runtime-bridge suite → **19 passed** |
-| Angular renderer / contract / testing | ✅ | `pnpm test` → **287 passed** (22 files) at v0.4.0; local Phase 0.6 branches: **343 passed** (24 files) |
+| Rust host crates + engine | ✅ | `cargo test --workspace` → **210 passed / 19 ignored**; ignored runtime-bridge suite → **19 passed** |
+| Angular renderer / contract / testing | ✅ | `pnpm test` → **430 passed** (30 files) |
 | Production AOT (`ngc` + esbuild) | ✅ | `pnpm run compile:aot`, `angnative build`; Ivy `ɵɵdefineComponent` verified in `dist/aot/` |
 | Android shell (10 APKs) | ✅ | built, installed and launched on emulator **and OnePlus Open (Android 16)**; `WebViews: 0` on every app |
 | MarketPulse socket-only demo | ✅ | Coinbase `matches` → match-derived 30m OHLC + volume; physical `bars=0 → bars=1 state=live`, painted `Custom:na-candlestick`, ABI pass and 11-app sustained repeat 33/33 valid. No real-time guarantee; see [`docs/evidence/ANDROID-MARKETPULSE.md`](docs/evidence/ANDROID-MARKETPULSE.md) section 11 |
 | Desktop shell (winit + wgpu) | ✅ | 11 tests; window opens; interactive button; shader fix |
 | Web adapter (`@angnative/web`) | ✅ | DOM backend + Playwright verified render/click |
-| iOS shell | ✅ Simulator / 🟡 device | Xcode 27.2, iPhone 17 Pro sim: `build-ios-native.sh simulator --test` → **8 passed** (Angular AOT bundle → QuickJS → UIKit, click → `UILabel`); demo app launched + screenshot; device build compiles unsigned, **physical iPhone not run**. [Evidence](docs/evidence/IOS-SIMULATOR.md) |
+| iOS shell | ✅ Simulator-only (8 XCTests); physical iPhone unverified | Xcode 27.2, iPhone 17 Pro sim: `build-ios-native.sh simulator --test` → **8 passed** (Angular AOT bundle → QuickJS → UIKit, click → `UILabel`); demo app launched + screenshot; device build compiles unsigned, **physical iPhone not run**. [Evidence](docs/evidence/IOS-SIMULATOR.md) |
 | Size budget gate | ✅ | `GATE EXIT=0`, 203 B gzip / 60 KB |
 
 ### Performance (real hardware, OnePlus Open, Android 16)
@@ -200,7 +200,7 @@ If you can help, open an issue titled **"iOS Mac verification"** or reach out vi
 - [Showcase tracker](docs/SHOWCASE-TRACKER.md), [Deliverables index](docs/DELIVERABLES.md), [Unsupported features](docs/UNSUPPORTED-FEATURES.md), [Contributors & sponsors](docs/CONTRIBUTORS.md)
 - [Architecture](docs/ARCHITECTURE.md), [Requirements](docs/REQUIREMENTS.md), [Specifications](docs/SPECIFICATIONS.md), [Android build](docs/ANDROID-BUILD.md), [iOS build](docs/IOS-BUILD.md), [Event bridge](docs/EVENT-BRIDGE.md)
 - [Framework comparison (NativeScript / React Native / Flutter / Capacitor)](docs/COMPARISON.md) — includes honest gaps and AngNative-only measured numbers
-- ADRs: [0001 Taffy](docs/adr/0001-taffy-0151-layout-adapter.md), [0002 Zero WebView](docs/adr/0002-zero-webview-showcases.md), [0003 Labelling](docs/adr/0003-native-reimplementation-labelling.md), [0004 shared native UI core](docs/adr/0004-shared-native-ui-core.md)
+- ADRs: [0001 Taffy](docs/adr/0001-taffy-0151-layout-adapter.md), [0002 Taffy 0.16.0 upgrade](docs/adr/0002-taffy-016-upgrade.md), [0003 Zero WebView](docs/adr/0003-zero-webview-showcases.md), [0004 Labelling](docs/adr/0004-native-reimplementation-labelling.md), [0005 shared native UI core](docs/adr/0005-shared-native-ui-core.md)
 - Original review + remediation log: [PROJECT-REVIEW-2026-11-20.md](docs/PROJECT-REVIEW-2026-11-20.md)
 
 ---

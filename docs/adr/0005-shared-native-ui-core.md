@@ -1,4 +1,4 @@
-# ADR 0004 — Extract shared native UI code into @angnative/native-ui-core
+# ADR 0005 — Extract shared native UI code into @angnative/native-ui-core
 
 - **Date:** 2026-11-21
 - **Status:** Accepted

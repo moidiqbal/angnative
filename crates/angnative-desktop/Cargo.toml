@@ -1,10 +1,10 @@
 [package]
 name = "angnative-desktop"
-version = "0.17.1"
-edition = "2021"
-authors = ["AngNative Team"]
-license = "MIT"
-repository = "https://github.com/angnative/angnative"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
 description = "AngNative Desktop Shell - Windows/macOS/Linux native desktop application"
 
 [dependencies]

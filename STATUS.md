@@ -1,14 +1,10 @@
 # AngNative — Current Status (single source of truth)
 
-**Last verified:** 2026-11-30
+**Last verified:** 2026-12-22
 **Repo:** upstream `moidiqbal/angnative`; single source of truth is this file plus the curated [docs portal](docs/portal/index.html).
 **Historical v0.4.0 release work:** `release/v0.4.0` @ `29af248` reconciled the quickjs-bytecode-loader and pushed-master lines; its fresh-checkout proof is `docs/evidence/RELEASE-0.4.0-FRESH-CHECKOUT.md`. That branch state was later merged into `master`.
-
-**Current branch:** `master` @ `f76c91f` (v0.11.0 packaging; Phase 0.5–0.11
-merged and pushed). Latest pushed gates: `pnpm test` **455 passed / 32 files**,
-`cargo test --workspace` **212 passed / 0 failed / 19 ignored**, Kotlin unit
-tests 19 passed, web bundle 114,327 B / 128,000 B, docs portal 51 entries.
-Curated entry point: [hosted docs portal](https://moidiqbal.github.io/angnative/) ([source](docs/portal/index.html)), published by `.github/workflows/docs.yml`.
+**Release hygiene PR:** `chore/v0.19.0-release-hygiene` — repo cleanup, version lockstep, binary provenance, ADR reconciliation. No runtime changes.
+**Current branch:** `chore/v0.19.0-release-hygiene` (v0.19.0 packaging; release hygiene). Latest pushed gates: `pnpm test` **430 passed / 30 files**, `cargo test --workspace` **210 passed / 0 failed / 19 ignored**. Curated entry point: [hosted docs portal](https://moidiqbal.github.io/angnative/) ([source](docs/portal/index.html)), published by `.github/workflows/docs.yml`.
 
 **Device status:** physical OnePlus `b6640c8f` (CPH2551, Android 16) was
 re-authorized on 2026-11-30. Both instrumentation suites passed (ecosystem-core
@@ -17,8 +13,7 @@ reconnect/back-off observed, and a read-only foldable geometry snapshot was
 captured. No TalkBack/VoiceOver, keyboard-navigation, `FoldingFeature` or new
 sustained-load claim. Evidence: `docs/evidence/DEVICE-RUNS-2026-11-30.md`
 (earlier HMR root-cause proof: `docs/evidence/DEVICE-HMR-VERIFICATION.md`).
-iOS Simulator verified by Ammar (`docs/evidence/IOS-SIMULATOR.md`); physical
-iPhone not run.
+iOS Simulator verified (`docs/evidence/IOS-SIMULATOR.md`); **physical iPhone not run — Simulator-only (8 XCTests)**.
 
 **Phase 0.11 evidence:** `docs/evidence/PHASE-0.11.1-THEME-SWITCH.md`,
 `PHASE-0.11.2-PAYLOAD-VALIDATION.md`, `PHASE-0.11.3-TASK-ENVELOPE.md`.
@@ -198,7 +193,7 @@ cargo test --workspace   # v0.4.0: 192; current master: 210 passed / 0 failed / 
 | Desktop window | ✅ verified |
 | Web adapter (browser) | ✅ verified — AOT/JIT-free bundle (`app.js` 354,434 bytes, SHA-256 `10484DA45E50703278DF2BF178327EB5ED24257F9D3B5A9BA39D52EE2FB35E57`), Playwright click and request check; evidence `docs/evidence/WEB-AOT-MIGRATION.md` |
 | Web size-budget gate | ✅ current master: 113,857 B gzip / 128,000 B budget (headroom 14,143 B); historical `release/v0.4.0`: 112,263 B / 15,737 B headroom, exit 0; 9 negative/positive tests; CI `size` job wired; evidence `docs/evidence/RELEASE-0.4.0-FRESH-CHECKOUT.md`, `docs/evidence/WEB-SIZE-BUDGET.md` and `docs/evidence/REAL-TIME-EASING.md` §5 |
-| iOS shell | ✅ Simulator: build + 8 XCTests (incl. Angular bundle → UIKit, click round trip) + demo launch/screenshot, `docs/evidence/IOS-SIMULATOR.md`. ⚠️ physical iPhone NOT verified. |
+| iOS shell | ✅ Simulator-only (8 XCTests); physical iPhone unverified: build + 8 XCTests (incl. Angular bundle → UIKit, click round trip) + demo launch/screenshot, `docs/evidence/IOS-SIMULATOR.md`. |
 | Native event bridge + runtime bridge | ✅ `angnative-runtime-bridge` owns Host + QuickJS; one delivery per event (canonical JS thread-local path + legacy FFI fallback); 19 ignored tests are present; the Angular acceptance set (bootstrap + click round trip + forms/ngModel/router/animations load + animations engine/timed easing/http/router app/i18n + AOT bytecode + MarketPulse) passes once `dist/aot` bundles exist, plus 1 third-party RxJS spot-check via `pnpm bundle:third-party`; shipping shell tap verified on emulator and OnePlus (`docs/EVENT-BRIDGE.md`) |
 | Real-time easing scheduler (priority #4) | ✅ Historical `release/v0.4.0` snapshot (numbers below are not current): Reconciled into `release/v0.4.0` (not pushed to `master`): recognized non-linear easing names use `na_nowMs()` + rAF host frames; linear/empty easing keeps deterministic `0 → 0.5 → 1`; no JNI/FFI/protocol/platform additions. Verified by 5 fake-clock unit tests, a timed renderer test, ignored AOT acceptance test, `pnpm test` 22 files / 287 tests, integrated tree `cargo test --workspace` 192 pass / 0 failed / 19 ignored, FFI check 40 JNI / 22 Swift / 31 headers, web gate 112,263 B gzip / 128,000 B. Evidence: `docs/evidence/REAL-TIME-EASING.md`. |
 | QuickJS bytecode loader (priority #5) | ✅ Historical `release/v0.4.0` snapshot (numbers below are not current): Reconciled into `release/v0.4.0` from `feat/quickjs-bytecode-loader` (not pushed to `master`). 2026-11-28 review fixes integrated and verified on the combined tree: (a) CI builds `compile:aot:marketpulse` + `bundle:marketpulse` before the ignored tests, (b) a still-pending module-eval promise returns `EngineError::Bytecode` instead of false success, (c) container upgraded to `ANGNQJSB2` with producer fingerprint (`qjsbc-v2/rquickjs-0.14.0/quickjs-ng-0.16.2/<target>`; legacy `ANGNQJSB1` rejected with regenerate message). Regenerated AOT artifact `dist/aot/animations-app-bundle.qjsbc` is 1,404,074 B with SHA-256 `FA53851E9F63515CDD1C10B586FD2ECE373A0E75DE1C961B8FC1CE67A8030154`. Gates: 45 host-engine tests, 12 bridge tests / 19 ignored, 19/19 ignored suite (fresh v2 artifact), workspace 192 pass / 0 failed / 19 ignored, `pnpm test` 22 files / 287 tests, web gate 112,263 B gzip / 128,000 B, FFI 40 JNI / 22 Swift / 31 headers unchanged. GitHub Actions itself not executed; CI replay was local Windows/Node v26.13.1. No C ABI/JNI/Swift/header, startup-speed, checksum/signature/authenticity, ES-module-loader or platform-shell claim. Evidence: `docs/evidence/QUICKJS-BYTECODE-LOADER.md`. |
