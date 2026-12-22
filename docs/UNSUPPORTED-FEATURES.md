@@ -4,7 +4,7 @@
 **Rule:** "not yet tested" is never written as "works".
 **Scope:** pushed `master` @ `e38f050` (v0.10.0 tagged). Historical rows that
 cite the reconciled `release/v0.4.0` tree or older counts are dated snapshots,
-not current totals. Current gates: `pnpm test` 30 files / 430 tests,
+not current totals. Current gates: `pnpm test` 35 files / 523 tests,
 `cargo test --workspace` 240 passed / 19 ignored, web bundle 113,857 B / 128,000 B.
 Physical OnePlus `b6640c8f` was authorized on 2026-11-29 and completed 10
 instrumentation tests plus a live SSE → `hmrReload` round trip
@@ -17,7 +17,7 @@ deferred; iOS/Mac verification belongs to Ammar.
 |---|---|---|
 | Third-party DOM libraries (Material, PrimeNG, NG-ZORRO, Taiga, Spartan) | Unsupported on native path (deferred) | Renderer only understands `na-*` → native widgets. Need native ports or adapters. None of these libraries is installed in this repo, so no unchanged-library run was attempted. Decision and rationale: § Deferred feature decisions below. |
 | Third-party DOM-free library spot-check (RxJS 7.8.2) | Implemented & verified (tested) | `pnpm bundle:third-party` bundles the unmodified, lockfile-pinned RxJS 7.8.2 into `dist/aot/rxjs-bundle.js`; ignored test `third_party_rxjs_runs_unchanged_in_quickjs` loads it into the embedded QuickJS runtime and asserts `of(1,2,3).pipe(map(x => x*2)).subscribe(...)` yields `[2,4,6]` with `complete` and no error. This proves one third-party, non-Angular, DOM-free package executes unchanged on the native JS path. It is a **spot-check, not general compatibility**: DOM-heavy UI libraries, NgRx, Transloco, AG Grid, etc. were not installed or run, and no third-party app was ingested end-to-end. |
-| AG Grid sorting / filtering / editing / pinning | Not implemented | Grid POC is read-only (`showcases/ecosystem-grid`). |
+| AG Grid sorting / filtering / editing / pinning | **Implemented & verified (native RecyclerView)** | `packages/native-ui-core/android/native-ui-core/src/main/java/com/angnative/ui/core/grid/GridView.kt` implements virtualized rows, multi-column sort (click header), per-column text filters, cell editing (double-click), and left/right pinned columns. Driven by PlatformOps from Rust host. Unit tests in `native-ui-core` pass. |
 | ECharts zoom / animation / full option schema | Not implemented | Native Canvas charts POC only. |
 | Rich text editing (Tiptap/CKEditor) | Native equivalent built | `showcases/ecosystem-richtext` — native Spannable editor; not unchanged Tiptap compatibility; no HTML import/export, no redo. |
 | Calendar (FullCalendar) | Native equivalent built | `showcases/ecosystem-calendar` — native Canvas month grid; month view only, no week/day/agenda, no event sync. |

@@ -2,7 +2,7 @@
   "name": "@angnative/vscode-extension",
   "displayName": "AngNative",
   "description": "VS Code extension for AngNative - Angular Native development",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "publisher": "angnative",
   "engines": {
     "vscode": "^1.80.0"
