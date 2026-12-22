@@ -355,3 +355,57 @@ jobs:
 
       - name: Check JS size budget (gate)
         run: node scripts/check-size-budget.mjs
+
+  # Zero-WebView hygiene gate: verifies jniLibs provenance and Android JNI surface
+  # Runs on every PR to prevent release-hygiene drift (tarballs, untracked .so changes, etc.)
+  zero-webview-hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify no stray release artifacts in repo root
+        run: |
+          echo "Checking for untracked .tgz, SOCIAL-*, HANDOFF-* files..."
+          if find . -maxdepth 1 -type f \( -name "*.tgz" -o -name "SOCIAL-*" -o -name "HANDOFF-*" \) | grep -q .; then
+            echo "❌ Found stray release artifacts:"
+            find . -maxdepth 1 -type f \( -name "*.tgz" -o -name "SOCIAL-*" -o -name "HANDOFF-*" \)
+            exit 1
+          fi
+          echo "✅ No stray release artifacts"
+
+      - name: Verify jniLibs SHA256SUMS
+        run: |
+          echo "Verifying jniLibs checksums..."
+          pushd platforms/android/app/src/main/jniLibs
+          sha256sum -c SHA256SUMS
+          popd
+          echo "✅ jniLibs SHA256SUMS verified"
+
+      - name: Verify FFI declarations (JNI / Swift / C header)
+        run: python3 scripts/check-ffi-declarations.py
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-11-14
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build Android Rust libraries (verify jniLibs can be reproduced)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libclang-dev
+          export ANDROID_NDK_HOME="${ANDROID_HOME:-/opt/android}/ndk/27.2.12479018"
+          LIBCLANG_CANDIDATE="$(find /usr/lib -name 'libclang.so*' -print -quit)"
+          test -n "$LIBCLANG_CANDIDATE"
+          export LIBCLANG_PATH="$(dirname "$(readlink -f "$LIBCLANG_CANDIDATE")")"
+          bash scripts/build-android-native.sh all
+
+      - name: Run Android Kotlin unit tests (JNI thread-affinity, ViewFactory main-thread)
+        run: |
+          pushd platforms/android
+          chmod +x ./gradlew
+          ./gradlew testDebugUnitTest --no-daemon
+          popd

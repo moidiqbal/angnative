@@ -10,9 +10,6 @@ description = "WebAssembly integration for AngNative - wasmtime component model 
 serde = { workspace = true }
 serde_json = { workspace = true }
 anyhow = "1.0"
-thiserror = { workspace = true }
-angnative-core = { path = "../angnative-core" }
-angnative-host-engine = { path = "../angnative-host-engine" }
 
 [dev-dependencies]
 tokio-test = "0.4"
