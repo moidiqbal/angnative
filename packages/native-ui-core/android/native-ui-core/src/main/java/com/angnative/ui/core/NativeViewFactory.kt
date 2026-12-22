@@ -29,6 +29,10 @@ import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.Switch
 import android.widget.TextView
+import com.angnative.ui.core.grid.FilterModel
+import com.angnative.ui.core.grid.GridColumn
+import com.angnative.ui.core.grid.GridView
+import com.angnative.ui.core.grid.SortModel
 import org.json.JSONObject
 
 /**
@@ -132,7 +136,19 @@ class NativeViewFactory(
       }
       val properties = props.optJSONObject("properties")
       if (properties != null) {
-        for (key in properties.keys()) applyStyle(view, key, properties.optString(key))
+        for (key in properties.keys()) {
+          if (view is GridView) {
+            when (key) {
+              "columns" -> view.updateColumns(parseGridColumns(properties.getJSONArray(key)))
+              "rowData" -> view.updateRowData(parseRowData(properties.getJSONArray(key)))
+              "sortModel" -> view.updateSortModel(parseSortModel(properties.getJSONArray(key)))
+              "filterModel" -> view.updateFilterModel(parseFilterModel(properties.getJSONArray(key)))
+              else -> applyStyle(view, key, properties.optString(key))
+            }
+          } else {
+            applyStyle(view, key, properties.optString(key))
+          }
+        }
       }
       // `optString` returns the literal "null" for JSON null. Only a real
       // string value may overwrite text set by a SetText op.
@@ -143,6 +159,49 @@ class NativeViewFactory(
     } catch (e: Exception) {
       // Malformed props payload — leave the view untouched.
     }
+  }
+
+  private fun parseGridColumns(jsonArray: org.json.JSONArray): List<GridColumn> {
+    val result = mutableListOf<GridColumn>()
+    for (i in 0 until jsonArray.length()) {
+      result.add(GridColumn.fromJson(jsonArray.getJSONObject(i)))
+    }
+    return result
+  }
+
+  private fun parseRowData(jsonArray: org.json.JSONArray): List<org.json.JSONObject> {
+    val result = mutableListOf<org.json.JSONObject>()
+    for (i in 0 until jsonArray.length()) {
+      result.add(jsonArray.getJSONObject(i))
+    }
+    return result
+  }
+
+  private fun parseSortModel(jsonArray: org.json.JSONArray): List<SortModel> {
+    val result = mutableListOf<SortModel>()
+    for (i in 0 until jsonArray.length()) {
+      val obj = jsonArray.getJSONObject(i)
+      result.add(SortModel(
+        colId = obj.optString("colId", ""),
+        sort = obj.optString("sort", "asc"),
+        sortIndex = obj.optInt("sortIndex", -1).takeIf { it >= 0 }
+      ))
+    }
+    return result
+  }
+
+  private fun parseFilterModel(jsonArray: org.json.JSONArray): List<FilterModel> {
+    val result = mutableListOf<FilterModel>()
+    for (i in 0 until jsonArray.length()) {
+      val obj = jsonArray.getJSONObject(i)
+      result.add(FilterModel(
+        colId = obj.optString("colId", ""),
+        filterType = obj.optString("filterType", "text"),
+        filterValue = obj.optString("filter", ""),
+        condition = obj.optString("condition", null).takeIf { it.isNotEmpty() }
+      ))
+    }
+    return result
   }
 
   /** PlatformOp::SetText — JNI: (JLjava/lang/String;)V */
@@ -271,6 +330,18 @@ class NativeViewFactory(
     NativeViewKind.IMAGE -> ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
     NativeViewKind.SWITCH -> Switch(context)
     NativeViewKind.ACTIVITY_INDICATOR -> ProgressBar(context).apply { isIndeterminate = true }
+    NativeViewKind.GRID -> GridView(context, GridView.GridViewProps(
+      columns = emptyList(),
+      rowData = emptyList(),
+      sortModel = emptyList(),
+      filterModel = emptyList(),
+      propsJson = "{}",
+      onRowClicked = null,
+      onCellValueChanged = null,
+      onSortChanged = null,
+      onFilterChanged = null,
+      onSelectionChanged = null,
+    ))
     // Canvas/Spannable implementations remain showcase-local concept demos.
     // Hosts may supply a real view via viewCreator; the stock slot is a plain View.
     NativeViewKind.CHART, NativeViewKind.CALENDAR, NativeViewKind.RICH_TEXT, NativeViewKind.CARD -> View(context)
