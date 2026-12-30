@@ -68,7 +68,7 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
   }
 
   /** Boot the compiled Angular app into the native view tree. */
-  fun loadAngularApp(initialQuote: String? = null, marketPulse: Boolean = initialQuote != null || hasMarketPulseBundle()) {
+  fun loadAngularApp(initialQuote: String? = null, marketPulse: Boolean = initialQuote != null || hasMarketPulseBundle(), componentPreview: Boolean = false) {
     removeAllViews()
     marketPulseLayout = marketPulse
 
@@ -94,7 +94,7 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
       textSize = 13f
       setTextColor(Color.parseColor("#64748B"))
       setPadding(0, 0, 0, toPx(8))
-      if (marketPulse) visibility = View.GONE
+      if (marketPulse || componentPreview) visibility = View.GONE
     }
     val card = FrameLayout(context).apply {
       layoutParams = LinearLayout.LayoutParams(
@@ -118,8 +118,15 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
     addView(scrollView)
 
     var factory: NativeViewFactory? = null
-    factory = NativeViewFactory(context, card, layoutFromHost = marketPulse) { nodeId ->
+    factory = NativeViewFactory(context, card, layoutFromHost = marketPulse || componentPreview) { nodeId ->
       dispatchClickWithAncestors(nodeId, factory)
+    }
+    factory.onFormEvent = { id, event, target ->
+      if (!destroyed) {
+        val invoked = jniBridge.dispatchNativeEvent(id, event, target)
+        hostCapabilities?.drain()
+        if (invoked > 0) post { if (!destroyed) applyAngularLayout() }
+      }
     }
     viewFactory = factory
     jniBridge.viewFactory = factory
@@ -141,7 +148,7 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
       val bootQuote = initialQuote ?: if (marketPulse) MarketPulseFeed.initialPayload() else null
       bootQuote?.let { latestQuote = it }
       hostCapabilities = HostCapabilities(jniBridge, capabilityManager)
-      val bundle = readAngularBundle(bundleAsset)
+      val bundle = if (componentPreview) "0;" else readAngularBundle(bundleAsset)
       val rc = jniBridge.loadScript(bundle)
       if (rc != 0) {
         throw IllegalStateException("QuickJS rejected the Angular bundle (rc=$rc)")
@@ -176,9 +183,15 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
         }
         if (scrollView.width > 0) layoutViewport(scrollView.width, scrollView.height)
       } else {
-        layoutWidthDp = resources.displayMetrics.widthPixels / density
-        layoutHeightDp = 600f
-        applyAngularLayout()
+        fun resize(width: Int, height: Int) {
+          if (destroyed || width <= 0 || height <= 0) return
+          layoutWidthDp = (width - shell.paddingLeft - shell.paddingRight).coerceAtLeast(1) / density
+          layoutHeightDp = height / density
+          jniBridge.loadScript("globalThis.__angnativeWidth=$layoutWidthDp; globalThis.__angnativeResize?.($layoutWidthDp); 0;")
+          if (jniBridge.nodeCount() > 0) applyAngularLayout()
+        }
+        scrollView.addOnLayoutChangeListener { _, l, t, r, b, _, _, _, _ -> resize(r - l, b - t) }
+        resize(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels)
       }
 
       val plusId = factory.findButtonIdByText("+")
@@ -313,7 +326,16 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
   fun lastQuote(): String? = latestQuote
 
   /** Dev-only HMR reload entry point; JniBridge marshals to the owner thread. */
-  fun reloadModule(moduleId: String, source: String): Int = jniBridge.hmrReload(moduleId, source)
+  fun reloadModule(moduleId: String, source: String): Int {
+    val result = jniBridge.hmrReload(moduleId, source)
+    if (result == 0) post {
+      if (!destroyed) {
+        applyAngularLayout()
+        hostCapabilities?.drain()
+      }
+    }
+    return result
+  }
 
   /** Last runtime-bridge error as JSON, for dev HMR diagnostics. */
   fun lastErrorJson(): String = jniBridge.lastErrorJson()

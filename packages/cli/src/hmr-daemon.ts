@@ -1,6 +1,5 @@
 import { createServer, type Server } from 'http';
 import { existsSync, readFileSync, writeFileSync, rmSync, mkdirSync } from 'fs';
-import { spawn, type ChildProcess } from 'child_process';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { DevServer, type DevConfig, DEFAULT_DEV_CONFIG } from './dev.js';
@@ -34,6 +33,10 @@ interface DaemonState {
     timestamp: number;
   };
   startedAt: number;
+  enabled: boolean;
+  connected: boolean;
+  pendingChanges: number;
+  daemonRunning: boolean;
 }
 
 export class HmrDaemon {
@@ -46,24 +49,31 @@ export class HmrDaemon {
     this.config = { ...DEFAULT_HMR_DAEMON_CONFIG, ...config };
   }
 
-  /** Start the HMR daemon (resngc watch + SSE server + control API). */
+  /** Start the HMR daemon (ngc watch + SSE server + control API). */
   async start(): Promise<void> {
     if (this.isRunning) return;
     this.isRunning = true;
 
-    // Write PID file
-    this.writePidFile();
+    try {
+      this.devServer = new DevServer(this.config);
+      await this.devServer.start();
+      await this.startControlServer();
+      this.writePidFile();
+      this.startedAt = Date.now();
+      process.once('SIGINT', this.onSignal);
+      process.once('SIGTERM', this.onSignal);
+    } catch (error) {
+      await this.stop();
+      throw error;
+    }
+  }
 
-    // Start DevServer
-    this.devServer = new DevServer(this.config);
-    await this.devServer.start();
+  private startedAt = 0;
+  private readonly onSignal = () => { void this.stop(); };
 
-    // Start control HTTP server
-    await this.startControlServer();
-
-    // Handle graceful shutdown
-    process.on('SIGINT', async () => await this.stop());
-    process.on('SIGTERM', async () => await this.stop());
+  getControlPort(): number {
+    const address = this.controlServer?.address();
+    return address && typeof address === 'object' ? address.port : this.config.daemonPort;
   }
 
   private writePidFile(): void {
@@ -80,33 +90,52 @@ export class HmrDaemon {
 
   private async startControlServer(): Promise<void> {
     this.controlServer = createServer(async (req, res) => {
-      const pathname = (req.url ?? '/').split('?')[0];
-
-      // CORS headers for local tooling
-      res.setHeader('Access-Control-Allow-Origin', '*');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-
-      if (req.method === 'OPTIONS') {
-        res.writeHead(204);
+      // The VS Code extension uses /status, /restart and /hmr/toggle.
+      const path = (req.url ?? '/').split('?')[0] ?? '/';
+      const route = path.startsWith('/api/') ? path.slice(4) : path;
+      res.setHeader('Content-Type', 'application/json');
+      const dev = this.devServer;
+      if (!dev || !this.isRunning) {
+        res.writeHead(503);
+        res.end(JSON.stringify({ error: 'Dev server stopped' }));
+        return;
+      }
+      const method = ['/reload', '/restart', '/stop', '/hmr/toggle'].includes(route) ? 'POST' : 'GET';
+      if (req.method !== method) {
+        res.writeHead(405, { Allow: method });
         res.end();
         return;
       }
 
       try {
-        if (pathname === '/api/status') {
-          await this.handleStatus(req, res);
-        } else if (pathname === '/api/restart') {
-          await this.handleRestart(req, res);
-        } else if (pathname === '/api/reload') {
-          await this.handleReload(req, res);
-        } else if (pathname === '/api/bundles') {
-          await this.handleBundles(req, res);
-        } else if (pathname === '/api/stop') {
-          await this.handleStop(req, res);
-        } else {
-          res.writeHead(404);
-          res.end(JSON.stringify({ error: 'Not found' }));
+        switch (route) {
+          case '/status':
+            res.end(JSON.stringify(this.getStatus()));
+            break;
+          case '/restart':
+          case '/reload': {
+            const version = await (route === '/restart' ? dev.restart() : dev.reload());
+            res.end(JSON.stringify({ ok: true, version }));
+            break;
+          }
+          case '/hmr/toggle':
+            res.end(JSON.stringify({ enabled: dev.toggleNotifications() }));
+            break;
+          case '/bundles': {
+            const version = dev.getHmrVersion();
+            res.end(JSON.stringify({
+              version,
+              web: `/dev-bundle.js?v=${version}`,
+              native: `/dev-bundle.native.js?v=${version}`,
+            }));
+            break;
+          }
+          case '/stop':
+            res.end(JSON.stringify({ ok: true }), () => { void this.stop(); });
+            break;
+          default:
+            res.writeHead(404);
+            res.end(JSON.stringify({ error: 'Not found' }));
         }
       } catch (err) {
         res.writeHead(500);
@@ -114,99 +143,42 @@ export class HmrDaemon {
       }
     });
 
-    await new Promise<void>((resolve) => this.controlServer!.listen(this.config.daemonPort, resolve));
-    console.log(`[angnative hmr-daemon] control API on http://localhost:${this.config.daemonPort}`);
-  }
-
-  private async handleStatus(req: any, res: any): Promise<void> {
-    const devServer = this.devServer!;
-    const state: DaemonState = {
-      pid: process.pid,
-      port: devServer.getPort(),
-      hmrVersion: devServer.getHmrVersion(),
-      lastCompile: devServer.getLastCompile() ? {
-        ok: devServer.getLastCompile()!.ok,
-        totalMs: devServer.getLastCompile()!.totalMs,
-        timestamp: Date.now(),
-      } : { ok: true, totalMs: 0, timestamp: Date.now() },
-      startedAt: Date.now(),
-    };
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify(state));
-  }
-
-  private async handleRestart(req: any, res: any): Promise<void> {
-    if (!this.devServer) {
-      res.writeHead(503);
-      res.end(JSON.stringify({ error: 'DevServer not running' }));
-      return;
-    }
-    console.log('[angnative hmr-daemon] Restart requested via control API');
-    await this.devServer.restart();
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ok: true }));
-  }
-
-  private async handleReload(req: any, res: any): Promise<void> {
-    if (!this.devServer) {
-      res.writeHead(503);
-      res.end(JSON.stringify({ error: 'DevServer not running' }));
-      return;
-    }
-    // Trigger a recompile by touching a watched file
-    const watchPaths = this.config.watchPaths;
-    for (const path of watchPaths) {
-      try {
-        const fs = require('fs');
-        const stat = fs.statSync(path);
-        fs.utimesSync(path, stat.atime, new Date());
-      } catch {}
-    }
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ok: true }));
-  }
-
-  private async handleBundles(req: any, res: any): Promise<void> {
-    if (!this.devServer) {
-      res.writeHead(503);
-      res.end(JSON.stringify({ error: 'DevServer not running' }));
-      return;
-    }
-    const version = this.devServer.getHmrVersion();
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({
-      version,
-      web: `/dev-bundle.js?v=${version}`,
-      native: `/dev-bundle.native.js?v=${version}`,
-    }));
-  }
-
-  private async handleStop(req: any, res: any): Promise<void> {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ok: true }));
-    setTimeout(() => this.stop(), 100);
+    const control = this.controlServer;
+    await new Promise<void>((resolve, reject) => {
+      control.once('error', reject);
+      control.listen(this.config.daemonPort, '127.0.0.1', () => {
+        control.off('error', reject);
+        resolve();
+      });
+    });
+    console.log(`[angnative hmr-daemon] control API on http://127.0.0.1:${this.getControlPort()}`);
   }
 
   /** Get the current status of the daemon. */
   getStatus(): DaemonState | null {
     if (!this.devServer) return null;
     return {
+      ...this.devServer.getNotificationStatus(),
+      daemonRunning: this.isRunning,
       pid: process.pid,
       port: this.devServer.getPort(),
       hmrVersion: this.devServer.getHmrVersion(),
-      lastCompile: this.devServer.getLastCompile() ? {
-        ok: this.devServer.getLastCompile()!.ok,
-        totalMs: this.devServer.getLastCompile()!.totalMs,
-        timestamp: Date.now(),
-      } : { ok: true, totalMs: 0, timestamp: Date.now() },
-      startedAt: Date.now(),
+      lastCompile: {
+        ok: this.devServer.getLastCompile()?.ok ?? false,
+        totalMs: this.devServer.getLastCompile()?.totalMs ?? 0,
+        timestamp: this.devServer.getLastCompileTime(),
+      },
+      startedAt: this.startedAt,
     };
   }
 
   /** Stop the daemon gracefully. */
   async stop(): Promise<void> {
     this.isRunning = false;
-    this.removePidFile();
+    process.off('SIGINT', this.onSignal);
+    process.off('SIGTERM', this.onSignal);
+    if (this.startedAt) this.removePidFile();
+    this.startedAt = 0;
     if (this.devServer) {
       await this.devServer.stop();
       this.devServer = null;
@@ -236,7 +208,7 @@ export async function getDaemonStatus(config: Partial<HmrDaemonConfig> = {}): Pr
 
   // Try to query the control API
   try {
-    const response = await fetch(`http://localhost:${cfg.daemonPort}/api/status`);
+    const response = await fetch(`http://127.0.0.1:${cfg.daemonPort}/api/status`);
     if (response.ok) {
       return await response.json();
     }
@@ -254,7 +226,7 @@ export async function stopDaemon(config: Partial<HmrDaemonConfig> = {}): Promise
 
   // Try graceful stop via control API
   try {
-    await fetch(`http://localhost:${cfg.daemonPort}/api/stop`, { method: 'POST' });
+    await fetch(`http://127.0.0.1:${cfg.daemonPort}/api/stop`, { method: 'POST' });
     // Wait for process to exit
     for (let i = 0; i < 50; i++) {
       if (!existsSync(cfg.pidFile)) return true;

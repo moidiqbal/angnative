@@ -25,3 +25,4 @@ export {
 } from './native-angular';
 
 export { provideNativeAnimations } from './native-animations';
+export * from './device-capabilities';

@@ -846,24 +846,38 @@ pub fn install_dom_shims<E: JsEngine>(engine: &mut E) -> Result<(), crate::engin
     engine.eval(r#"
         var _angCapabilityNextId = 1;
         var _angCapabilities = Object.create(null);
-        var _angHostCapabilities = typeof na_executeCapability === 'function';
+        var _angLocationWatches = new Map();
+        var _angPushListeners = new Set();
+        var _angPendingPush = [];
+        globalThis.na_onLocationUpdate = function(id, position) {
+            var listener = _angLocationWatches.get(id);
+            if (listener) listener(position);
+        };
+        globalThis.na_onPushEvent = function(event) {
+            if (!_angPushListeners.size) {
+                if (_angPendingPush.length >= 32) _angPendingPush.shift();
+                _angPendingPush.push(event);
+                return;
+            }
+            _angPushListeners.forEach(function(listener) { listener(event); });
+        };
 
         function _angExecuteCapability(capability, options) {
             var id = _angCapabilityNextId++;
             var promise = new Promise(function(resolve, reject) {
                 _angCapabilities[id] = { resolve: resolve, reject: reject };
             });
-            if (_angHostCapabilities) {
+            if (typeof na_executeCapability === 'function') {
                 try {
                     na_executeCapability(id, capability, options ? JSON.stringify(options) : null);
                 } catch (e) {
+                    _angCapabilities[id].reject(e);
                     delete _angCapabilities[id];
-                    reject(e);
                 }
             } else {
                 // No host capability: reject with unavailable
+                _angCapabilities[id].reject(new Error('Capability not available: ' + capability));
                 delete _angCapabilities[id];
-                reject(new Error('Capability not available: ' + capability));
             }
             return promise;
         }
@@ -891,6 +905,7 @@ pub fn install_dom_shims<E: JsEngine>(engine: &mut E) -> Result<(), crate::engin
         globalThis.navigator = globalThis.navigator || {};
         globalThis.navigator.capabilities = {
             camera: {
+                requestPermission: function() { return _angExecuteCapability('camera', { action: 'request' }); },
                 check: function() { return _angExecuteCapability('camera', { action: 'check' }); },
                 takePhoto: function(opts) { return _angExecuteCapability('camera', Object.assign({ action: 'takePhoto' }, opts)); },
                 startRecording: function(opts) { return _angExecuteCapability('camera', Object.assign({ action: 'startRecording' }, opts)); },
@@ -904,9 +919,34 @@ pub fn install_dom_shims<E: JsEngine>(engine: &mut E) -> Result<(), crate::engin
             },
             location: {
                 getCurrentPosition: function(opts) { return _angExecuteCapability('location', Object.assign({ action: 'getCurrentPosition' }, opts)); },
-                watchPosition: function(callback, opts) { return _angExecuteCapability('location', Object.assign({ action: 'watchPosition', callback: callback }, opts)); },
-                clearWatch: function(watchId) { return _angExecuteCapability('location', { action: 'clearWatch', watchId: watchId }); },
+                requestPermission: function() { return _angExecuteCapability('location', { action: 'requestPermission' }); },
+                watchPosition: function(callback, opts) {
+                    if (typeof callback !== 'function') return Promise.reject(new TypeError('Expected a location listener'));
+                    return _angExecuteCapability('location', Object.assign({}, opts, { action: 'watchPosition' })).then(function(result) {
+                        if (result.success) _angLocationWatches.set(result.watchId, callback);
+                        return result;
+                    });
+                },
+                clearWatch: function(watchId) {
+                    _angLocationWatches.delete(watchId);
+                    return _angExecuteCapability('location', { action: 'clearWatch', watchId: watchId });
+                },
                 checkPermission: function() { return _angExecuteCapability('location', { action: 'checkPermission' }); }
+            },
+            push: {
+                requestPermission: function() { return _angExecuteCapability('notification', { action: 'requestPermission' }); },
+                checkPermission: function() { return _angExecuteCapability('notification', { action: 'checkPermission' }); },
+                register: function() { return _angExecuteCapability('push', { action: 'register' }); },
+                unregister: function() { return _angExecuteCapability('push', { action: 'unregister' }); },
+                getToken: function() { return _angExecuteCapability('push', { action: 'getToken' }); },
+                subscribeToTopic: function(topic) { return _angExecuteCapability('push', { action: 'subscribeToTopic', topic: topic }); },
+                unsubscribeFromTopic: function(topic) { return _angExecuteCapability('push', { action: 'unsubscribeFromTopic', topic: topic }); },
+                subscribe: function(listener) {
+                    if (typeof listener !== 'function') throw new TypeError('Expected a push listener');
+                    _angPushListeners.add(listener);
+                    while (_angPendingPush.length) listener(_angPendingPush.shift());
+                    return function() { _angPushListeners.delete(listener); };
+                }
             },
             notification: {
                 requestPermission: function() { return _angExecuteCapability('notification', { action: 'requestPermission' }); },

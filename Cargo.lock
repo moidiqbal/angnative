@@ -131,7 +131,7 @@ dependencies = [
 
 [[package]]
 name = "angnative-ai"
-version = "0.17.0"
+version = "0.21.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -151,19 +151,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "angnative-core"
-version = "0.1.0"
-dependencies = [
- "env_logger",
- "log",
- "serde",
- "serde_json",
- "thiserror 1.0.69",
-]
-
-[[package]]
 name = "angnative-desktop"
-version = "0.17.1"
+version = "0.21.0"
 dependencies = [
  "ab_glyph",
  "angnative-host-core",
@@ -186,7 +175,7 @@ dependencies = [
 
 [[package]]
 name = "angnative-host-core"
-version = "0.1.0"
+version = "0.21.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -195,7 +184,7 @@ dependencies = [
 
 [[package]]
 name = "angnative-host-engine"
-version = "0.1.0"
+version = "0.21.0"
 dependencies = [
  "angnative-host-core",
  "anyhow",
@@ -210,7 +199,7 @@ dependencies = [
 
 [[package]]
 name = "angnative-host-ffi"
-version = "0.1.0"
+version = "0.21.0"
 dependencies = [
  "angnative-host-core",
  "angnative-host-layout",
@@ -222,7 +211,7 @@ dependencies = [
 
 [[package]]
 name = "angnative-host-layout"
-version = "0.1.0"
+version = "0.21.0"
 dependencies = [
  "serde",
  "taffy",
@@ -230,7 +219,7 @@ dependencies = [
 
 [[package]]
 name = "angnative-host-view"
-version = "0.1.0"
+version = "0.21.0"
 dependencies = [
  "angnative-host-core",
  "angnative-host-layout",
@@ -241,9 +230,8 @@ dependencies = [
 
 [[package]]
 name = "angnative-inspector"
-version = "0.17.0"
+version = "0.21.0"
 dependencies = [
- "angnative-core",
  "angnative-host-core",
  "angnative-host-layout",
  "angnative-host-view",
@@ -260,21 +248,17 @@ dependencies = [
 
 [[package]]
 name = "angnative-profiler"
-version = "0.17.0"
+version = "0.21.0"
 dependencies = [
- "angnative-core",
- "angnative-host-core",
  "serde",
  "serde_json",
- "thiserror 1.0.69",
- "tokio",
  "tokio-test",
  "tracing",
 ]
 
 [[package]]
 name = "angnative-runtime-bridge"
-version = "0.1.0"
+version = "0.21.0"
 dependencies = [
  "angnative-host-core",
  "angnative-host-engine",
@@ -287,7 +271,7 @@ dependencies = [
 
 [[package]]
 name = "angnative-services-core"
-version = "0.1.0"
+version = "0.21.0"
 dependencies = [
  "rand 0.8.8",
  "serde",
@@ -298,14 +282,11 @@ dependencies = [
 
 [[package]]
 name = "angnative-wasm"
-version = "0.17.0"
+version = "0.21.0"
 dependencies = [
- "angnative-core",
- "angnative-host-engine",
  "anyhow",
  "serde",
  "serde_json",
- "thiserror 1.0.69",
  "tokio-test",
 ]
 
@@ -2269,29 +2250,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "env_filter"
-version = "2.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "288efae2d67fb0418d01f837feb55c7a9cdc4c5db38d3dee91324a1c7ec6fd31"
-dependencies = [
- "log",
- "regex",
-]
-
-[[package]]
-name = "env_logger"
-version = "0.11.13"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "75847ee931171ade8f5ed56a733d210d192a925283b9f32a7cff9d50cd82fe47"
-dependencies = [
- "anstream",
- "anstyle",
- "env_filter",
- "jiff",
- "log",
-]
-
-[[package]]
 name = "equator"
 version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3397,41 +3355,6 @@ name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
-
-[[package]]
-name = "jiff"
-version = "1.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9d5393684dfd5427b4d4082e58d89fcbf1d7ed781ccb099fa4abd2274a77c2ec"
-dependencies = [
- "jiff-core",
- "jiff-static",
- "log",
- "portable-atomic",
- "portable-atomic-util",
- "serde_core",
-]
-
-[[package]]
-name = "jiff-core"
-version = "1.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b1f918f02a7e79250969f68b51dd20caaf737427f9d48d66067690338cbce62c"
-dependencies = [
- "log",
-]
-
-[[package]]
-name = "jiff-static"
-version = "1.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b59343d353d716f83000dd6cb7aad197cdb44001e4ada78d71f93d4e57bb851b"
-dependencies = [
- "jiff-core",
- "proc-macro2",
- "quote",
- "syn 3.0.10",
-]
 
 [[package]]
 name = "jni"

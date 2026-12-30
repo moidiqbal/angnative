@@ -35,6 +35,7 @@ export type NativeErrorHandlerConfig = boolean | HostErrorHook;
 export interface NativeAngularConfig {
   /** Flush handler that delivers command batches to the backend (Rust host or fake backend). */
   flush?: FlushHandler;
+  elementAdapters?: Readonly<Record<string, string>>;
   /**
    * Error forwarding to the host. Defaults to `true`: installs
    * `NativeErrorHandler`, which forwards to `globalThis.__angnativeOnError`.
@@ -112,6 +113,7 @@ export function provideNativeErrorHandler(config: NativeAngularConfig = {}): Pro
  */
 export function provideNativeRendererFactory(config?: NativeAngularConfig): Provider[] {
   const factory = new AngNativeRendererFactory2({
+    elementAdapters: config?.elementAdapters,
     flush: config?.flush ?? createDefaultFlushHandler(),
   });
 

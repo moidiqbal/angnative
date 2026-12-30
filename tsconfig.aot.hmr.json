@@ -3,6 +3,11 @@
   "compilerOptions": {
     "outDir": "packages/testing/fixtures/hmr/out",
     "rootDir": "packages/testing/fixtures/hmr",
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "types": [],
+    "skipLibCheck": true,
     "declaration": false,
     "sourceMap": false,
     "inlineSources": false

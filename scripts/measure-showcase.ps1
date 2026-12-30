@@ -5,7 +5,7 @@ param(
   [Parameter(Mandatory=$true)][string]$Name
 )
 $ErrorActionPreference = 'Stop'
-$adb = 'C:\Android\Sdk\platform-tools\adb.exe'
+$adb = "$HOME\SDK\android\platform-tools\adb.exe"
 
 # Bail out fast if no device is online — never hang the caller.
 $devices = (& $adb devices 2>$null | Out-String)

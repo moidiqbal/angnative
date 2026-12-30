@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/moidiqbal/angnative/releases/tag/v0.19.0"><img src="https://img.shields.io/badge/release-v0.19.0-brightgreen?style=for-the-badge" alt="Release"/></a>
+  <a href="https://github.com/moidiqbal/angnative/releases/tag/v0.21.0"><img src="https://img.shields.io/badge/release-v0.21.0-brightgreen?style=for-the-badge" alt="Release"/></a>
   <a href="https://github.com/moidiqbal/angnative/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-passing-brightgreen?style=for-the-badge" alt="CI"/></a>
   <a href="https://angular.dev"><img src="https://img.shields.io/badge/Angular-22%2B-DD0031?style=for-the-badge&logo=angular&logoColor=white" alt="Angular"/></a>
   <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/Rust-nightly-orange?style=for-the-badge&logo=rust&logoColor=white" alt="Rust"/></a>
@@ -18,7 +18,7 @@
   <a href="https://github.com/moidiqbal/angnative/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="License"/></a>
 </p>
 
-> **Latest release [`v0.19.0`](docs/releases/v0.19.0.md)** — Release hygiene, version lockstep, binary provenance, and ADR reconciliation. No runtime changes.
+> **[v0.21.0 release notes](RELEASE-v0.21.0.md)** — Angular component preview, responsive forms, template adapters and Android device APIs.
 
 ---
 
@@ -30,7 +30,7 @@ Angular developers should not have to choose between WebViews and abandoning Typ
 
 ---
 
-## ✅ Verified status (v0.19.0 / HEAD 34599d4)
+## ✅ Historical verification (v0.19.0 / 34599d4)
 
 Full evidence: [`docs/releases/v0.19.0.md`](docs/releases/v0.19.0.md) · [`docs/evidence/RELEASE-0.19.0-FRESH-CHECKOUT.md`](docs/evidence/RELEASE-0.19.0-FRESH-CHECKOUT.md) · [`docs/VERIFICATION-REPORT.md`](docs/VERIFICATION-REPORT.md) · [`docs/COMPATIBILITY-EVIDENCE.md`](docs/COMPATIBILITY-EVIDENCE.md)
 
@@ -155,6 +155,8 @@ libraries in `jniLibs/` are **not** tracked — regenerate them with
 before building any Android project.
 
 Run Android demo: `pwsh -File scripts/build-android-stack.ps1 -Stack latest` then `./gradlew assembleDebug` in `platforms/android/` — or install a prebuilt APK from [`dist/device-testing/`](dist/device-testing/).
+
+See [Angular component preview and Android device APIs](docs/ANDROID-COMPONENT-PREVIEW.md) for plain HTML templates, live edits, camera, biometrics, location and Firebase setup.
 
 iOS (requires a Mac):
 ```bash

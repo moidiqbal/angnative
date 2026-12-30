@@ -4,10 +4,15 @@
 # The runtime-bridge staticlib bundles host-ffi + host-engine + QuickJS + the
 # runtime bridge into one archive. rquickjs-sys 0.14 has no Android bindings,
 # so bindgen is enabled for Android with the NDK sysroot and VS LLVM libclang.
+param(
+  [ValidateSet('all', 'arm64-v8a', 'armeabi-v7a', 'x86_64')]
+  [string]$Abi = 'all',
+  [switch]$PlatformOnly
+)
 $ErrorActionPreference = 'Stop'
 
 $repo = Split-Path -Parent $PSScriptRoot
-$sdk = 'C:\Android\Sdk'
+$sdk = "$HOME\SDK\android"
 $ndk = Join-Path $sdk 'ndk\27.2.12479018'
 $bin = Join-Path $ndk 'toolchains\llvm\prebuilt\windows-x86_64\bin'
 $sysroot = (Join-Path $ndk 'toolchains\llvm\prebuilt\windows-x86_64\sysroot').Replace('\', '/')
@@ -49,12 +54,14 @@ $env:LIBCLANG_PATH = $libclang
 $destinations = @(
   (Join-Path $repo 'platforms\android\app\src\main\jniLibs')
 )
-$destinations += @(
-  Get-ChildItem (Join-Path $repo 'showcases') -Directory | ForEach-Object {
-    $jni = Join-Path $_.FullName 'app\src\main\jniLibs'
-    if (Test-Path (Split-Path $jni -Parent)) { $jni }
-  }
-)
+if (!$PlatformOnly) {
+  $destinations += @(
+    Get-ChildItem (Join-Path $repo 'showcases') -Directory | ForEach-Object {
+      $jni = Join-Path $_.FullName 'app\src\main\jniLibs'
+      if (Test-Path (Split-Path $jni -Parent)) { $jni }
+    }
+  )
+}
 
 $targets = @(
   @{ triple = 'aarch64-linux-android';    abi = 'arm64-v8a';   clang = 'aarch64-linux-android24-clang.cmd';     incdir = 'aarch64-linux-android';   prefix = 'AARCH64_LINUX_ANDROID';    cc = 'CC_aarch64_linux_android' },
@@ -64,8 +71,9 @@ $targets = @(
 
 Set-Location $repo
 foreach ($t in $targets) {
+  if ($Abi -ne 'all' -and $Abi -ne $t.abi) { continue }
   $clangPath = "$binFwd/$($t.clang)"
-  $env:BINDGEN_EXTRA_CLANG_ARGS = "--sysroot=$sysroot -I$sysroot/usr/include -I$sysroot/usr/include/$($t.incdir) -D__ANDROID_API__=24"
+  $env:BINDGEN_EXTRA_CLANG_ARGS = "--sysroot=`"$sysroot`" -I`"$sysroot/usr/include`" -I`"$sysroot/usr/include/$($t.incdir)`" -D__ANDROID_API__=24"
   [Environment]::SetEnvironmentVariable($t.cc, $clangPath, 'Process')
   [Environment]::SetEnvironmentVariable("CARGO_TARGET_$($t.prefix)_LINKER", $clangPath, 'Process')
   [Environment]::SetEnvironmentVariable("CARGO_TARGET_$($t.prefix)_AR", $ar, 'Process')

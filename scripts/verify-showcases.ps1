@@ -1,7 +1,7 @@
 # Install + launch + screenshot + WebView check for every native showcase.
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
-$adb = 'C:\Android\Sdk\platform-tools\adb.exe'
+$adb = "$HOME\SDK\android\platform-tools\adb.exe"
 
 # Wait for boot
 for ($i=0; $i -lt 120; $i++) {

@@ -8,7 +8,9 @@
  * SSE receive timestamps and a DOM element that makes the applied state
  * observable to Playwright. There is no second observer connection.
  */
-import { HmrRuntime, startWebHmr, type HmrUpdate } from '../../packages/web/src/index';
+// Avoid eagerly loading the web barrel's unrelated partial-Ivy components.
+import { HmrRuntime, type HmrUpdate } from '@angnative/contract/hmr';
+import { startWebHmr } from '../../packages/web/src/hmr';
 
 interface HarnessState {
   ready: boolean;

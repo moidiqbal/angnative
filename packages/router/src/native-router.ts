@@ -1,54 +1,14 @@
-/**
- * native-router.ts — Native router integration for AngNative.
- *
- * Replaces browser-based Angular Router navigation with native
- * stack/tab navigation. Provides:
- * - NativeStackNavigator: manages a stack of native screens
- * - NativeTabNavigator: manages bottom/top tab bar
- * - NativeRouterOutlet: outlet that renders native screens
- * - Guards/resolvers integration with native navigation
- * - Deep linking support
- *
- * Usage:
- *   import { provideNativeRouter } from '@angnative/router/native';
- *
- *   bootstrapApplication(AppComponent, {
- *     providers: [
- *       provideZonelessChangeDetection(),
- *       provideNativeAngular(),
- *       provideNativeRouter(routes),
- *     ],
- *   });
- */
-
+/** Register Angular routes and expose the native navigation controller via DI. */
 import {
-  InjectionToken,
-  Provider,
-  Type,
-  inject,
-  Injectable,
-  computed,
-  signal,
-  Signal,
+  InjectionToken, makeEnvironmentProviders, Injectable,
+  type EnvironmentProviders, type Type,
 } from '@angular/core';
 import {
-  Router,
-  RouterOutlet,
-  Routes,
-  NavigationStart,
-  NavigationEnd,
-  NavigationError,
-  NavigationCancel,
-  Event,
-  ActivatedRouteSnapshot,
-  CanActivateFn,
-  CanDeactivateFn,
-  ResolveFn,
-  ActivatedRoute,
+  provideRouter, type Router, type Routes, type GuardResult, type RedirectCommand,
+  type ActivatedRouteSnapshot, type CanActivateFn, type CanDeactivateFn, type ResolveFn,
 } from '@angular/router';
-import { Observable, from, firstValueFrom } from 'rxjs';
+import { Subject, firstValueFrom, isObservable, type Observable } from 'rxjs';
 
-/** Token for the native navigation controller. */
 export const NATIVE_NAVIGATION_CONTROLLER = new InjectionToken<NativeNavigationController>(
   'NATIVE_NAVIGATION_CONTROLLER',
 );
@@ -165,16 +125,10 @@ export interface NativeNavigationEvent {
 export class WebNativeNavigationController implements NativeNavigationController {
   private stack: NativeScreenConfig[] = [];
   private tabs: NativeTabConfig[] = [];
-  private eventSubject = new Observable<NativeNavigationEvent>(subscriber => {
-    this._eventSubscribers.push(subscriber);
-    return () => {
-      this._eventSubscribers = this._eventSubscribers.filter(s => s !== subscriber);
-    };
-  });
-  private _eventSubscribers: ((event: NativeNavigationEvent) => void)[] = [];
+  private readonly eventSubject = new Subject<NativeNavigationEvent>();
 
   private emit(event: NativeNavigationEvent) {
-    this._eventSubscribers.forEach(s => s(event));
+    this.eventSubject.next(event);
   }
 
   async pushScreen(config: NativeScreenConfig, options?: PushOptions): Promise<void> {
@@ -252,7 +206,7 @@ export class WebNativeNavigationController implements NativeNavigationController
   }
 
   get onNavigationEvent(): Observable<NativeNavigationEvent> {
-    return this.eventSubject;
+    return this.eventSubject.asObservable();
   }
 }
 
@@ -269,13 +223,12 @@ export interface ProvideNativeRouterOptions {
 /**
  * Provide native router integration.
  *
- * This replaces the standard `provideRouter` with native navigation support.
- * On web, it falls back to standard Angular Router behavior.
+ * Angular owns route resolution. A navigation controller is available via DI.
  */
-export function provideNativeRouter(options: ProvideNativeRouterOptions): Provider[] {
-  const providers: Provider[] = [
-    // Standard Angular Router
-    { provide: Router, useFactory: () => inject(Router) },
+export function provideNativeRouter(config: ProvideNativeRouterOptions | Routes): EnvironmentProviders {
+  const options = Array.isArray(config) ? { routes: config } : config;
+  return makeEnvironmentProviders([
+    provideRouter(options.routes),
     // Native navigation controller (platform-specific implementation)
     {
       provide: NATIVE_NAVIGATION_CONTROLLER,
@@ -286,9 +239,7 @@ export function provideNativeRouter(options: ProvideNativeRouterOptions): Provid
       provide: NATIVE_NAVIGATION_OPTIONS,
       useValue: options.nativeOptions ?? {},
     },
-  ];
-
-  return providers;
+  ]);
 }
 
 /** Internal: map Angular route to native screen config. */
@@ -312,17 +263,17 @@ export function routeToScreenConfig(
   };
 }
 
-/** Guard integration helpers. */
+async function firstResult<T>(value: T | Promise<T> | Observable<T>): Promise<T> {
+  return isObservable(value) ? firstValueFrom(value) : value;
+}
+
 export async function runCanActivate(
   guard: CanActivateFn,
   route: ActivatedRouteSnapshot,
   router: Router,
-): Promise<boolean> {
+): Promise<GuardResult> {
   const result = guard(route, router.routerState.snapshot);
-  if (result instanceof Observable || result instanceof Promise) {
-    return firstValueFrom(from(result));
-  }
-  return result;
+  return firstResult(result);
 }
 
 export async function runCanDeactivate<T>(
@@ -331,24 +282,18 @@ export async function runCanDeactivate<T>(
   currentRoute: ActivatedRouteSnapshot,
   currentState: any,
   nextState: any,
-): Promise<boolean> {
+): Promise<GuardResult> {
   const result = guard(component, currentRoute, currentState, nextState);
-  if (result instanceof Observable || result instanceof Promise) {
-    return firstValueFrom(from(result));
-  }
-  return result;
+  return firstResult(result);
 }
 
 export async function runResolve<T>(
   resolver: ResolveFn<T>,
   route: ActivatedRouteSnapshot,
   router: Router,
-): Promise<T> {
+): Promise<T | RedirectCommand> {
   const result = resolver(route, router.routerState.snapshot);
-  if (result instanceof Observable || result instanceof Promise) {
-    return firstValueFrom(from(result));
-  }
-  return result;
+  return firstResult(result);
 }
 
 /** Native router outlet component (placeholder - platform-specific implementations override). */

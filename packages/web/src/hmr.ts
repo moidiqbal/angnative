@@ -51,7 +51,17 @@ export function computeBackoffDelay(
   return Math.floor(baseDelay + jitter);
 }
 
+/** Minimal EventSource-like interface for QuickJS hosts. */
+export interface EventSourceLike {
+  addEventListener(type: string, listener: (event: MessageEvent) => void): void;
+  removeEventListener(type: string, listener: (event: MessageEvent) => void): void;
+  close(): void;
+  readyState: number;
+  onerror: ((event: any) => void) | null;
+}
+
 export interface WebHmrOptions<T> {
+  EventSourceImpl?: new (url: string) => EventSourceLike;
   runtime: HmrRuntime;
   moduleId: string;
   endpoint?: string;
@@ -98,106 +108,71 @@ export function startWebHmr<T>(options: WebHmrOptions<T>): () => void {
 
   const load = options.loadModule ?? ((update: HmrUpdate) => loadWebHmrModule<T>(update, options.fetchImpl));
 
-  // Module-level state (shared across reconnects)
+  // The contract checks the same cursor before and after asynchronous loads.
   const last = { value: 0 };
-
+  let closed = false;
   const handler = (update: HmrUpdate) => {
-    if (update.moduleId !== options.moduleId) return;
-    void applyHmrUpdate(options.runtime, update, load, { value: last.value }).then((applied) => {
-      if (applied) {
-        last.value = update.version;
-        options.onApplied?.(options.runtime.instance<T>(options.moduleId)!, update);
-      }
-    });
+    if (closed || update.moduleId !== options.moduleId) return;
+    void applyHmrUpdate(options.runtime, update, load, last).then(applied => {
+      if (!closed && applied) options.onApplied?.(options.runtime.instance<T>(options.moduleId)!, update);
+    }).catch(error => console.error('[HMR] Update failed', error));
   };
 
-  // Internal subscribe implementation with reconnection support
-  const defaultSubscribe = (): () => void => {
-    const backoffConfig = options.backoffConfig ?? DEFAULT_BACKOFF_CONFIG;
-    let source: EventSource | null = null;
-    let onHmrListener: ((event: Event) => void) | null = null;
-    let closed = false;
-    let attempt = 0;
-    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  if (options.subscribe) {
+    const unsubscribe = options.subscribe(handler);
+    return () => { closed = true; unsubscribe(); };
+  }
 
-    const connect = (): void => {
-      if (closed) return;
+  const Source = options.EventSourceImpl ?? globalThis.EventSource;
+  let source: EventSourceLike | undefined;
+  let attempt = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
 
-      const fullUrl = last.value > 0
-        ? `${options.endpoint || '/hmr'}?lastEventId=${last.value}`
-        : (options.endpoint || '/hmr');
+  function onHmr(event: MessageEvent) {
+    let parsed: unknown;
+    try { parsed = JSON.parse(event.data); } catch { return; }
+    if (isHmrUpdate(parsed)) {
+      attempt = 0;
+      handler(parsed);
+    }
+  }
 
-      try {
-        const es = new EventSource(fullUrl);
-        source = es;
+  function disconnect() {
+    if (!source) return;
+    source.onerror = null;
+    source.removeEventListener('hmr', onHmr);
+    source.close();
+    source = undefined;
+  }
 
-        const onHmr = (event: Event) => {
-          let parsed: unknown;
-          try {
-            parsed = JSON.parse((event as MessageEvent<string>).data);
-          } catch {
-            return;
-          }
-          if (isHmrUpdate(parsed)) {
-            handler(parsed);
-          }
-        };
+  function reconnect() {
+    if (closed || timer !== undefined) return;
+    // Native EventSource retries automatically. Close it before our own backoff.
+    disconnect();
+    if (backoffConfig.maxRetries > 0 && attempt >= backoffConfig.maxRetries) return;
+    timer = setTimeout(connect, computeBackoffDelay(attempt++, backoffConfig));
+  }
 
-        onHmrListener = onHmr;
-        source.addEventListener('hmr', onHmr);
+  function connect() {
+    timer = undefined;
+    if (closed) return;
+    const separator = endpoint.includes('?') ? '&' : '?';
+    const url = attempt > 0 || last.value > 0
+      ? endpoint + separator + 'lastEventId=' + last.value
+      : endpoint;
+    try {
+      source = new Source(url);
+      source.addEventListener('hmr', onHmr);
+      source.onerror = reconnect;
+    } catch {
+      reconnect();
+    }
+  }
 
-        source.onerror = (error: any) => {
-          if (closed) return;
-          scheduleReconnect();
-        };
-
-        return;
-      } catch (error) {
-        if (!closed) {
-          scheduleReconnect();
-        }
-      }
-    };
-
-    const scheduleReconnect = (): void => {
-      if (closed) return;
-
-      if (reconnectTimer) clearTimeout(reconnectTimer);
-
-      if (backoffConfig.maxRetries > 0 && attempt >= backoffConfig.maxRetries) {
-        console.error('[HMR] Max retries exceeded, giving up');
-        return;
-      }
-
-      const delay = computeBackoffDelay(attempt, backoffConfig);
-      attempt++;
-
-      console.log(`[HMR] Reconnecting in ${delay}ms (attempt ${attempt})...`);
-
-      reconnectTimer = setTimeout(() => {
-        if (!closed) {
-          connect();
-        }
-      }, delay);
-    };
-
-    connect();
-
-    return () => {
-      closed = true;
-      if (reconnectTimer) clearTimeout(reconnectTimer);
-      if (source) {
-        if (onHmrListener) {
-          source.removeEventListener('hmr', onHmrListener);
-          onHmrListener = null;
-        }
-        try { source.close(); } catch {}
-        source = null;
-      }
-    };
+  connect();
+  return () => {
+    closed = true;
+    if (timer !== undefined) clearTimeout(timer);
+    disconnect();
   };
-
-  return options.subscribe
-    ? options.subscribe(handler)
-    : defaultSubscribe();
 }

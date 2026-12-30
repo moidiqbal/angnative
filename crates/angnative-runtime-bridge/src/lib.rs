@@ -556,12 +556,8 @@ impl<E: JsEngine + 'static> RuntimeBridge<E> {
     ) -> Result<HmrReloadResult, AngNativeError> {
         self.assert_owner_thread();
         self.require_running()?;
-        let started = Instant::now();
-
         self.runtime.engine().eval(HMR_SHIM)?;
-        self.runtime.load_script(source)?;
-        self.metrics.record_script_load(started);
-        self.drain_js_reported_error();
+        self.load_script(source)?;
 
         // JSON strings are valid JS string literals; serde escapes control
         // characters so a hostile module id cannot break out of the literal.
@@ -578,10 +574,10 @@ impl<E: JsEngine + 'static> RuntimeBridge<E> {
             JsValue::String(s) => s,
             _ => "null".to_string(),
         };
-        let tasks_json = self.take_host_tasks();
-        let host_task_count = serde_json::from_str::<Vec<serde_json::Value>>(&tasks_json)
-            .map(|tasks| tasks.len())
-            .unwrap_or(0);
+        // Android drains these after reload. Counting must leave them queued.
+        let host_task_count = CURRENT_BRIDGE_HOST_TASKS.with(|tasks| {
+            tasks.borrow().get(&self.owner_id).map_or(0, Vec::len)
+        });
 
         Ok(HmrReloadResult {
             applied: generation > 0,

@@ -1,31 +1,13 @@
-/**
- * HMR proof fixture — an Angular component whose local signal state must
- * survive a real module replacement on both web and embedded QuickJS.
- */
-import { CUSTOM_ELEMENTS_SCHEMA, Component, signal } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 
+/** Plain Angular component. Edit the label while the preview is running. */
 @Component({
-  selector: 'na-hmr-counter',
-  template: '<na-view><na-text>{{ count() }}</na-text></na-view>',
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  selector: 'demo-counter',
+  standalone: true,
+  template: `<section><h2>Counter</h2><button (click)="increment()">Count: {{ count() }}</button><p>Double: {{ twice() }}</p></section>`,
 })
 export class HmrCounterComponent {
   readonly count = signal(0);
-
-  increment(): void {
-    this.count.update((n) => n + 1);
-  }
-
-  snapshot(): { count: number } {
-    return { count: this.count() };
-  }
-
-  restore(state: unknown): void {
-    const count = (state as { count?: number } | undefined)?.count;
-    if (typeof count === 'number') this.count.set(count);
-  }
-}
-
-export function bootstrap(): HmrCounterComponent {
-  return new HmrCounterComponent();
+  readonly twice = computed(() => this.count() * 2);
+  increment(): void { this.count.update(n => n + 1); }
 }

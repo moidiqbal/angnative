@@ -3,7 +3,7 @@
 $ErrorActionPreference = 'Stop'
 
 $repo = Split-Path -Parent $PSScriptRoot
-$sdk = 'C:\Android\Sdk'
+$sdk = "$HOME\SDK\android"
 $adb = Join-Path $sdk 'platform-tools\adb.exe'
 $emulator = Join-Path $sdk 'emulator\emulator.exe'
 $avdManager = Join-Path $sdk 'cmdline-tools\latest\bin\avdmanager.bat'

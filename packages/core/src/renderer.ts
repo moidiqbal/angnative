@@ -27,6 +27,7 @@ import {
 
 /** Angular no longer exports RenderDebugInfo in v22; keep the slot untyped. */
 type RenderDebugInfo = unknown;
+import { componentRules, resolveStyles } from './component-styles';
 import type { ElementContract } from '@angnative/contract/elements';
 import { ELEMENT_TAGS, getContract, isKnownElement } from '@angnative/contract/elements';
 
@@ -68,6 +69,8 @@ export interface FlushHandler {
 export interface AngNativeRendererOptions {
   /** Element contract registry (validates tags/styles). Defaults to the built-in set. */
   contracts?: Map<string, ElementContract>;
+  /** Map application-specific selectors to canonical native primitives. */
+  elementAdapters?: Readonly<Record<string, string>>;
   /** Flush handler — required to actually push mutations to a backend. */
   flush?: FlushHandler;
 }
@@ -146,11 +149,42 @@ export function canonicalElementTag(tag: string): string {
     case 'native-view':
     case 'view':
     case 'div':
+    case 'mat-card':
+    case 'mat-card-content':
+    case 'mat-card-actions':
+    case 'mat-toolbar':
+    case 'mat-form-field':
+    case 'main':
+    case 'section':
+    case 'article':
+    case 'header':
+    case 'footer':
+    case 'nav':
+    case 'form':
+    case 'fieldset':
+    case 'ul':
+    case 'ol':
+    case 'li':
       return ELEMENT_TAGS.view;
     case 'native-text':
     case 'text':
     case 'span':
     case 'p':
+    case 'mat-label':
+    case 'mat-hint':
+    case 'mat-error':
+    case 'mat-card-title':
+    case 'mat-card-subtitle':
+    case 'label':
+    case 'strong':
+    case 'em':
+    case 'small':
+    case 'h1':
+    case 'h2':
+    case 'h3':
+    case 'h4':
+    case 'h5':
+    case 'h6':
       return ELEMENT_TAGS.text;
     case 'native-image':
     case 'image':
@@ -162,6 +196,7 @@ export function canonicalElementTag(tag: string): string {
     case 'native-text-input':
     case 'text-input':
     case 'input':
+    case 'textarea':
       return ELEMENT_TAGS.textInput;
     case 'na-button':
     case 'native-button':
@@ -172,6 +207,8 @@ export function canonicalElementTag(tag: string): string {
       return ELEMENT_TAGS.list;
     case 'na-switch':
       return ELEMENT_TAGS.switch;
+    case 'mat-spinner':
+    case 'mat-progress-spinner':
     case 'na-activity-indicator':
       return ELEMENT_TAGS.activityIndicator;
     case 'na-candlestick':
@@ -200,11 +237,21 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
   private readonly rootElement: NativeElement;
   readonly data: { [key: string]: any } = {};
   destroyNode: ((node: any) => void) | null = (node) => this.destroyNativeNode(node);
+  private readonly scopes = new WeakMap<NativeElement, ReturnType<typeof componentRules>>();
+  private readonly names = new WeakMap<NativeElement, string>();
+  private readonly applied = new WeakMap<NativeElement, Map<string, string>>();
+  private readonly inline = new WeakMap<NativeElement, Set<string>>();
+  private viewport = (globalThis as any).__angnativeWidth ?? globalThis.innerWidth ?? 0;
+  private styled = false;
+  private styleDirty = false;
   private frameId = 0;
   private flushed = false;
 
   constructor(private readonly options: AngNativeRendererOptions = {}) {
     this.registry = new ElementRegistry();
+    if (typeof (globalThis as any).na_dispatchBatch === 'function') {
+      (globalThis as any).__angnativeResize = (width: number) => this.resize(width);
+    }
     this.animationHostId = nextAnimationHostId++;
     registerAnimationHost(this);
     this.flush = options.flush ?? null;
@@ -271,7 +318,9 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
     if (typeof name !== 'string') {
       throw new TypeError('createElement requires an element name');
     }
-    const mappedTag = canonicalElementTag(name);
+    const adapters = this.options.elementAdapters;
+    const adapted = adapters && Object.prototype.hasOwnProperty.call(adapters, name) ? adapters[name] : null;
+    const mappedTag = canonicalElementTag(adapted ?? name);
     // Unknown `na-*` tags are real mistakes — fail loudly (§5.3).
     if (!isKnownElement(mappedTag) && name.toLowerCase().startsWith('na-')) {
       throw new Error(
@@ -289,6 +338,7 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
 
     const element = new NativeElement(id, canonicalTag, nodeType);
     element.animationHostId = this.animationHostId;
+    this.names.set(element, name);
     element.applyDefaults(contract.defaultStyles);
     this.registry.register(element);
     this.recordMutation({ kind: 'CreateNode', id, nodeType });
@@ -483,6 +533,10 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
     namespace?: string,
   ): void {
     const element = this.asElement(el);
+    if (name === 'style') {
+      const declarations = componentRules(['inline{' + value + '}'])[0]?.values;
+      declarations?.forEach((v, key) => this.setStyle(element, key, v));
+    }
     element.setProperty(`attr:${name}`, value);
     this.recordMutation({
       kind: 'SetProperty',
@@ -549,6 +603,9 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
     // Angular AOT emits kebab keys (`flex-direction`); the native style table
     // and Rust layout host use camelCase. Emit the canonical key everywhere.
     const key = getStyleProperty(style)?.name ?? style;
+    const inline = this.inline.get(element) ?? new Set<string>();
+    inline.add(key);
+    this.inline.set(element, inline);
     element.setStyle(key, canonical);
     this.recordMutation({
       kind: 'SetStyle',
@@ -562,6 +619,8 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
   removeStyle(el: any, style: string, flags?: RendererStyleFlags2): void {
     const element = this.asElement(el);
     const key = getStyleProperty(style)?.name ?? style;
+    this.inline.get(element)?.delete(key);
+    this.applied.get(element)?.delete(key);
     element.removeStyle(key);
     this.recordMutation({
       kind: 'SetStyle',
@@ -718,8 +777,50 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
     // no-op — see comment above
   }
 
+  scope(host: NativeElement, styles: string[]): void {
+    if (!host) return;
+    this.styleDirty = true;
+    this.scopes.set(host, styles.length ? componentRules(styles) : []);
+    if (styles.length) this.styled = true;
+  }
+
+  resize(width: number): void {
+    if (width === this.viewport) return;
+    this.viewport = width;
+    this.styleDirty = true;
+    this.flushBatch();
+  }
+
+  private applyComponentStyles(): void {
+    for (const el of this.registry.all) {
+      const tag = this.names.get(el);
+      if (!tag) continue;
+      let parent = this.parentNode(el);
+      while (parent && !this.scopes.has(parent)) parent = this.parentNode(parent);
+      const rules = parent && this.scopes.get(parent);
+      const previous = this.applied.get(el);
+      if (!rules?.length && !previous) continue;
+      const classes = String(el.properties.get('class') ?? el.properties.get('attr:class') ?? '').split(/\s+/);
+      const next = resolveStyles(rules ?? [], tag, classes, this.viewport);
+      for (const key of new Set([...(previous?.keys() ?? []), ...next.keys()])) {
+        if (this.inline.get(el)?.has(key) || previous?.get(key) === next.get(key)) continue;
+        const value = next.get(key) ?? getStyleProperty(key)!.initial;
+        el.setStyle(key, value);
+        this.recordMutation({ kind: 'SetStyle', id: el.id, key, value });
+      }
+      this.applied.set(el, next);
+    }
+  }
+
   /** Manually flush the current batch (call at end of change detection tick). */
   flushBatch(): void {
+    if (this.styled && (this.styleDirty || this.mutations.some(cmd =>
+      cmd.kind === 'InsertChild' || cmd.kind === 'SetStyle' ||
+      (cmd.kind === 'SetProperty' && (cmd.key === 'class' || cmd.key === 'attr:class'))
+    ))) {
+      this.applyComponentStyles();
+      this.styleDirty = false;
+    }
     if (this.mutations.length === 0 || !this.flush) return;
     const batch = createBatch(this.frameId++, Date.now(), this.mutations);
     const json = encodeBatch(batch);
@@ -754,8 +855,9 @@ export class AngNativeRendererFactory2 implements RendererFactory2 {
 
   createRenderer(
     hostElement: any,
-    _type: RendererType2 | null,
+    type: RendererType2 | null,
   ): Renderer2 {
+    if (type) this.renderer.scope(hostElement, type.styles ?? []);
     return this.renderer;
   }
 

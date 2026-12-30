@@ -39,6 +39,10 @@ class HostCapabilities(
   private val timers = mutableMapOf<Long, TimerTask>()
   private var cancelled = false
 
+  init {
+    capabilityManager?.afterResult = { mainHandler.post { drain() } }
+  }
+
   companion object {
     private const val TAG = "AngNative"
     private const val HEADERS_JSON = "{\"content-type\":\"application/json\"}"
@@ -72,6 +76,7 @@ class HostCapabilities(
   /** Cancel all timers and drop queued work. Called from AngNativeView.destroy. */
   fun cancelAll() {
     cancelled = true
+    capabilityManager?.afterResult = null
     workExecutor.shutdownNow()
     if (Looper.myLooper() === mainLooper) {
       removeTimersNow()

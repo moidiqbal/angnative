@@ -45,4 +45,9 @@ else()
   message(FATAL_ERROR "No AngNative Rust library for ${ANDROID_ABI}; run scripts/build-android-native.ps1")
 endif()
 
+# Windows may shorten clang++.exe to CLANG_~1.EXE when the SDK path
+# contains spaces. Select the C++ driver explicitly so it links libc++.
+if(CMAKE_HOST_WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+  target_link_options(angnative PRIVATE --driver-mode=g++)
+endif()
 target_link_libraries(angnative android log dl m)

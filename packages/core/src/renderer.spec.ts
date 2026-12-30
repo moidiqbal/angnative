@@ -5,8 +5,42 @@ import {
   bootstrapNativeAngular,
   canonicalElementTag,
   tagToNodeType,
-} from './renderer';
+} from './renderer.ts';
 import { NativeElement, ElementRegistry } from './native-element';
+
+describe('Angular template compatibility', () => {
+  it('scopes responsive component styles and preserves inline bindings', () => {
+    const renderer = new AngNativeRenderer();
+    const host = renderer.createElement('demo-root');
+    const row = renderer.createElement(host, 'section');
+    renderer.scope(host, [`
+      section { flex-direction: row; gap: 8px }
+      @media (max-width: 600px) { .fields[_ngcontent-%COMP%] { flex-direction: column } }
+    `]);
+    renderer.addClass(row, 'fields');
+    renderer.resize(400);
+    expect(row.styles.get('flexDirection')).toBe('column');
+    expect(row.styles.get('gap')).toBe('8px');
+    renderer.resize(800);
+    expect(row.styles.get('flexDirection')).toBe('row');
+    renderer.setAttribute(row, 'style', 'flex-direction: row-reverse;');
+    renderer.resize(300);
+    expect(row.styles.get('flexDirection')).toBe('row-reverse');
+    renderer.removeStyle(row, 'flex-direction');
+    renderer.flushBatch();
+    expect(row.styles.get('flexDirection')).toBe('column');
+    renderer.removeClass(row, 'fields');
+    renderer.flushBatch();
+    expect(row.styles.get('flexDirection')).toBe('row');
+  });
+
+  it('maps Material primitives and user-supplied widget aliases', () => {
+    const renderer = new AngNativeRenderer({ elementAdapters: { 'vendor-field': 'input' } });
+    expect(renderer.createElement('mat-card-title').nativeNodeType).toBe('Text');
+    expect(renderer.createElement('mat-spinner').nativeNodeType).toBe('Custom:na-activity-indicator');
+    expect(renderer.createElement('vendor-field').nativeNodeType).toBe('TextInput');
+  });
+});
 
 describe('tagToNodeType (mirrors Rust NodeType::from_tag)', () => {
   it('maps canonical na-* tags', () => {

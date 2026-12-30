@@ -1,8 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { Window } from 'happy-dom';
 import { HmrRuntime, type HmrUpdate } from '@angnative/contract/hmr';
 import { DomBackend } from './dom-backend';
 import { startWebHmr } from './hmr';
+import { startNativeHmr, loadNativeHmrModule } from './hmr-native';
 
 interface Counter {
   value: number;
@@ -153,5 +154,79 @@ describe('web HMR client', () => {
     } finally {
       (globalThis as { EventSource?: unknown }).EventSource = original;
     }
+  });
+});
+
+describe('shared HMR transport', () => {
+  it('applies native updates before advancing the reconnect cursor and closes the old stream', async () => {
+    const streams: FakeSource[] = [];
+    class FakeSource {
+      readyState = 1;
+      onerror: (() => void) | null = null;
+      listener?: (event: MessageEvent) => void;
+      constructor(readonly url: string) { streams.push(this); }
+      addEventListener(_: string, listener: (event: MessageEvent) => void) { this.listener = listener; }
+      removeEventListener() { this.listener = undefined; }
+      close() { this.readyState = 2; }
+    }
+    vi.useFakeTimers();
+    const runtime = new HmrRuntime();
+    runtime.register('counter', factory(7, 'initial'), hooks);
+    const stop = startNativeHmr<Counter>({
+      runtime, moduleId: 'counter', endpoint: '/hmr?platform=native',
+      EventSourceImpl: FakeSource,
+      loadModule: event => ({ factory: factory(0, 'v' + event.version), hooks }),
+    });
+    try {
+      streams[0]!.onerror!();
+      expect(streams[0]!.readyState).toBe(2);
+      await vi.runAllTimersAsync();
+      expect(streams[1]!.url).toBe('/hmr?platform=native&lastEventId=0');
+      streams[1]!.listener!({ data: JSON.stringify(update(2)) } as MessageEvent);
+      await vi.runAllTimersAsync();
+      expect(runtime.instance('counter')).toMatchObject({ value: 7, label: 'v2' });
+      streams[1]!.onerror!();
+      await vi.runAllTimersAsync();
+      expect(streams[2]!.url).toBe('/hmr?platform=native&lastEventId=2');
+    } finally {
+      stop();
+      vi.useRealTimers();
+    }
+  });
+
+  it('loads the native esbuild namespace and rejects a missing export', async () => {
+    const fetchBundle = (source: string) => async () => new Response(source);
+    try {
+      const source = 'var __angnativeDevModule = { hmrModule: { factory: () => 42 } };';
+      const payload = await loadNativeHmrModule(update(1), fetchBundle(source));
+      expect(payload.factory()).toBe(42);
+      await expect(loadNativeHmrModule(update(2), fetchBundle('void 0'))).rejects.toThrow('hmrModule');
+    } finally {
+      Reflect.deleteProperty(globalThis, '__angnativeDevModule');
+    }
+  });
+
+  it('keeps the newer replacement when two browser fetches finish out of order', async () => {
+    const runtime = new HmrRuntime();
+    runtime.register('counter', factory(4, 'initial'), hooks);
+    let send!: (event: HmrUpdate) => void;
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    const stop = startWebHmr<Counter>({
+      runtime, moduleId: 'counter',
+      subscribe: handler => { send = handler; return () => {}; },
+      loadModule: async event => {
+        if (event.version === 1) await pending;
+        return { factory: factory(0, 'v' + event.version), hooks };
+      },
+    });
+    send(update(1));
+    send(update(2));
+    await vi.waitFor(() => expect(runtime.generation('counter')).toBe(2));
+    release();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(runtime.instance('counter')).toMatchObject({ value: 4, label: 'v2' });
+    expect(runtime.generation('counter')).toBe(2);
+    stop();
   });
 });

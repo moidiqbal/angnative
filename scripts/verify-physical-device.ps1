@@ -1,7 +1,7 @@
 # Physical-device verification: install all 10 showcase APKs, launch each,
 # collect screenshot + gfxinfo frame stats + memory. Targets the OnePlus Open.
 $ErrorActionPreference = 'Stop'
-$adb = 'C:\Android\Sdk\platform-tools\adb.exe'
+$adb = "$HOME\SDK\android\platform-tools\adb.exe"
 $device = 'b6640c8f'
 $repo = Split-Path -Parent $PSScriptRoot
 $apkDir = Join-Path $repo 'dist\device-testing'

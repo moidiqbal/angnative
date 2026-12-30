@@ -29,6 +29,7 @@ import android.widget.ProgressBar
 import android.widget.Switch
 import android.widget.TextView
 import com.angnative.app.DataGridView
+import androidx.core.widget.doAfterTextChanged
 import org.json.JSONObject
 
 class NativeViewFactory(
@@ -37,9 +38,21 @@ class NativeViewFactory(
   private val layoutFromHost: Boolean = false,
   private val onPress: (Long) -> Unit = {}
 ) : NativeViewSink {
+  var onFormEvent: (Long, String, JSONObject) -> Unit = { _, _, _ -> }
+  private val writingValue = mutableSetOf<Long>()
   private val views = mutableMapOf<Long, View>()
   private val rootIds = mutableSetOf<Long>()
   private val childParents = mutableMapOf<Long, Long>()
+  // Angular represents interpolated HTML labels as child text nodes. Android
+  // TextView and Button cannot contain child views, so compose their labels.
+  private val inlineChildren = mutableMapOf<Long, MutableList<Long>>()
+
+  private fun updateLabel(id: Long) {
+    val label = views[id] as? TextView ?: return
+    val children = inlineChildren[id] ?: return
+    label.text = children.joinToString("") { (views[it] as? TextView)?.text ?: "" }
+    childParents[id]?.let { updateLabel(it) }
+  }
   /** Angular-declared actions, recorded from `attr:data-action` properties. */
   private val actionByNode = mutableMapOf<Long, String>()
   private val density = context.resources.displayMetrics.density
@@ -76,6 +89,20 @@ class NativeViewFactory(
     val view = createViewForType(nodeId, viewType)
     view.layoutParams = frameParams()
     views[nodeId] = view
+    if (view is EditText) {
+      fun emit(event: String) {
+        if (views[nodeId] === view && nodeId !in writingValue) {
+          onFormEvent(nodeId, event, JSONObject().put("value", view.text.toString()))
+        }
+      }
+      var original = view.text.toString()
+      view.doAfterTextChanged { if (nodeId !in writingValue) emit("input") else original = view.text.toString() }
+      view.setOnFocusChangeListener { _, focused ->
+        if (focused) original = view.text.toString()
+        else if (original != view.text.toString()) emit("change")
+        emit(if (focused) "focus" else "blur")
+      }
+    }
     // Angular registers (click) listeners on component host nodes, which may
     // be ancestors of the tappable text view. Make every node clickable so a
     // real tap can be dispatched up the ancestor chain.
@@ -84,7 +111,7 @@ class NativeViewFactory(
     // Keyboard navigation: add focusable views to focus order
     if (view.isFocusable || view is EditText || view is Button || view is Switch) {
       view.isFocusable = true
-      view.isFocusableInTouchMode = true
+      view.isFocusableInTouchMode = view is EditText
       focusOrder.add(nodeId)
     }
     if (nodeId in rootIds && view.parent == null) {
@@ -138,6 +165,7 @@ class NativeViewFactory(
   override fun onNativeSetText(nodeId: Long, text: String) {
     val view = views[nodeId] ?: return
     if (view is TextView) view.text = text
+    childParents[nodeId]?.let { updateLabel(it) }
   }
 
   /** PlatformOp::Append */
@@ -152,6 +180,8 @@ class NativeViewFactory(
 
   /** PlatformOp::Remove */
   override fun onNativeRemoveChild(parentId: Long, childId: Long) {
+    childParents.remove(childId)
+    if (inlineChildren[parentId]?.remove(childId) == true) updateLabel(parentId)
     val parent = views[parentId] as? ViewGroup ?: return
     val child = views[childId] ?: return
     parent.removeView(child)
@@ -159,6 +189,9 @@ class NativeViewFactory(
 
   /** PlatformOp::Destroy */
   override fun onNativeDestroyView(nodeId: Long) {
+    childParents[nodeId]?.let { onNativeRemoveChild(it, nodeId) }
+    focusOrder.remove(nodeId)
+    inlineChildren.remove(nodeId)
     val view = views.remove(nodeId) ?: return
     (view.parent as? ViewGroup)?.removeView(view)
   }
@@ -195,6 +228,7 @@ class NativeViewFactory(
   fun textOf(nodeId: Long): String? = (views[nodeId] as? TextView)?.text?.toString()
 
   fun clear() {
+    inlineChildren.clear()
     views.clear()
     rootIds.clear()
     childParents.clear()
@@ -211,7 +245,14 @@ class NativeViewFactory(
   fun viewFor(nodeId: Long): View? = views[nodeId]
 
   private fun attachChild(parentId: Long, childId: Long, index: Int) {
+    childParents[childId]?.let { onNativeRemoveChild(it, childId) }
     childParents[childId] = parentId
+    if (views[parentId] is TextView && views[childId] is TextView) {
+      val children = inlineChildren.getOrPut(parentId) { mutableListOf() }
+      children.add(if (index in 0..children.size) index else children.size, childId)
+      updateLabel(parentId)
+      return
+    }
     val parent = views[parentId] as? ViewGroup ?: return
     val child = views[childId] ?: return
     (child.parent as? ViewGroup)?.removeView(child)
@@ -276,6 +317,13 @@ class NativeViewFactory(
   /** Route element-specific properties before the generic style mapping. */
   private fun applyProp(nodeId: Long, view: View, key: String, value: String) {
     when {
+      key in setOf("value", "attr:value") && view is EditText ->
+        if (view.text.toString() != value) {
+          writingValue.add(nodeId)
+          try { view.setText(value) } finally { writingValue.remove(nodeId) }
+        }
+      key in setOf("placeholder", "attr:placeholder") && view is EditText -> view.hint = value
+      key in setOf("disabled", "attr:disabled") -> view.isEnabled = value == "false" || value == "null"
       (key == "bars" || key == "attr:bars") && view is CandlestickView -> view.setBars(value)
       (key == "rows" || key == "attr:rows") && view is DataGridView -> view.setRows(value)
       key == "data-action" || key == "attr:data-action" -> actionByNode[nodeId] = value

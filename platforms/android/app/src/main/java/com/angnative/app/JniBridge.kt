@@ -431,9 +431,10 @@ class JniBridge(private val context: Context) {
   }
 
   /** Dispatch any native event name (Angular templates use "click"). */
-  fun dispatchNativeEvent(nodeId: Long, eventName: String): Int = runOnMainForNative {
+  fun dispatchNativeEvent(nodeId: Long, eventName: String, target: org.json.JSONObject? = null): Int = runOnMainForNative {
     if (!isInitialized) return@runOnMainForNative 0
-    val payload = """{"source":"native","nodeId":$nodeId,"event":"$eventName"}"""
+    val payload = org.json.JSONObject().put("source", "native").put("nodeId", nodeId)
+      .put("event", eventName).put("type", eventName).put("target", target).toString()
     val invoked = nativeRuntimeBridgeDispatchEvent(runtimeBridgeHandle, nodeId, eventName, payload)
     Log.i(TAG, "dispatchNativeEvent($nodeId, $eventName) -> listeners invoked: $invoked")
     invoked

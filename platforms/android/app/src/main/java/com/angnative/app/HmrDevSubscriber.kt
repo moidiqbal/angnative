@@ -23,10 +23,11 @@ class HmrDevSubscriber(
   private val baseUrl: String,
   private val reload: (moduleId: String, source: String) -> Int,
   private val lastError: () -> String = { "" },
+  private val componentPreview: Boolean = false,
 ) {
   @Volatile
   private var running = false
-  private var lastAppliedVersion = 0L
+  private var lastAppliedVersion = if (componentPreview) -1L else 0L
   private var worker: Thread? = null
   @Volatile
   private var activeConnection: HttpURLConnection? = null
@@ -79,7 +80,7 @@ class HmrDevSubscriber(
        connection.setRequestProperty("Accept", "text/event-stream")
        // Tell the dev server the last version we applied so a missed event can
        // be replayed from the immutable versioned bundle.
-       connection.setRequestProperty("Last-Event-ID", lastAppliedVersion.toString())
+       connection.setRequestProperty("Last-Event-ID", lastAppliedVersion.coerceAtLeast(0).toString())
        connection.connectTimeout = 5_000
        connection.readTimeout = 0
        activeConnection = connection
@@ -95,9 +96,20 @@ class HmrDevSubscriber(
              Log.v(TAG, "HMR heartbeat: $line")
            }
            line.startsWith("event:") -> namedEvent = line.removePrefix("event:").trim()
+           line.startsWith("data:") && namedEvent == "ready" && componentPreview -> {
+             namedEvent = ""
+             val ready = JSONObject(line.removePrefix("data:").trim())
+             val version = ready.getLong("version")
+             if (lastAppliedVersion != version) {
+               applyUpdate(ready.put("moduleId", ready.optString("moduleId", "root"))
+                 .put("bundles", JSONObject().put("native", "/dev-bundle.native.js?v=$version")))
+               lastAppliedVersion = version
+             }
+           }
            line.startsWith("data:") && namedEvent == "hmr" -> {
              namedEvent = ""
              val update = JSONObject(line.removePrefix("data:").trim())
+             if (componentPreview && update.getLong("version") <= lastAppliedVersion) continue
              // Only advance the replay cursor after a successful reload. A failed
              // fetch/reload keeps the same Last-Event-ID so the server replays it.
              applyUpdate(update)

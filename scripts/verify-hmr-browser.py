@@ -83,6 +83,12 @@ TSCONFIG_TEMPLATE = {
     "compilerOptions": {
         "outDir": "out",
         "rootDir": "src",
+        "target": "ES2022",
+        "module": "ES2022",
+        "moduleResolution": "bundler",
+        "types": [],
+        "skipLibCheck": True,
+        "tsBuildInfoFile": "../hmr-browser.tsbuildinfo",
         "declaration": False,
         "sourceMap": False,
         "inlineSources": False,
@@ -172,7 +178,8 @@ def write_variant(variant: str) -> None:
     # compile cycle to the measured interval.
     # Keep the temp file outside `src/` so ngc's directory watcher does not
     # observe its creation as a second source change.
-    temp = EVIDENCE_DIR / "counter.component.ts.tmp"
+    # Stage outside ngc's watched directory, then atomically replace the source.
+    temp = EVIDENCE_DIR.parent / "hmr-browser-counter.component.ts.tmp"
     with temp.open("w", encoding="utf-8", newline="\n") as handle:
         handle.write(FIXTURE_TEMPLATE.replace("__VARIANT__", variant))
     os.replace(temp, SRC)
@@ -275,7 +282,10 @@ def main() -> int:
         from playwright.sync_api import sync_playwright
 
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
+            executable = os.environ.get("HMR_CHROMIUM_EXECUTABLE")
+            browser_path = executable or playwright.chromium.executable_path
+            browser = playwright.chromium.launch(headless=True, executable_path=executable)
+            browser_version = browser.version
             context = browser.new_context(viewport={"width": 1000, "height": 700})
             page = context.new_page()
             page.on("pageerror", lambda error: page_errors.append(str(error)))
@@ -312,7 +322,7 @@ def main() -> int:
                         break
                     time.sleep(0.1)
                 if not ready:
-                    raise TimeoutError("harness did not boot within 60 s")
+                    raise TimeoutError(f"harness did not boot within 60 s. Browser errors: {page_errors[-5:]}")
                 error = page.evaluate("() => window.__hmrState.error")
                 if error:
                     print("BOOT DIAGNOSTICS console:", console[-30:], file=sys.stderr, flush=True)
@@ -558,8 +568,8 @@ def main() -> int:
                 "pnpm": pnpm_version,
                 "python": python_version,
                 "playwright": __import__("importlib.metadata", fromlist=["version"]).version("playwright"),
-                "chromium_executable": None,
-                "chromium_version": None,
+                "chromium_executable": browser_path,
+                "chromium_version": browser_version,
                 "os": f"{platform.system()} {platform.release()} {platform.machine()}",
                 "fixture_sha256_before": fixture_hash_before,
                 "fixture_sha256_after": sha256(SRC),
@@ -586,19 +596,6 @@ def main() -> int:
                 "screenshot_after": str(DOC_AFTER.relative_to(REPO)),
             },
         }
-
-        # Chromium identity is captured after the browser run from the same
-        # cached executable Playwright used.
-        try:
-            from playwright.sync_api import sync_playwright as _sp
-
-            with _sp() as pw:
-                browser = pw.chromium.launch(headless=True)
-                evidence["environment"]["chromium_executable"] = pw.chromium.executable_path
-                evidence["environment"]["chromium_version"] = browser.version
-                browser.close()
-        except Exception as exc:  # evidence must stay honest if this fails
-            evidence["environment"]["chromium_identity_error"] = str(exc)
 
         DOC_JSON.write_text(
             json.dumps(evidence, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"

@@ -2,7 +2,7 @@ package com.angnative.app
 
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.hardware.biometrics.BiometricManager
+import androidx.biometric.BiometricManager
 import android.os.Build
 import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
@@ -30,7 +30,7 @@ class CapabilityRoundTripTest {
                 bridge = JniBridge(activity).also { it.initHost() }
                 manager = CapabilityManager(activity, activity, bridge)
                 host = HostCapabilities(bridge, manager)
-                cameraAvailable = activity.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA)
+                cameraAvailable = activity.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
             }
 
             try {
@@ -70,9 +70,9 @@ class CapabilityRoundTripTest {
                 bridge = JniBridge(activity).also { it.initHost() }
                 manager = CapabilityManager(activity, activity, bridge)
                 host = HostCapabilities(bridge, manager)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    val biometricManager = activity.getSystemService(android.content.Context.BIOMETRIC_SERVICE) as android.hardware.biometrics.BiometricManager
-                    biometricAvailable = biometricManager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.BIOMETRIC_WEAK) == BiometricManager.BIOMETRIC_SUCCESS
+                run {
+                    val biometricManager = BiometricManager.from(activity)
+                    biometricAvailable = biometricManager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
                 }
             }
 

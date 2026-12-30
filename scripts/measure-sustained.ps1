@@ -4,7 +4,7 @@
 #   pwsh -File scripts/measure-sustained.ps1 -Device emulator-5554
 #   pwsh -File scripts/measure-sustained.ps1 -Device b6640c8f -DurationSeconds 60
 param(
-  [string]$Adb = 'C:\Android\Sdk\platform-tools\adb.exe',
+  [string]$Adb = "$HOME\SDK\android\platform-tools\adb.exe",
   [string]$Device = 'emulator-5554',
   [ValidateRange(1, 10)][int]$Samples = 3,
   [ValidateRange(10, 120)][int]$DurationSeconds = 30,

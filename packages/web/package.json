@@ -1,6 +1,6 @@
 {
   "name": "@angnative/web",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -19,6 +19,10 @@
     "./renderer": {
       "types": "./dist/renderer.d.ts",
       "default": "./dist/renderer.js"
+    },
+    "./hmr": {
+      "types": "./dist/hmr.d.ts",
+      "default": "./dist/hmr.js"
     },
     "./bootstrap": {
       "types": "./dist/bootstrap.d.ts",

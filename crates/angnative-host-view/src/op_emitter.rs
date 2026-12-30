@@ -111,6 +111,12 @@ impl OpEmitter {
                     self.flattenable_candidates.remove(id);
                     return Ok(());
                 }
+                // Angular may detach a child before permanently destroying it.
+                if let Some(index) = self.recycle_pool.iter().position(|slot| slot == id) {
+                    self.recycle_pool.remove(index);
+                    self.ops.push(PlatformOp::Destroy { node_id: *id });
+                    return Ok(());
+                }
                 if !self.tree.has_view(*id) {
                     return Err(OpEmitterError::ViewDoesNotExist(*id));
                 }
@@ -122,8 +128,7 @@ impl OpEmitter {
                     });
                     self.tree.detach(*id);
                 }
-                // Release to recycle pool instead of destroying — list recycling.
-                self.recycle_pool.push_back(*id);
+                self.ops.push(PlatformOp::Destroy { node_id: *id });
                 self.tree.destroy(*id);
             }
             Command::InsertChild {
@@ -177,43 +182,17 @@ impl OpEmitter {
                     return Ok(());
                 }
 
-                // Reuse an available recycled native view slot, if any.
-                let reused_slot = self.recycle_pool.pop_front();
-
-                if let Some(slot_id) = reused_slot {
-                    // Reuse an existing view slot instead of creating new.
-                    if slot_id != *child_id {
-                        // The recycled slot has a different ID — re-parent it.
-                        self.ops.push(PlatformOp::Remove {
-                            parent_id: real_parent,
-                            child_id: *child_id,
-                        });
-                        self.tree.detach(*child_id);
-                        self.ops.push(PlatformOp::Insert {
-                            parent_id: real_parent,
-                            child_id: slot_id,
-                            index: *index,
-                        });
-                        self.tree.attach(slot_id, real_parent);
-                    } else {
-                        // Reusing this node's own released view: re-track it
-                        // without emitting a second Create.
-                        self.tree.restore_view(*child_id);
-                        self.ops.push(PlatformOp::Insert {
-                            parent_id: real_parent,
-                            child_id: *child_id,
-                            index: *index,
-                        });
-                        self.tree.attach(*child_id, real_parent);
-                    }
-                } else {
-                    self.tree.attach(*child_id, real_parent);
-                    self.ops.push(PlatformOp::Insert {
-                        parent_id: real_parent,
-                        child_id: *child_id,
-                        index: *index,
-                    });
+                // Only the original node can reclaim its detached native view.
+                if let Some(index) = self.recycle_pool.iter().position(|slot| slot == child_id) {
+                    self.recycle_pool.remove(index);
+                    self.tree.restore_view(*child_id);
                 }
+                self.tree.attach(*child_id, real_parent);
+                self.ops.push(PlatformOp::Insert {
+                    parent_id: real_parent,
+                    child_id: *child_id,
+                    index: *index,
+                });
             }
             Command::RemoveChild {
                 parent_id,
@@ -940,6 +919,23 @@ mod tests {
 
         // View 2 is in the recycle pool
         assert_eq!(emitter.tree().has_view(2), false);
+    }
+
+    #[test]
+    fn detached_node_can_be_destroyed_after_another_node_is_inserted() {
+        let mut emitter = OpEmitter::new();
+        for id in 1..=3 {
+            emitter.process_command(&Command::CreateNode { id, node_type: "View".into() }).unwrap();
+        }
+        for child_id in [2, 3] {
+            emitter.process_command(&Command::InsertChild { parent_id: 1, child_id, index: 0 }).unwrap();
+            if child_id == 2 {
+                emitter.process_command(&Command::RemoveChild { parent_id: 1, child_id }).unwrap();
+            }
+        }
+        emitter.process_command(&Command::RemoveNode { id: 2 }).unwrap();
+        assert!(matches!(emitter.ops().last(), Some(PlatformOp::Destroy { node_id: 2 })));
+        assert_eq!(emitter.tree().parent_of(3), Some(1));
     }
 
     #[test]

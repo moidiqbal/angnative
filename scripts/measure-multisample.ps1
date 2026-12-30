@@ -5,7 +5,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$adb = 'C:\Android\Sdk\platform-tools\adb.exe'
+$adb = "$HOME\SDK\android\platform-tools\adb.exe"
 
 $devices = (& $adb devices 2>$null | Out-String)
 if ($devices -notmatch 'emulator-\d+\s+device') {

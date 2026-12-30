@@ -13,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 
 $repo = Split-Path -Parent $PSScriptRoot
 $android = Join-Path $repo 'platforms\android'
-$sdk = 'C:\Android\Sdk'
+$sdk = "$HOME\SDK\android"
 $profile = Join-Path $android "profiles\$Stack"
 
 $jdk = if ($Stack -eq 'latest') {

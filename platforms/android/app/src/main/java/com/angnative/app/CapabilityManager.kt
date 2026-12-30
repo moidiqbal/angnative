@@ -1,449 +1,225 @@
 package com.angnative.app
 
-import android.app.Activity
+import android.Manifest.permission.*
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.hardware.biometrics.BiometricManager
 import android.location.Location
-import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
-import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
-import com.google.android.gms.location.FusedLocationProviderClient
-import com.google.android.gms.location.LocationCallback
-import com.google.android.gms.location.LocationRequest
-import com.google.android.gms.location.LocationResult
-import com.google.android.gms.location.Priority
+import com.google.android.gms.location.*
 import com.google.android.gms.tasks.CancellationTokenSource
-import com.google.android.gms.location.LocationServices
-import org.json.JSONArray
 import org.json.JSONObject
-import java.util.concurrent.Executor
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicInteger
+import java.util.UUID
+
+internal fun failure(code: String, message: String) =
+  JSONObject().put("success", false).put("errorCode", code).put("error", message)
 
 class CapabilityManager(
   private val context: Context,
   private val activity: FragmentActivity,
   private val jniBridge: JniBridge
 ) {
-
-  companion object {
-    private const val TAG = "AngNativeCapability"
-    private const val NOTIFICATION_CHANNEL_ID = "angnative_default"
+  private val main = Handler(Looper.getMainLooper())
+  private val pending = mutableMapOf<Int, CapabilityCallback>()
+  private val captures = DeviceCapture(activity, ::completeCallback)
+  private val positions = LocationServices.getFusedLocationProviderClient(context)
+  private val watches = mutableMapOf<Int, LocationCallback>()
+  private val fixes = mutableMapOf<Int, CancellationTokenSource>()
+  private var prompt: BiometricPrompt? = null
+  private var closed = false
+  private var permissionId: Int? = null
+  private val permissionLauncher = activity.activityResultRegistry.register(
+    UUID.randomUUID().toString(), ActivityResultContracts.RequestMultiplePermissions()
+  ) {
+    val id = permissionId ?: return@register
+    permissionId = null
+    pending[id]?.let { completeCallback(id, permissions(it.capability)) }
   }
-
-  private val mainHandler = Handler(Looper.getMainLooper())
-  private val workExecutor = Executors.newSingleThreadExecutor { runnable ->
-    Thread(runnable, "angnative-capabilities").apply { isDaemon = true }
-  }
-  private val pendingCallbacks = mutableMapOf<Int, CapabilityCallback>()
-  private val locationWatchCallbacks = mutableMapOf<Long, (LocationPosition) -> Unit>()
-  private var fusedLocationClient: FusedLocationProviderClient? = null
-  private var locationCallback: LocationCallback? = null
+  private val NOTIFICATION_CHANNEL_ID = "angnative_default"
   private var notificationChannelCreated = false
-
-  init {
-    fusedLocationClient = LocationServices.getFusedLocationProviderClient(context)
+  var afterResult: (() -> Unit)? = null
+  private val unsubscribe = PushService.listen { event ->
+    deliver("na_onPushEvent(JSON.parse(${JSONObject.quote(event.toString())})); 0;")
   }
 
-  fun executeCapability(requestId: Int, capability: String, optionsJson: String?, callback: CapabilityCallback) {
-    pendingCallbacks[requestId] = callback
-    workExecutor.execute {
-      when (capability) {
-        "camera" -> handleCamera(requestId, optionsJson)
-        "biometric" -> handleBiometric(requestId, optionsJson)
-        "location" -> handleLocation(requestId, optionsJson)
-        "notification" -> handleNotification(requestId, optionsJson)
-        else -> completeCallback(requestId, JSONObject().put("error", "Unknown capability: $capability"))
-      }
+  private fun deliver(script: String) {
+    main.post {
+      if (!closed && jniBridge.loadScript(script) == 0) afterResult?.invoke()
     }
   }
 
   private fun completeCallback(requestId: Int, result: JSONObject) {
-    val callback = pendingCallbacks.remove(requestId)
-    callback?.let { cb ->
-      val script = "na_onCapabilityResult(${cb.requestId}, ${JSONObject.quote(cb.capability)}, ${result.toString()}); 0;"
-      mainHandler.post { jniBridge.loadScript(script) }
-    }
+    val cb = pending.remove(requestId) ?: return
+    deliver("na_onCapabilityResult($requestId, ${JSONObject.quote(cb.capability)}, ${JSONObject.quote(result.toString())}); 0;")
   }
 
-  private fun handleCamera(requestId: Int, optionsJson: String?) {
-    val options = try { JSONObject(optionsJson ?: "{}") } catch (_: Exception) { JSONObject() }
-    val action = options.optString("action", "check")
-    when (action) {
-      "check", "request" -> checkCameraPermission(requestId)
-      "takePhoto" -> takePhoto(requestId, options)
-      "startRecording" -> startVideoRecording(requestId, options)
-      "stopRecording" -> stopVideoRecording(requestId)
-      "getInfo" -> getCameraInfo(requestId)
-      else -> completeCallback(requestId, JSONObject().put("error", "Unknown camera action: $action"))
+  private fun granted(permission: String) =
+    ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+  private fun permissions(capability: String): JSONObject {
+    val allowed = when (capability) {
+      "camera" -> granted(CAMERA)
+      "location" -> granted(ACCESS_FINE_LOCATION) || granted(ACCESS_COARSE_LOCATION)
+      else -> NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
+    val result = JSONObject().put("success", true).put("granted", allowed)
+      .put("permission", if (allowed) "granted" else "prompt")
+    when (capability) {
+      "camera" -> result.put("available", context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY))
+      "location" -> result.put("fineGranted", granted(ACCESS_FINE_LOCATION))
+        .put("coarseGranted", granted(ACCESS_COARSE_LOCATION))
+      else -> result.put("canAskAgain", !allowed && Build.VERSION.SDK_INT >= 33)
+    }
+    return result
   }
 
-  private fun checkCameraPermission(requestId: Int) {
-    val hasPermission = ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-    completeCallback(requestId, JSONObject().apply {
-      put("success", true)
-      put("permission", if (hasPermission) "granted" else "prompt")
-      put("available", context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA))
-    })
+  private fun request(id: Int, capability: String) {
+    if (permissionId != null) return completeCallback(id, failure("busy", "Permission prompt active"))
+    val names = when (capability) {
+      "camera" -> arrayOf(CAMERA)
+      "location" -> arrayOf(ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION)
+      else -> if (Build.VERSION.SDK_INT >= 33) arrayOf(POST_NOTIFICATIONS) else emptyArray()
+    }
+    if (names.isEmpty() || permissions(capability).getBoolean("granted")) {
+      return completeCallback(id, permissions(capability))
+    }
+    permissionId = id
+    permissionLauncher.launch(names)
   }
 
-  private fun takePhoto(requestId: Int, options: JSONObject) {
-    val hasPermission = ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-    if (!hasPermission) {
-      completeCallback(requestId, JSONObject().put("success", false).put("error", "Camera permission not granted"))
-      return
-    }
-    workExecutor.execute {
-      completeCallback(requestId, JSONObject().apply {
-        put("success", true)
-        put("uri", "content://angnative/photo_${System.currentTimeMillis()}.jpg")
-        put("width", options.optInt("width", 1920))
-        put("height", options.optInt("height", 1080))
-        put("size", 1024000)
-      })
-    }
-  }
-
-  private fun startVideoRecording(requestId: Int, options: JSONObject) {
-    val hasPermission = ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-    if (!hasPermission) {
-      completeCallback(requestId, JSONObject().put("success", false).put("error", "Camera permission not granted"))
-      return
-    }
-    completeCallback(requestId, JSONObject().apply {
-      put("success", true)
-      put("uri", "content://angnative/video_${System.currentTimeMillis()}.mp4")
-    })
-  }
-
-  private fun stopVideoRecording(requestId: Int) {
-    completeCallback(requestId, JSONObject().apply {
-      put("success", true)
-      put("uri", "content://angnative/video_${System.currentTimeMillis()}.mp4")
-      put("duration", 5000)
-      put("size", 5120000)
-    })
-  }
-
-  private fun getCameraInfo(requestId: Int) {
-    val cameras = JSONArray()
-    val hasCamera = context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA)
-    val hasFrontCamera = context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FRONT)
-    if (hasCamera) {
-      cameras.put(JSONObject().apply {
-        put("id", "0")
-        put("facing", "back")
-        put("flashAvailable", context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH))
-        put("resolutions", JSONArray().put("1920x1080").put("1280x720").put("640x480"))
-        put("maxZoom", 10.0)
-      })
-    }
-    if (hasFrontCamera) {
-      cameras.put(JSONObject().apply {
-        put("id", "1")
-        put("facing", "front")
-        put("flashAvailable", false)
-        put("resolutions", JSONArray().put("1280x720").put("640x480"))
-        put("maxZoom", 1.0)
-      })
-    }
-    completeCallback(requestId, JSONObject().apply {
-      put("success", true)
-      put("available", hasCamera)
-      put("cameras", cameras)
-    })
-  }
-
-  private fun handleBiometric(requestId: Int, optionsJson: String?) {
-    val options = try { JSONObject(optionsJson ?: "{}") } catch (_: Exception) { JSONObject() }
-    val action = options.optString("action", "check")
-    when (action) {
-      "check", "isAvailable" -> checkBiometricAvailability(requestId, options)
-      "authenticate" -> authenticateBiometric(requestId, options)
-      "cancel" -> cancelBiometricAuthentication(requestId)
-      else -> completeCallback(requestId, JSONObject().put("error", "Unknown biometric action: $action"))
-    }
-  }
-
-  private fun checkBiometricAvailability(requestId: Int, options: JSONObject) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-      completeCallback(requestId, JSONObject().apply {
-        put("success", true)
-        put("available", false)
-        put("enrolled", false)
-        put("types", JSONArray())
-        put("error", "Biometric authentication requires Android 9 (API 28)+")
-      })
-      return
-    }
-    val biometricManager = context.getSystemService(Context.BIOMETRIC_SERVICE) as android.hardware.biometrics.BiometricManager
-    val authTypes = options.optJSONArray("types")?.let { arr ->
-      (0 until arr.length()).map { arr.optString(it) }
-    } ?: listOf("fingerprint", "face")
-    val authType = getBiometricAuthType(authTypes)
-    val canAuthenticate = biometricManager.canAuthenticate(authType)
-    val result = JSONObject().apply {
-      put("success", true)
-      put("available", canAuthenticate == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS)
-      put("enrolled", canAuthenticate == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS)
-      put("types", JSONArray().apply {
-        if (hasFingerprintHardware()) put("fingerprint")
-        if (hasFaceHardware()) put("face")
-      })
-    }
-    if (canAuthenticate != android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS) {
-      result.put("error", getBiometricErrorString(canAuthenticate))
-    }
-    completeCallback(requestId, result)
-  }
-
-  private fun getBiometricAuthType(types: List<String>): Int {
-    var authType = 0
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-      for (t in types) {
-        when (t) {
-          "fingerprint", "strong" -> authType = authType or BiometricManager.Authenticators.BIOMETRIC_STRONG
-          "face", "weak" -> authType = authType or BiometricManager.Authenticators.BIOMETRIC_WEAK
-          "device_credential" -> authType = authType or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+  fun executeCapability(requestId: Int, capability: String, optionsJson: String?, callback: CapabilityCallback) {
+    main.post {
+      if (closed) return@post
+      pending[requestId] = callback
+      try {
+        val options = JSONObject(optionsJson ?: "{}")
+        val action = options.optString("action", "check")
+        when {
+          capability == "biometric" -> biometric(requestId, action, options)
+          capability == "push" -> PushService.execute(context, options) { completeCallback(requestId, it) }
+          capability !in setOf("camera", "location", "notification") ->
+            completeCallback(requestId, failure("unsupported", "Unknown capability"))
+          action in setOf("check", "checkPermission", "checkPermissions") ->
+            completeCallback(requestId, permissions(capability))
+          action in setOf("request", "requestPermission", "requestPermissions") -> request(requestId, capability)
+          capability == "camera" && action == "getInfo" -> completeCallback(requestId, captures.info())
+          capability == "location" && action == "clearWatch" -> {
+            watches.remove(options.getInt("watchId"))?.let { positions.removeLocationUpdates(it) }
+            completeCallback(requestId, JSONObject().put("success", true))
+          }
+          capability == "notification" && action == "cancel" -> cancelNotification(requestId, options)
+          capability == "notification" && action == "cancelAll" -> cancelAllNotifications(requestId)
+          !permissions(capability).getBoolean("granted") ->
+            completeCallback(requestId, failure("permission_denied", "$capability permission not granted"))
+          capability == "camera" && action in setOf("takePhoto", "startRecording") ->
+            captures.launch(requestId, action == "startRecording")
+          capability == "location" && action == "getCurrentPosition" -> locate(requestId, options)
+          capability == "location" && action == "watchPosition" -> watch(requestId, options)
+          capability == "notification" && action == "show" -> showNotification(requestId, options)
+          else -> completeCallback(requestId, failure("unsupported", "Unsupported $capability action: $action"))
         }
+      } catch (e: Exception) {
+        if (permissionId == requestId) permissionId = null
+        completeCallback(requestId, failure("request_failed", e.message ?: "Device request failed"))
       }
     }
-    return if (authType == 0) BiometricManager.Authenticators.BIOMETRIC_STRONG else authType
   }
 
-  private fun hasFingerprintHardware(): Boolean = context.packageManager.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)
-  private fun hasFaceHardware(): Boolean = context.packageManager.hasSystemFeature(PackageManager.FEATURE_FACE)
-
-  private fun getBiometricErrorString(errorCode: Int): String {
-    return when (errorCode) {
-      1 -> "hardware_unavailable"
-      2 -> "no_biometrics"
-      3 -> "hardware_unavailable"
-      4 -> "security_update_required"
-      5 -> "unsupported"
-      6 -> "timeout"
-      7 -> "lockout"
-      8 -> "lockout_permanent"
-      9 -> "user_cancelled"
-      else -> "unknown_error"
+  private fun biometric(id: Int, action: String, options: JSONObject) {
+    if (action == "cancel") {
+      prompt?.cancelAuthentication()
+      return completeCallback(id, JSONObject().put("success", true))
     }
-  }
-
-  private fun authenticateBiometric(requestId: Int, options: JSONObject) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-      completeCallback(requestId, JSONObject().apply {
-        put("success", false)
-        put("error", "Biometric authentication requires Android 9 (API 28)+")
-        put("errorCode", "unsupported")
-      })
-      return
+    val strength = BiometricManager.Authenticators.BIOMETRIC_STRONG
+    val status = BiometricManager.from(activity).canAuthenticate(strength)
+    val available = status == BiometricManager.BIOMETRIC_SUCCESS
+    if (action == "isAvailable" || action == "checkAvailability") {
+      return completeCallback(id, JSONObject().put("success", true).put("available", available)
+        .put("enrolled", available).put("status", status)
+        .put("fingerprintHardware", context.packageManager.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)))
     }
-    val biometricManager = context.getSystemService(Context.BIOMETRIC_SERVICE) as android.hardware.biometrics.BiometricManager
-    val authTypes = options.optJSONArray("allowedTypes")?.let { arr ->
-      (0 until arr.length()).map { arr.optString(it) }
-    } ?: listOf("fingerprint", "face")
-    val canAuthenticateMethod = biometricManager.javaClass.getMethod("canAuthenticate", Int::class.java)
-    val canAuthenticate = canAuthenticateMethod.invoke(biometricManager, getBiometricAuthType(authTypes)) as Int
-    if (canAuthenticate != 0) {
-      completeCallback(requestId, JSONObject().apply {
-        put("success", false)
-        put("error", getBiometricErrorString(canAuthenticate))
-        put("errorCode", getBiometricErrorString(canAuthenticate))
-      })
-      return
-    }
-    val promptInfo = BiometricPrompt.PromptInfo.Builder()
-      .setTitle(options.optString("title", "Biometric Authentication"))
-      .setSubtitle(options.optString("subtitle", ""))
-      .setDescription(options.optString("description", "Please authenticate to continue"))
+    if (action != "authenticate") return completeCallback(id, failure("unsupported", "Unknown biometric action"))
+    if (!available) return completeCallback(id, failure("unavailable", "Biometric status $status"))
+    if (prompt != null) return completeCallback(id, failure("busy", "Authentication active"))
+    val info = BiometricPrompt.PromptInfo.Builder()
+      .setTitle(options.optString("title", "Authenticate"))
+      .setDescription(options.optString("description", "Confirm your identity"))
       .setNegativeButtonText(options.optString("negativeButtonText", "Cancel"))
-      .setAllowedAuthenticators(getBiometricAuthType(authTypes))
-      .build()
-    val executor: Executor = context.mainExecutor
-    val biometricPrompt = BiometricPrompt(activity, executor, object : BiometricPrompt.AuthenticationCallback() {
-      override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-        completeCallback(requestId, JSONObject().apply {
-          put("success", true)
-          put("cryptoObjectUsed", result.cryptoObject != null)
-        })
-      }
-      override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-        val errorCodeStr = when (errorCode) {
-          3 -> "authentication_failed"
-          5 -> "user_cancelled"
-          6 -> "timeout"
-          else -> "unknown_error"
+      .setAllowedAuthenticators(strength).build()
+    prompt = BiometricPrompt(activity, ContextCompat.getMainExecutor(activity),
+      object : BiometricPrompt.AuthenticationCallback() {
+        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+          prompt = null
+          completeCallback(id, JSONObject().put("success", true))
         }
-        completeCallback(requestId, JSONObject().apply {
-          put("success", false)
-          put("error", errString.toString())
-          put("errorCode", errorCodeStr)
-        })
-      }
-      override fun onAuthenticationFailed() {
-        completeCallback(requestId, JSONObject().apply {
-          put("success", false)
-          put("error", "Authentication failed")
-          put("errorCode", "authentication_failed")
-        })
-      }
-    })
-    biometricPrompt.authenticate(promptInfo)
-  }
-
-  private fun cancelBiometricAuthentication(requestId: Int) {
-    completeCallback(requestId, JSONObject().put("success", true))
-  }
-
-  private fun handleLocation(requestId: Int, optionsJson: String?) {
-    val options = try { JSONObject(optionsJson ?: "{}") } catch (_: Exception) { JSONObject() }
-    val action = options.optString("action", "check")
-    when (action) {
-      "check", "checkPermission" -> checkLocationPermission(requestId)
-      "getCurrentPosition" -> getCurrentPosition(requestId, options)
-      "watchPosition" -> watchPosition(requestId, options)
-      "clearWatch" -> clearWatch(requestId, options)
-      else -> completeCallback(requestId, JSONObject().put("error", "Unknown location action: $action"))
-    }
-  }
-
-  private fun checkLocationPermission(requestId: Int) {
-    val fineGranted = ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-    val coarseGranted = ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-    val backgroundGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-      ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
-    } else true
-    completeCallback(requestId, JSONObject().apply {
-      put("success", true)
-      put("granted", fineGranted || coarseGranted)
-      put("fineGranted", fineGranted)
-      put("coarseGranted", coarseGranted)
-      put("backgroundGranted", backgroundGranted)
-    })
-  }
-
-  private fun getCurrentPosition(requestId: Int, options: JSONObject) {
-    val fineGranted = ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-    val coarseGranted = ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-    if (!fineGranted && !coarseGranted) {
-      completeCallback(requestId, JSONObject().apply {
-        put("success", false)
-        put("error", "Location permission not granted")
-        put("errorCode", "permission_denied")
+        override fun onAuthenticationError(code: Int, message: CharSequence) {
+          prompt = null
+          completeCallback(id, failure("biometric_$code", message.toString()))
+        }
+        // A failed scan is retryable. Android owns the prompt until a terminal callback.
       })
-      return
-    }
-    val priority = when (options.optString("priority", "high_accuracy")) {
-      "high_accuracy" -> Priority.PRIORITY_HIGH_ACCURACY
-      "balanced" -> Priority.PRIORITY_BALANCED_POWER_ACCURACY
-      "low_power" -> Priority.PRIORITY_LOW_POWER
-      else -> Priority.PRIORITY_HIGH_ACCURACY
-    }
-    val timeout = options.optLong("timeout", 10000)
-    val cancellationTokenSource = CancellationTokenSource()
-    fusedLocationClient?.getCurrentLocation(priority, cancellationTokenSource.token)
-      ?.addOnSuccessListener { location: Location? ->
-        if (location != null) {
-          completeCallback(requestId, JSONObject().apply {
-            put("success", true)
-            put("position", locationToJson(location))
-          })
-        } else {
-          completeCallback(requestId, JSONObject().apply {
-            put("success", false)
-            put("error", "Position unavailable")
-            put("errorCode", "position_unavailable")
-          })
-        }
-      }
-      ?.addOnFailureListener { e ->
-        completeCallback(requestId, JSONObject().apply {
-          put("success", false)
-          put("error", e.message ?: "Location request failed")
-          put("errorCode", "position_unavailable")
-        })
-      }
-    mainHandler.postDelayed({ cancellationTokenSource.cancel() }, timeout)
+    prompt?.authenticate(info)
   }
 
-  private fun watchPosition(requestId: Int, options: JSONObject) {
-    val watchId = System.currentTimeMillis()
-    val callback: (LocationPosition) -> Unit = { position ->
-      val script = "na_onLocationUpdate($watchId, ${position.toJson()}); 0;"
-      mainHandler.post { jniBridge.loadScript(script) }
+  private fun priority(options: JSONObject) = when (options.optString("priority")) {
+    "low_power" -> Priority.PRIORITY_LOW_POWER
+    "balanced" -> Priority.PRIORITY_BALANCED_POWER_ACCURACY
+    else -> Priority.PRIORITY_HIGH_ACCURACY
+  }
+
+  @android.annotation.SuppressLint("MissingPermission")
+  private fun locate(id: Int, options: JSONObject) {
+    val token = CancellationTokenSource()
+    fixes[id] = token
+    val timeout = Runnable {
+      if (fixes.remove(id) != null) {
+        token.cancel()
+        completeCallback(id, failure("timeout", "Location timed out"))
+      }
     }
-    locationWatchCallbacks[watchId] = callback
-    val fineGranted = ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-    val coarseGranted = ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-    if (!fineGranted && !coarseGranted) {
-      completeCallback(requestId, JSONObject().apply {
-        put("success", false)
-        put("error", "Location permission not granted")
-        put("errorCode", "permission_denied")
-      })
-      return
+    positions.getCurrentLocation(priority(options), token.token).addOnCompleteListener { task ->
+      if (fixes.remove(id) == null) return@addOnCompleteListener
+      main.removeCallbacks(timeout)
+      val location = if (task.isSuccessful) task.result else null
+      completeCallback(id, if (location != null) JSONObject().put("success", true)
+        .put("position", locationToJson(location)) else failure("position_unavailable", "No location fix"))
     }
-    val priority = when (options.optString("priority", "high_accuracy")) {
-      "high_accuracy" -> Priority.PRIORITY_HIGH_ACCURACY
-      "balanced" -> Priority.PRIORITY_BALANCED_POWER_ACCURACY
-      "low_power" -> Priority.PRIORITY_LOW_POWER
-      else -> Priority.PRIORITY_HIGH_ACCURACY
-    }
-    val intervalMs = options.optLong("interval", 5000).coerceAtLeast(1000)
-    locationCallback = object : LocationCallback() {
-      override fun onLocationResult(locationResult: LocationResult) {
-        locationResult.lastLocation?.let { location ->
-          callback(LocationPosition(
-            latitude = location.latitude,
-            longitude = location.longitude,
-            altitude = location.altitude,
-            accuracy = location.accuracy,
-            altitudeAccuracy = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && location.hasVerticalAccuracy()) location.verticalAccuracyMeters else null,
-            heading = if (location.hasBearing()) location.bearing else null,
-            speed = if (location.hasSpeed()) location.speed else null,
-            timestamp = location.time
-          ))
+    main.postDelayed(timeout, options.optLong("timeout", 10000).coerceIn(1L, 120000L))
+  }
+
+  @android.annotation.SuppressLint("MissingPermission")
+  private fun watch(id: Int, options: JSONObject) {
+    val request = LocationRequest.Builder(priority(options), options.optLong("interval", 5000).coerceAtLeast(1000)).build()
+    val listener = object : LocationCallback() {
+      override fun onLocationResult(result: LocationResult) {
+        val location = result.lastLocation ?: return
+        if (watches.containsKey(id) && !pending.containsKey(id)) {
+          deliver("na_onLocationUpdate($id, ${locationToJson(location)}); 0;")
         }
       }
     }
-    val locationRequest = LocationRequest.Builder(priority, intervalMs)
-      .setMaxUpdates(Int.MAX_VALUE)
-      .build()
-    fusedLocationClient?.requestLocationUpdates(locationRequest, locationCallback!!, Looper.getMainLooper())
-    completeCallback(requestId, JSONObject().apply {
-      put("success", true)
-      put("watchId", watchId)
-    })
-  }
-
-  private fun clearWatch(requestId: Int, options: JSONObject) {
-    val watchId = options.optLong("watchId", -1L)
-    if (watchId != -1L) {
-      locationWatchCallbacks.remove(watchId)
-      if (locationWatchCallbacks.isEmpty()) {
-        fusedLocationClient?.removeLocationUpdates(locationCallback!!)
-        locationCallback = null
+    watches[id] = listener
+    positions.requestLocationUpdates(request, listener, Looper.getMainLooper()).addOnCompleteListener {
+      if (it.isSuccessful) completeCallback(id, JSONObject().put("success", true).put("watchId", id))
+      else {
+        watches.remove(id)
+        completeCallback(id, failure("position_unavailable", "Could not start location updates"))
       }
     }
-    completeCallback(requestId, JSONObject().put("success", true))
   }
-
   private fun locationToJson(location: Location): JSONObject {
     return JSONObject().apply {
       put("latitude", location.latitude)
@@ -454,50 +230,6 @@ class CapabilityManager(
       if (location.hasBearing()) put("heading", location.bearing)
       if (location.hasSpeed()) put("speed", location.speed)
       put("timestamp", location.time)
-    }
-  }
-
-  private fun handleNotification(requestId: Int, optionsJson: String?) {
-    val options = try { JSONObject(optionsJson ?: "{}") } catch (_: Exception) { JSONObject() }
-    val action = options.optString("action", "check")
-    when (action) {
-      "check", "checkPermission" -> checkNotificationPermission(requestId)
-      "requestPermission" -> requestNotificationPermission(requestId)
-      "show" -> showNotification(requestId, options)
-      "cancel" -> cancelNotification(requestId, options)
-      "cancelAll" -> cancelAllNotifications(requestId)
-      "schedule" -> scheduleNotification(requestId, options)
-      else -> completeCallback(requestId, JSONObject().put("error", "Unknown notification action: $action"))
-    }
-  }
-
-  private fun checkNotificationPermission(requestId: Int) {
-    val granted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-      ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-    } else {
-      NotificationManagerCompat.from(context).areNotificationsEnabled()
-    }
-    completeCallback(requestId, JSONObject().apply {
-      put("success", true)
-      put("granted", granted)
-      put("canAskAgain", !granted)
-    })
-  }
-
-  private fun requestNotificationPermission(requestId: Int) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-      val granted = ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-      completeCallback(requestId, JSONObject().apply {
-        put("success", true)
-        put("granted", granted)
-        put("canAskAgain", !granted)
-      })
-    } else {
-      completeCallback(requestId, JSONObject().apply {
-        put("success", true)
-        put("granted", NotificationManagerCompat.from(context).areNotificationsEnabled())
-        put("canAskAgain", true)
-      })
     }
   }
 
@@ -550,7 +282,7 @@ class CapabilityManager(
         val intent = Intent(context, NotificationActionReceiver::class.java)
           .putExtra("action_id", actionId)
           .putExtra("notification_id", id)
-        val pendingIntent = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val pendingIntent = PendingIntent.getBroadcast(context, 31 * id + i, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         builder.addAction(actionIcon, actionTitle, pendingIntent)
       }
     }
@@ -559,7 +291,7 @@ class CapabilityManager(
       val intent = Intent(context, NotificationActionReceiver::class.java)
         .putExtra("notification_data", data.toString())
         .putExtra("notification_id", id)
-      val pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+      val pendingIntent = PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
       builder.setContentIntent(pendingIntent)
     }
     NotificationManagerCompat.from(context).notify(id, builder.build())
@@ -577,10 +309,6 @@ class CapabilityManager(
     completeCallback(requestId, JSONObject().put("success", true))
   }
 
-  private fun scheduleNotification(requestId: Int, options: JSONObject) {
-    showNotification(requestId, options)
-  }
-
   private fun createNotificationChannel() {
     if (notificationChannelCreated || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val channel = android.app.NotificationChannel(NOTIFICATION_CHANNEL_ID, "AngNative Notifications", android.app.NotificationManager.IMPORTANCE_DEFAULT).apply {
@@ -594,13 +322,17 @@ class CapabilityManager(
   }
 
   fun destroy() {
-    workExecutor.shutdownNow()
-    locationWatchCallbacks.forEach { (_, callback) -> }
-    locationWatchCallbacks.clear()
-    if (locationCallback != null) {
-      fusedLocationClient?.removeLocationUpdates(locationCallback!!)
-      locationCallback = null
-    }
-    pendingCallbacks.clear()
+    closed = true
+    main.removeCallbacksAndMessages(null)
+    afterResult = null
+    unsubscribe()
+    captures.close()
+    permissionLauncher.unregister()
+    prompt?.cancelAuthentication()
+    fixes.values.forEach { it.cancel() }
+    fixes.clear()
+    watches.values.forEach { positions.removeLocationUpdates(it) }
+    watches.clear()
+    pending.clear()
   }
 }

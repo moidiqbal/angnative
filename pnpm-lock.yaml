@@ -425,6 +425,9 @@ importers:
       '@angnative/platform':
         specifier: workspace:*
         version: link:../platform
+      '@angnative/web':
+        specifier: workspace:*
+        version: link:../web
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
@@ -644,6 +647,9 @@ importers:
 
   packages/router:
     dependencies:
+      rxjs:
+        specifier: 7.8.2
+        version: 7.8.2
       '@angnative/common':
         specifier: workspace:*
         version: link:../common

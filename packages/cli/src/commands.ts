@@ -20,7 +20,7 @@ import { hmrDaemonMain, getDaemonStatus, stopDaemon, type HmrDaemonConfig } from
 import { bundleApp } from './bundle.js';
 import { createApp } from './create.js';
 import { readFileSync, existsSync } from 'fs';
-import { join } from 'path';
+import { join, resolve } from 'path';
 import { pathToFileURL } from 'url';
 import { execSync, spawnSync } from 'child_process';
 
@@ -43,6 +43,7 @@ Commands:
   inspect       Render the native element tree of the AOT fixture as a self-contained page
   build         Bundle the app for production (AOT + esbuild) and report size
   dev           Start the dev server with incremental AOT and fast refresh
+  dev --component [tsconfig.json emitted-entry.js]  Preview a standalone Angular component
   hmr-daemon    Start the resident HMR daemon (ngc --watch + SSE /hmr + control API)
 `);
 }
@@ -84,8 +85,20 @@ async function runBuild(): Promise<number> {
   }
 }
 
-async function runDev(): Promise<number> {
+async function runDev(args: string[] = []): Promise<number> {
+  if (args[0] === '--component') {
+    if (args.length !== 1 && args.length !== 3) {
+      console.error('Expected dev --component [tsconfig.json emitted-entry.js]');
+      return 1;
+    }
+    await devMain(args.length === 1 ? {} : {
+      aotTsconfig: resolve(args[1]!),
+      entry: resolve(args[2]!),
+    });
+    return 0;
+  }
   await devMain({
+    aotTsconfig: resolve(AOT_TSCONFIG),
     entry: BUNDLE_ENTRY,
     outfile: BUNDLE_OUTFILE.replace('.js', '-dev.js'),
   });
@@ -177,7 +190,7 @@ async function main(argv: string[]): Promise<number> {
     case 'build':
       return runBuild();
     case 'dev':
-      return runDev();
+      return runDev(rest);
     case 'hmr-daemon':
       return runHmrDaemon(rest);
     case '--help':

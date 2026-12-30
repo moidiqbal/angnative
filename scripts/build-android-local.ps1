@@ -3,7 +3,7 @@
 $ErrorActionPreference = 'Stop'
 
 $repo = Split-Path -Parent $PSScriptRoot
-$sdk = 'C:\Android\Sdk'
+$sdk = "$HOME\SDK\android"
 $jdk = 'C:\Program Files\Java\jdk-25.0.5.1'
 
 $env:ANDROID_HOME = $sdk

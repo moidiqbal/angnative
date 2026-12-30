@@ -68,5 +68,5 @@ export function angularLinkerVitePlugin() {
 }
 
 export const angularLinkerInlineDeps = [
-  /@angular\/(common|compiler|core|platform-browser|platform-browser-dynamic)/,
+  /@angular\/(common|compiler|core|forms|router|platform-browser|platform-browser-dynamic)/,
 ];

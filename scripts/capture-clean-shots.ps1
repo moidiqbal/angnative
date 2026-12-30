@@ -2,7 +2,7 @@
 # OnePlus Open foldable: adb screencap prepends a warning to stdout -> strip PNG magic.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-$adb = 'C:\Android\Sdk\platform-tools\adb.exe'
+$adb = "$HOME\SDK\android\platform-tools\adb.exe"
 $dev = 'b6640c8f'
 $repo = Split-Path -Parent $PSScriptRoot
 $outDir = Join-Path $repo 'docs\benchmarks\physical'

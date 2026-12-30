@@ -13,13 +13,18 @@ It makes no claim beyond what adb actually prints.
 from __future__ import annotations
 
 import hashlib
+import os
+import shutil
 import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-ADB = Path(r"C:\Android\Sdk\platform-tools\adb.exe")
+SDK = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or Path.home() / "SDK/android")
+ADB = SDK / "platform-tools" / ("adb.exe" if os.name == "nt" else "adb")
+if not ADB.is_file():
+    ADB = Path(shutil.which("adb") or ADB)
 APP_APK = REPO / "showcases/ecosystem-core/app/build/outputs/apk/debug/app-debug.apk"
 TEST_APK = (
     REPO

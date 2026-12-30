@@ -9,7 +9,7 @@ export {
   provideNativeRouter,
   NATIVE_NAVIGATION_CONTROLLER,
   NATIVE_NAVIGATION_OPTIONS,
-  NativeNavigationController,
+  type NativeNavigationController,
   WebNativeNavigationController,
 } from './native-router.js';
 

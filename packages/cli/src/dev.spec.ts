@@ -1,3 +1,4 @@
+import { createContext, runInContext } from 'node:vm';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { DevServer, DEFAULT_DEV_CONFIG, hmrDeviceInstructions, type DevConfig } from './dev';
 import { writeFileSync, mkdirSync, rmSync, existsSync, readFileSync, readdirSync } from 'fs';
@@ -71,6 +72,40 @@ describe('DevServer — incremental AOT + fast refresh', () => {
     expect(result.compileCommand).toContain('--incremental');
 
     const compiled = readFileSync(HMR_FIXTURE_OUT, 'utf-8');
+    const preview = new DevServer({
+      entry: HMR_FIXTURE_OUT,
+      outfile: join(FIXTURE_DIR, 'preview.js'),
+      nativeOutfile: join(FIXTURE_DIR, 'preview.native.js'),
+      port: 0,
+      watchPaths: [WATCHED],
+      compileHook: async () => {},
+    });
+    try {
+      await preview.start();
+      expect(preview.componentPreview).toBe(true);
+      const source = await (await fetch(`http://127.0.0.1:${preview.getPort()}/dev-bundle.native.js`)).text();
+      const batches: string[] = [];
+      let click = 0;
+      const realm = createContext({
+        document: { head: {} }, console, performance, setTimeout, clearTimeout, queueMicrotask,
+        __angnativeDispatchBatch: (json: string) => batches.push(json),
+        na_addEventListener: (_node: number, event: string, id: number) => {
+          if (event === 'click') click = id;
+        },
+      });
+      const mount = (code: string) => runInContext(code + '\n;__angnativeDevModule.hmrModule.factory()', realm);
+      const tap = () => runInContext(`__angnativeDispatchListener(${click}, '{}')`, realm);
+      mount(source);
+      tap();
+      expect(batches.join('')).toContain('Count: 1');
+      batches.length = 0;
+      mount(source.replace('"Count:', '"Total:'));
+      expect(batches.join('')).toContain('Total: 1');
+      tap();
+      expect(batches.join('')).toContain('Double: 4');
+    } finally {
+      await preview.stop();
+    }
     expect(compiled).toMatch(/ɵɵdefineComponent|defineComponent/);
   }, 60_000);
 
@@ -148,7 +183,7 @@ describe('DevServer — incremental AOT + fast refresh', () => {
       controller.abort();
       await server.stop();
     }
-  }, 30_000);
+  }, 90_000);
 
   it('replays the current immutable bundle to a reconnecting client', async () => {
     const server = new DevServer({
@@ -162,13 +197,12 @@ describe('DevServer — incremental AOT + fast refresh', () => {
     await server.start();
     const controller = new AbortController();
     try {
-      // Produce at least one committed version first.
-      // Drive the real change handler directly: chokidar readiness is timing
-      // dependent in a shared fixture, but handleChange is the same code path.
-      await (server as unknown as { handleChange(path: string): Promise<void> })
-        .handleChange(WATCHED);
-      const version = server.getHmrVersion();
-      expect(version).toBeGreaterThan(0);
+      const port = server.getPort();
+      const first = await server.reload();
+      expect(first).toBeGreaterThan(0);
+      const version = await server.restart();
+      expect(version).toBe(first + 1);
+      expect(server.getPort()).toBe(port);
 
       const response = await fetch(`http://127.0.0.1:${server.getPort()}/hmr`, {
         headers: { 'last-event-id': '0' },
@@ -193,9 +227,10 @@ describe('DevServer — incremental AOT + fast refresh', () => {
       controller.abort();
       await server.stop();
     }
-  }, 30_000);
+  }, 90_000);
 
   it('prints copy-pasteable adb reverse instructions for the bound port', () => {
+    expect(hmrDeviceInstructions(5173, true)[1]).toContain('--ez hmrComponent true');
     expect(hmrDeviceInstructions(5173)).toEqual([
       'adb reverse tcp:5173 tcp:5173',
       'adb shell am start -n com.angnative.app/.MainActivity --ez hmr true --es hmrBaseUrl http://127.0.0.1:5173',

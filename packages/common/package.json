@@ -1,6 +1,6 @@
 {
   "name": "@angnative/common",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -8,6 +8,10 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
+    "./template-adapters": {
+      "types": "./dist/template-adapters.d.ts",
+      "default": "./dist/template-adapters.js"
+    },
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"

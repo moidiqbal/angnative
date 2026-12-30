@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'http';
 import { existsSync, readFileSync, renameSync, rmSync, watch, type FSWatcher } from 'fs';
 import { spawn, type ChildProcess } from 'child_process';
@@ -127,12 +128,25 @@ export class DevServer {
   private server: Server | null = null;
   private watchers: FSWatcher[] = [];
   private readonly hmrClients = new Set<HmrClient>();
-  private pendingChange: Promise<void> | null = null;
   private hmrQueue: Promise<void> = Promise.resolve();
   private hmrVersion = 0;
-  private lastCompile: CompileResult | null = null;
+  componentPreview = false;
+  private notificationsEnabled = true;
+  private lastBroadcastVersion = 0;
+  private compileResult: CompileResult | null = null;
+  private compiledAt = 0;
+
+  private set lastCompile(result: CompileResult) {
+    this.compileResult = result;
+    this.compiledAt = Date.now();
+  }
+
+  getLastCompileTime(): number {
+    return this.compiledAt;
+  }
   private isRunning = false;
 
+  private watchError: string | null = null;
   private ngcWatch: ChildProcess | null = null;
   private bundlePaths = new Map<number, BundlePaths>();
   private lastBundledHash: string | null = null;
@@ -155,7 +169,8 @@ export class DevServer {
 
       if (pathname === '/') {
         res.writeHead(200, { 'Content-Type': 'text/html' });
-        res.end(`<script type="module" src="/dev-bundle.js"></script>`);
+        res.end(`<!doctype html><angnative-root></angnative-root>
+          <script type="module">import * as entry from '/dev-bundle.js'; entry.startPreview?.();</script>`);
       } else if (pathname === '/hmr') {
         this.attachHmrClient(req, res);
       } else if (pathname === '/dev-bundle.js') {
@@ -172,18 +187,21 @@ export class DevServer {
     this.server.keepAliveTimeout = 0;
     this.server.headersTimeout = 0;
 
-    await new Promise<void>((resolve) => this.server!.listen(this.config.port, resolve));
+    const server = this.server;
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(this.config.port, () => {
+        server.off('error', reject);
+        resolve();
+      });
+    });
 
     if (this.config.compileHook) {
       // Deterministic unit-test path: no real compiler child is started.
       for (const path of this.config.watchPaths) {
         this.watchers.push(
           watch(path, () => {
-            const change = this.handleChange(path);
-            this.pendingChange = change;
-            void change.finally(() => {
-              if (this.pendingChange === change) this.pendingChange = null;
-            });
+            void this.reload(path).catch(err => console.error('[angnative dev]', err));
           }),
         );
       }
@@ -215,14 +233,16 @@ export class DevServer {
       'Cache-Control': 'no-cache',
       Connection: 'keep-alive',
     });
-    res.write(`id: 0\nevent: ready\ndata: ${JSON.stringify({ version: this.hmrVersion })}\n\n`);
+    res.write(`id: 0\nevent: ready\ndata: ${JSON.stringify({ version: this.hmrVersion, moduleId: this.config.hmrModuleId })}\n\n`);
 
     // A reconnecting client (EventSource or HmrDevSubscriber) declares the
     // last version it applied. Replay the current immutable bundle once so a
     // missed event while disconnected is not silently lost.
-    const header = req.headers['last-event-id'];
-    const lastId = typeof header === 'string' ? Number(header) : Number.NaN;
-    if (Number.isFinite(lastId) && lastId >= 0 && lastId < this.hmrVersion) {
+    // Recreated browser EventSources cannot set Last-Event-ID themselves.
+    const cursor = req.headers['last-event-id'] ??
+      new URLSearchParams(req.url?.split('?')[1]).get('lastEventId');
+    const lastId = typeof cursor === 'string' && /^\d+$/.test(cursor) ? Number(cursor) : Number.NaN;
+    if (this.notificationsEnabled && Number.isFinite(lastId) && lastId >= 0 && lastId < this.hmrVersion) {
       const replay = this.hmrEventForVersion(this.hmrVersion);
       res.write(`id: ${replay.version}\nevent: hmr\ndata: ${JSON.stringify(replay)}\n\n`);
     }
@@ -267,9 +287,28 @@ export class DevServer {
     res.end(readFileSync(file));
   }
 
+  getNotificationStatus() {
+    return {
+      enabled: this.notificationsEnabled,
+      connected: this.hmrClients.size > 0,
+      pendingChanges: this.hmrVersion - this.lastBroadcastVersion,
+    };
+  }
+
+  /** Keep compiling while paused. Resume with just the newest complete bundle. */
+  toggleNotifications(): boolean {
+    this.notificationsEnabled = !this.notificationsEnabled;
+    if (this.notificationsEnabled && this.hmrVersion > this.lastBroadcastVersion) {
+      this.publishHmr(this.hmrVersion);
+    }
+    return this.notificationsEnabled;
+  }
+
   private publishHmr(version: number): HmrEvent {
     this.hmrVersion = version;
     const event = this.hmrEventForVersion(version);
+    if (!this.notificationsEnabled) return event;
+    this.lastBroadcastVersion = version;
     for (const client of this.hmrClients) {
       client.lastEventId = version;
       client.res.write(`id: ${version}\nevent: hmr\ndata: ${JSON.stringify(event)}\n\n`);
@@ -329,11 +368,55 @@ export class DevServer {
     }
   }
 
-  /** Legacy compileHook path: kept for deterministic DevServer unit tests. */
-  private async handleChange(changedPath: string): Promise<void> {
-    const start = process.hrtime.bigint();
+  /** Serialize control requests with watch events so every publish owns one version. */
+  reload(reason = 'manual reload'): Promise<number> {
+    return this.queueReload(reason, false);
+  }
 
-    const compileResult = await this.compileOnce();
+  /** Restart the resident compiler without dropping HTTP or SSE connections. */
+  restart(): Promise<number> {
+    return this.queueReload('compiler restart', true);
+  }
+
+  private queueReload(reason: string, restart: boolean): Promise<number> {
+    const request = this.hmrQueue.then(async () => {
+      if (!this.isRunning) throw new Error('Dev server stopped');
+      const start = process.hrtime.bigint();
+      let result: CompileResult;
+      if (this.config.compileHook) {
+        result = await this.compileOnce();
+      } else {
+        // The resident compiler owns the AOT output. Never launch a second writer.
+        if (restart) {
+          await this.stopNgcWatch();
+          if (!this.isRunning) throw new Error('Dev server stopped');
+          try {
+            await this.startNgcWatch();
+          } catch (error) {
+            await this.stopNgcWatch();
+            this.watchError = String(error);
+            this.lastCompile = {
+              ok: false, error: this.watchError, componentCompileMs: 0, bundleMs: 0,
+              totalMs: Number(process.hrtime.bigint() - start) / 1_000_000,
+            };
+            throw error;
+          }
+        } else if (this.watchError) {
+          throw new Error(this.watchError);
+        }
+        result = {
+          ok: true, componentCompileMs: Number(process.hrtime.bigint() - start) / 1_000_000,
+          bundleMs: 0, totalMs: 0, compileCommand: this.watchCommand(),
+        };
+      }
+      await this.handleChange(reason, start, result);
+      return this.hmrVersion;
+    });
+    this.hmrQueue = request.then(() => undefined, () => undefined);
+    return request;
+  }
+
+  private async handleChange(changedPath: string, start: bigint, compileResult: CompileResult): Promise<void> {
     const componentCompileMs = compileResult.componentCompileMs;
     if (!compileResult.ok) {
       this.lastCompile = {
@@ -344,8 +427,7 @@ export class DevServer {
         compileCommand: compileResult.compileCommand,
         error: compileResult.error,
       };
-      console.error(`[angnative dev] compile failed: ${compileResult.error}`);
-      return;
+      throw new Error(compileResult.error ?? 'Compile failed');
     }
 
     const version = this.hmrVersion + 1;
@@ -361,8 +443,7 @@ export class DevServer {
         compileCommand: compileResult.compileCommand,
         error: err instanceof Error ? err.message : String(err),
       };
-      console.error(`[angnative dev] bundle failed: ${this.lastCompile.error}`);
-      return;
+      throw err;
     }
     const bundleMs = Number(process.hrtime.bigint() - bundleStart) / 1_000_000;
     const totalMs = Number(process.hrtime.bigint() - start) / 1_000_000;
@@ -376,6 +457,7 @@ export class DevServer {
       compileCommand: compileResult.compileCommand,
     };
 
+    if (!this.isRunning) throw new Error('Dev server stopped');
     const event = this.publishHmr(version);
     console.log(
       `[angnative dev] ${changedPath}: inner loop ${totalMs.toFixed(0)} ms ` +
@@ -443,6 +525,7 @@ export class DevServer {
     });
 
     const consumeLine = (raw: string, isErr: boolean): void => {
+      if (this.ngcWatch !== child) return;
       const text = `${raw}\n`;
       if (isErr) process.stderr.write(text);
       else process.stdout.write(text);
@@ -450,6 +533,7 @@ export class DevServer {
       const line = stripAnsi(raw);
       const ok = /^ANB_COMPILE_OK (\d+) (\d+)$/.exec(line);
       if (ok) {
+        this.watchError = null;
         const seq = Number(ok[1]);
         const ms = Number(ok[2]);
         if (seq === 0) {
@@ -465,6 +549,7 @@ export class DevServer {
 
       const fail = /^ANB_COMPILE_FAIL (\d+) (\d+)$/.exec(line);
       if (fail) {
+        this.watchError = `real ngc watch compile ${fail[1]} failed`;
         const seq = Number(fail[1]);
         if (seq === 0) {
           if (!readySettled) {
@@ -511,7 +596,9 @@ export class DevServer {
       if (!readySettled) {
         readySettled = true;
         rejectReady(new Error(`real ngc watch exited before ready (code ${code ?? signal})`));
-      } else if (this.isRunning && code !== 0 && signal === null) {
+      } else if (this.isRunning && this.ngcWatch === child) {
+        this.ngcWatch = null;
+        this.watchError = 'Angular watcher exited. Restart the compiler.';
         console.error(`[angnative dev] real ngc watch exited with code ${code}`);
       }
     });
@@ -557,7 +644,7 @@ export class DevServer {
             compileCommand,
             error: 'AOT entry output missing after ngc watch completion',
           };
-          console.error(this.lastCompile.error);
+          console.error(this.compileResult!.error);
           return;
         }
         if (hash === this.lastBundledHash) {
@@ -622,11 +709,17 @@ export class DevServer {
   private async bundleDev(version: number): Promise<BundlePaths> {
     const webFinal = this.versionedPath(this.config.outfile, version);
     const nativeFinal = this.versionedPath(this.config.nativeOutfile, version);
-    const webTemp = `${webFinal}.tmp`;
-    const nativeTemp = `${nativeFinal}.tmp`;
+    // ngc watches non-JS files under the project root, including .tmp files.
+    // Keep atomic staging writes invisible to that watcher.
+    const webTemp = `${webFinal}.tmp.js`;
+    const nativeTemp = `${nativeFinal}.tmp.js`;
     rmSync(webTemp, { force: true });
     rmSync(nativeTemp, { force: true });
 
+    const entrySource = readFileSync(this.config.entry, 'utf8');
+    const preview = entrySource.includes('ɵɵdefineComponent') &&
+      !/\bexport\s+(?:async\s+)?(?:function|const|let|var)\s+bootstrap\b/.test(entrySource);
+    this.componentPreview = preview;
     const hmrEntry = `
 import * as app from ${JSON.stringify(this.config.entry)};
 const factory = typeof app['bootstrap'] === 'function' ? () => app['bootstrap']() : () => app;
@@ -641,6 +734,34 @@ const hooks = {
   }
 };
 export const hmrModule = { factory, hooks };
+`;
+
+    // Partially compiled Angular libraries need the compiler in dev previews.
+    const compiler = preview && /@angular\/(forms|router|material|common)|@angnative\/common/.test(entrySource)
+      ? createRequire(createRequire(import.meta.url).resolve('@angular/compiler-cli')).resolve('@angular/compiler')
+      : null;
+    const componentEntry = (web: boolean) => `
+${compiler ? `import ${JSON.stringify(compiler)};` : ''}
+import * as app from ${JSON.stringify(this.config.entry)};
+import { componentModule } from ${JSON.stringify(join(__dirname, 'component-hmr.js'))};
+const id = ${JSON.stringify(this.config.hmrModuleId)};
+${web ? `
+import { WebRendererFactory2 } from '@angnative/web/renderer';
+import { HmrRuntime } from '@angnative/contract/hmr';
+import { startWebHmr } from '@angnative/web/hmr';
+export const hmrModule = componentModule(app, id, () => new WebRendererFactory2(), true);
+export function startPreview() {
+  const runtime = new HmrRuntime();
+  runtime.register(id, hmrModule.factory, hmrModule.hooks);
+  const stop = startWebHmr({runtime, moduleId: id});
+  window.addEventListener('pagehide', stop, {once: true});
+}
+` : `
+import { AngNativeRendererFactory2 } from '@angnative/core/renderer';
+export const hmrModule = componentModule(app, id, () => new AngNativeRendererFactory2({
+  flush: { onFlush: json => globalThis.__angnativeDispatchBatch(json) },
+}), false);
+`}
 `;
 
     const base: Omit<BuildOptions, 'format' | 'outfile'> = {
@@ -660,11 +781,15 @@ export const hmrModule = { factory, hooks };
       define: { ngDevMode: 'true' },
     };
 
+    const stdin = (web: boolean) => preview
+      ? { ...base.stdin!, resolveDir: __dirname, contents: componentEntry(web) }
+      : base.stdin!;
     try {
       await Promise.all([
-        build({ ...base, outfile: webTemp, format: 'esm', platform: 'browser' }),
+        build({ ...base, stdin: stdin(true), outfile: webTemp, format: 'esm', platform: 'browser' }),
         build({
           ...base,
+          stdin: stdin(false),
           outfile: nativeTemp,
           format: 'iife',
           globalName: '__angnativeDevModule',
@@ -699,14 +824,11 @@ export const hmrModule = { factory, hooks };
   private async compileAndBundle(): Promise<void> {
     const result = await this.compileOnce();
     if (!result.ok) throw new Error(result.error ?? 'initial compile failed');
+    const start = process.hrtime.bigint();
     await this.bundleDev(0);
+    const bundleMs = Number(process.hrtime.bigint() - start) / 1_000_000;
+    this.lastCompile = { ...result, bundleMs, totalMs: result.totalMs + bundleMs };
     this.lastBundledHash = this.readEntryHash();
-  }
-
-  /** Full restart: used when framework or package files change. */
-  async restart(): Promise<void> {
-    await this.stop();
-    process.exit(42);
   }
 
   private async stopNgcWatch(): Promise<void> {
@@ -738,12 +860,8 @@ export const hmrModule = { factory, hooks };
     this.isRunning = false;
     for (const watcher of this.watchers) watcher.close();
     this.watchers = [];
-    if (this.pendingChange) {
-      await this.pendingChange.catch(() => undefined);
-      this.pendingChange = null;
-    }
-    await this.stopNgcWatch();
     await this.hmrQueue.catch(() => undefined);
+    await this.stopNgcWatch();
     for (const client of this.hmrClients) client.res.end();
     this.hmrClients.clear();
     this.stopHeartbeat();
@@ -754,15 +872,15 @@ export const hmrModule = { factory, hooks };
   }
 
   getLastCompile(): CompileResult | null {
-    return this.lastCompile;
+    return this.compileResult;
   }
 }
 
 /** Copy-pasteable instructions for a physical-device HMR session. */
-export function hmrDeviceInstructions(port: number): string[] {
+export function hmrDeviceInstructions(port: number, preview = false): string[] {
   return [
     `adb reverse tcp:${port} tcp:${port}`,
-    `adb shell am start -n com.angnative.app/.MainActivity --ez hmr true --es hmrBaseUrl http://127.0.0.1:${port}`,
+    `adb shell am start -n com.angnative.app/.MainActivity --ez hmr true${preview ? ' --ez hmrComponent true' : ''} --es hmrBaseUrl http://127.0.0.1:${port}`,
   ];
 }
 
@@ -783,7 +901,7 @@ export async function devMain(configOverride: Partial<DevConfig> = {}): Promise<
   });
 
   await server.start();
-  for (const line of hmrDeviceInstructions(server.getPort())) {
+  for (const line of hmrDeviceInstructions(server.getPort(), server.componentPreview)) {
     console.log(`[angnative dev] device: ${line}`);
   }
 

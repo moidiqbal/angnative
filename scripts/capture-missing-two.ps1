@@ -2,7 +2,7 @@
 # Never save a frame unless mCurrentFocus belongs to the target app.
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Drawing
-$adb='C:\Android\Sdk\platform-tools\adb.exe'; $dev='b6640c8f'
+$adb="$HOME\SDK\android\platform-tools\adb.exe"; $dev='b6640c8f'
 $repo=Split-Path -Parent $PSScriptRoot; $out=Join-Path $repo 'docs\benchmarks\physical'
 $apps=@(
   @{n='ecosystem-richtext';p='com.angnative.demo.ecosystem.richtext';a='com.angnative.app.MainActivity'},

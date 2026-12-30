@@ -1,6 +1,6 @@
 {
   "name": "@angnative/router",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -37,6 +37,7 @@
     "vitest": "5.1.2"
   },
   "dependencies": {
+    "rxjs": "7.8.2",
     "@angnative/core": "workspace:*",
     "@angnative/common": "workspace:*",
     "@angnative/contract": "workspace:*"

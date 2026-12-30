@@ -2,7 +2,7 @@
 # Zero WebView: all use the JNI -> NativeViewFactory -> Android views path.
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
-$sdk = 'C:\Android\Sdk'
+$sdk = "$HOME\SDK\android"
 $env:ANDROID_HOME = $sdk
 $env:ANDROID_SDK_ROOT = $sdk
 $env:JAVA_HOME = 'C:\Program Files\Java\jdk-25.0.5.1'

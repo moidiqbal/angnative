@@ -67,7 +67,7 @@ export interface ScrollTriggerInstance {
 export class ScrollTrigger {
   static _instances: ScrollTrigger[] = [];
   static _refreshing = false;
-  static _mainScroller: Window | Element = window;
+  static _mainScroller: Window | Element | undefined = globalThis.window;
 
   trigger!: Element;
   scroller!: Element | Window;

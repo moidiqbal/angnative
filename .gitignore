@@ -73,3 +73,4 @@ acp-sessions/
 *.tgz
 SOCIAL-v*.txt
 HANDOFF-*.txt
+platforms/android/app/google-services.json

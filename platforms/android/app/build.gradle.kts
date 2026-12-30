@@ -3,6 +3,8 @@ plugins {
   id("com.android.application")
 }
 
+if (file("google-services.json").isFile) apply(plugin = "com.google.gms.google-services")
+
 android {
   namespace = "com.angnative.app"
   // Latest stable toolchain: AGP 9.5 / Gradle 9.9 / JDK 25.
@@ -86,6 +88,7 @@ tasks.named("preBuild") {
 }
 
 dependencies {
+  implementation("com.google.firebase:firebase-messaging:25.0.1")
   implementation("androidx.core:core-ktx:1.12.0")
   implementation("androidx.appcompat:appcompat:1.6.1")
   implementation("com.google.android.material:material:1.11.0")

@@ -1,7 +1,7 @@
 # OnePlus Open (CPH2551) physical-device verification — foldable aware.
 # Collects screenshots + gfxinfo for both displays (inner + cover).
 $ErrorActionPreference = 'Stop'
-$adb = 'C:\Android\Sdk\platform-tools\adb.exe'
+$adb = "$HOME\SDK\android\platform-tools\adb.exe"
 $dev = 'b6640c8f'
 $repo = Split-Path -Parent $PSScriptRoot
 $out = Join-Path $repo 'docs\benchmarks\physical'
