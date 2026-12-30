@@ -1,4 +1,4 @@
-# AngNative Android Shell (P3.1)
+# AngNative Android Shell · v0.21.0
 
 Android platform shell for AngNative. Renders native `android.view.View`
 hierarchy via JNI bridge to the Rust host (`angnative-host-ffi` C ABI).
@@ -50,43 +50,46 @@ platforms/android/
 
 ## Build
 
-Requires Android SDK + NDK:
+Use Android SDK 36, the NDK and the Rust Android targets. Set `sdk.dir`
+in the local `platforms/android/local.properties` file. Build the workspace
+packages and AOT assets using the [repository instructions](../../README.md).
+From the repository root on Windows, run
 
-```bash
+```powershell
+pwsh -File scripts/build-android-native.ps1
 cd platforms/android
-
-# Set SDK/NDK paths in local.properties
-echo "sdk.dir=/path/to/android-sdk" > local.properties
-echo "ndk.dir=/path/to/android-ndk" >> local.properties
-
-# Build debug APK
-./gradlew assembleDebug
-
-# Install on device/emulator
-./gradlew installDebug
+.\gradlew.bat :app:installDebug
 ```
 
-## JNI Bridge
+On Unix, use `scripts/build-android-native.sh` and `./gradlew`.
+The app supports API 24 and above and targets API 34.
 
-The Kotlin `JniBridge` loads `libangnative.so` (built by `cargo` for Android
-targets) and calls the `angnative-host-ffi` C ABI:
+## Component preview
 
-- `angnative_host_create` / `angnative_host_destroy` — host lifecycle
-- `angnative_host_process_batch` — command protocol (JSON)
-- `angnative_host_run_layout` — Taffy layout
-- `angnative_host_last_error` / `angnative_host_snapshot` — diagnostics
+From the repository root, run the following command, then use the two ADB
+commands printed by the CLI to connect the debug shell.
 
-## Requirements
+```sh
+node packages/cli/dist/cli.js dev --component tsconfig.aot.hmr.json packages/testing/fixtures/hmr/out/profile.component.js
+```
 
-- Android SDK API 24+ (minSdk 24)
-- Android NDK (for Rust native library)
-- `libangnative.so` built for target ABI (arm64-v8a, armeabi-v7a, x86_64)
+Enter both names, tap Reset and check that only the required first name
+clears. Widen the available content area beyond 600 dp to see the fields
+move side by side.
 
-## Status
+## Device support
 
-✅ Project structure + Gradle config
-✅ Kotlin sources (Activity, View, JNI bridge, bootstrap)
-✅ C++ JNI wrapper + CMake
-✅ Resources (strings, styles, colors)
-⏳ Native library build (requires cargo + Android NDK target)
-⏳ Device testing (requires Android device/emulator)
+The Android 14 emulator exercised native text edits, responsive layouts,
+photo capture, simulated biometric authentication, foreground location,
+local notifications and synthetic push taps. Physical phone testing, video
+capture and live Firebase delivery remain unverified for v0.21.0.
+
+See the [device API guide](../../docs/ANDROID-COMPONENT-PREVIEW.md) for
+permissions, instrumentation tests and Firebase configuration. Keep
+`app/google-services.json` local.
+
+## JNI bridge
+
+CMake links the Android JNI wrapper with the Rust runtime bridge. The
+Kotlin shell forwards native events to Angular and applies the resulting
+view mutations and layout frames on the UI thread.

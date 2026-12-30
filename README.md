@@ -11,16 +11,47 @@
 
 <p align="center">
   <a href="https://github.com/moidiqbal/angnative/releases/tag/v0.21.0"><img src="https://img.shields.io/badge/release-v0.21.0-brightgreen?style=for-the-badge" alt="Release"/></a>
-  <a href="https://github.com/moidiqbal/angnative/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-passing-brightgreen?style=for-the-badge" alt="CI"/></a>
+  <a href="https://github.com/moidiqbal/angnative/actions/workflows/ci.yml"><img src="https://github.com/moidiqbal/angnative/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"/></a>
   <a href="https://angular.dev"><img src="https://img.shields.io/badge/Angular-22%2B-DD0031?style=for-the-badge&logo=angular&logoColor=white" alt="Angular"/></a>
   <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/Rust-nightly-orange?style=for-the-badge&logo=rust&logoColor=white" alt="Rust"/></a>
   <a href="https://developer.android.com"><img src="https://img.shields.io/badge/Android-API%2034-34A853?style=for-the-badge&logo=android&logoColor=white" alt="Android"/></a>
-  <a href="https://github.com/moidiqbal/angnative/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="License"/></a>
+  <a href="https://github.com/moidiqbal/angnative/blob/master/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="License"/></a>
 </p>
 
 > **[v0.21.0 release notes](RELEASE-v0.21.0.md)** — Angular component preview, responsive forms, template adapters and Android device APIs.
 
 ---
+
+## Try Angular component preview in v0.21.0
+
+[Open the profile example](packages/testing/fixtures/hmr/profile.component.ts) to
+see a reactive first-name field, a two-way `ngModel` binding and a reset button
+in one Angular template. The Android renderer uses native text fields and
+reflows the form at 600 dp.
+
+Run these commands from the repository root after installing the toolchain.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run build:packages
+node packages/cli/dist/cli.js dev --component
+```
+
+Open the local URL printed by the CLI. Increment the counter, then change
+`Count:` in [the template](packages/testing/fixtures/hmr/counter.component.ts)
+and save. The preview keeps the writable signal value. For Android, install
+the [debug shell](platforms/android/README.md) and run the printed ADB commands.
+
+| Feature | Coverage in v0.21.0 |
+| --- | --- |
+| Angular templates | Common HTML elements, text input, validation and selected [Material and PrimeNG adapters](packages/common/src/template-adapters.ts) |
+| Layout | Component CSS with simple tag and class selectors, flex properties and width queries |
+| Routing and DI | Angular Router providers and injected guards tested in a simulated browser. The Android profile uses injected configuration. |
+| Android APIs | Camera, strong biometrics, foreground location and notifications. [Firebase setup](docs/ANDROID-COMPONENT-PREVIEW.md#remote-push) is required for remote push. |
+
+Local verification covered 530 JavaScript/TypeScript tests and 241 Rust tests
+with 19 ignored. Android checks used an Android 14 emulator. Physical phone
+validation and live Firebase delivery remain open for this version.
 
 ## ⚡ Why AngNative?
 
@@ -32,7 +63,7 @@ Angular developers should not have to choose between WebViews and abandoning Typ
 
 ## ✅ Historical verification (v0.19.0 / 34599d4)
 
-Full evidence: [`docs/releases/v0.19.0.md`](docs/releases/v0.19.0.md) · [`docs/evidence/RELEASE-0.19.0-FRESH-CHECKOUT.md`](docs/evidence/RELEASE-0.19.0-FRESH-CHECKOUT.md) · [`docs/VERIFICATION-REPORT.md`](docs/VERIFICATION-REPORT.md) · [`docs/COMPATIBILITY-EVIDENCE.md`](docs/COMPATIBILITY-EVIDENCE.md)
+[Published v0.19.0 release](https://github.com/moidiqbal/angnative/releases/tag/v0.19.0) · [`docs/VERIFICATION-REPORT.md`](docs/VERIFICATION-REPORT.md) · [`docs/COMPATIBILITY-EVIDENCE.md`](docs/COMPATIBILITY-EVIDENCE.md)
 
 | Component | Status | Proof |
 |---|---|---|
@@ -144,8 +175,8 @@ pnpm run build:packages         # required on a fresh checkout
 pnpm run compile:aot            # real Angular ngc, Ivy verified
 node packages/cli/dist/cli.js build
 cargo build --workspace
-cargo test --workspace          # 192 passed / 0 failed / 19 ignored
-pnpm test                       # v0.4.0: 287 tests (22 files); local 0.6 branch: 343 (24 files)
+cargo test --workspace
+pnpm test
 node scripts/check-size-budget.mjs
 ```
 
