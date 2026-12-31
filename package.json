@@ -1,6 +1,6 @@
 {
   "name": "angnative-monorepo",
-  "version": "0.21.0",
+  "version": "0.23.0",
   "private": true,
   "description": "High-performance Angular Native cross-platform application framework powered by Rust",
   "workspaces": [
@@ -9,7 +9,8 @@
   ],
   "scripts": {
     "build": "pnpm run build:packages",
-    "build:packages": "pnpm --filter @angnative/contract build && pnpm --filter @angnative/core build && pnpm --filter @angnative/common build && pnpm --filter @angnative/platform build && pnpm --filter @angnative/router build && pnpm --filter @angnative/testing build && pnpm --filter @angnative/web build && pnpm --filter @angnative/cli build && pnpm --filter @angnative/schematics build && pnpm --filter @angnative/nx build && pnpm --filter @angnative/gsap build && pnpm --filter @angnative/signal-store build && pnpm --filter @angnative/plugin-sdk build && pnpm --filter @angnative/vscode-extension build && pnpm --filter @angnative/ag-grid build && pnpm --filter @angnative/echarts build && pnpm --filter @angnative/formly build && pnpm --filter @angnative/css build",
+    "build:federation": "pnpm --filter @angnative/federation build && node scripts/compile-aot.mjs tsconfig.aot.federation.json && node scripts/build-federation.mjs",
+    "build:packages": "pnpm --filter @angnative/contract build && pnpm --filter @angnative/core build && pnpm --filter @angnative/common build && pnpm --filter @angnative/platform build && pnpm --filter @angnative/router build && pnpm --filter @angnative/federation build && pnpm --filter @angnative/testing build && pnpm --filter @angnative/web build && pnpm --filter @angnative/cli build && pnpm --filter @angnative/schematics build && pnpm --filter @angnative/nx build && pnpm --filter @angnative/gsap build && pnpm --filter @angnative/signal-store build && pnpm --filter @angnative/plugin-sdk build && pnpm --filter @angnative/vscode-extension build && pnpm --filter @angnative/ag-grid build && pnpm --filter @angnative/echarts build && pnpm --filter @angnative/formly build && pnpm --filter @angnative/css build",
     "test": "vitest run",
     "lint": "pnpm --recursive run lint",
     "check:toolchain": "node scripts/check-toolchain.mjs",

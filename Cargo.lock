@@ -131,7 +131,7 @@ dependencies = [
 
 [[package]]
 name = "angnative-ai"
-version = "0.21.0"
+version = "0.23.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -152,7 +152,7 @@ dependencies = [
 
 [[package]]
 name = "angnative-desktop"
-version = "0.21.0"
+version = "0.23.0"
 dependencies = [
  "ab_glyph",
  "angnative-host-core",
@@ -175,7 +175,7 @@ dependencies = [
 
 [[package]]
 name = "angnative-host-core"
-version = "0.21.0"
+version = "0.23.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -184,7 +184,7 @@ dependencies = [
 
 [[package]]
 name = "angnative-host-engine"
-version = "0.21.0"
+version = "0.23.0"
 dependencies = [
  "angnative-host-core",
  "anyhow",
@@ -199,7 +199,7 @@ dependencies = [
 
 [[package]]
 name = "angnative-host-ffi"
-version = "0.21.0"
+version = "0.23.0"
 dependencies = [
  "angnative-host-core",
  "angnative-host-layout",
@@ -211,7 +211,7 @@ dependencies = [
 
 [[package]]
 name = "angnative-host-layout"
-version = "0.21.0"
+version = "0.23.0"
 dependencies = [
  "serde",
  "taffy",
@@ -219,7 +219,7 @@ dependencies = [
 
 [[package]]
 name = "angnative-host-view"
-version = "0.21.0"
+version = "0.23.0"
 dependencies = [
  "angnative-host-core",
  "angnative-host-layout",
@@ -230,7 +230,7 @@ dependencies = [
 
 [[package]]
 name = "angnative-inspector"
-version = "0.21.0"
+version = "0.23.0"
 dependencies = [
  "angnative-host-core",
  "angnative-host-layout",
@@ -248,7 +248,7 @@ dependencies = [
 
 [[package]]
 name = "angnative-profiler"
-version = "0.21.0"
+version = "0.23.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -258,7 +258,7 @@ dependencies = [
 
 [[package]]
 name = "angnative-runtime-bridge"
-version = "0.21.0"
+version = "0.23.0"
 dependencies = [
  "angnative-host-core",
  "angnative-host-engine",
@@ -271,7 +271,7 @@ dependencies = [
 
 [[package]]
 name = "angnative-services-core"
-version = "0.21.0"
+version = "0.23.0"
 dependencies = [
  "rand 0.8.8",
  "serde",
@@ -282,7 +282,7 @@ dependencies = [
 
 [[package]]
 name = "angnative-wasm"
-version = "0.21.0"
+version = "0.23.0"
 dependencies = [
  "anyhow",
  "serde",

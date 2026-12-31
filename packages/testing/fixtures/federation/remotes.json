@@ -1,0 +1,4 @@
+[
+  {"name":"finance","path":"finance","version":"1.0.0","entry":"dist/federation-aot/finance.js"},
+  {"name":"inventory","path":"inventory","version":"1.0.0","entry":"dist/federation-aot/inventory.js"}
+]

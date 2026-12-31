@@ -68,9 +68,9 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
   }
 
   /** Boot the compiled Angular app into the native view tree. */
-  fun loadAngularApp(initialQuote: String? = null, marketPulse: Boolean = initialQuote != null || hasMarketPulseBundle(), componentPreview: Boolean = false) {
+  fun loadAngularApp(initialQuote: String? = null, marketPulse: Boolean = initialQuote != null || hasMarketPulseBundle(), componentPreview: Boolean = false, federationDemo: Boolean = false) {
     removeAllViews()
-    marketPulseLayout = marketPulse
+    marketPulseLayout = marketPulse || federationDemo || componentPreview
 
     val density = resources.displayMetrics.density
     fun toPx(dp: Int): Int = (dp * density).toInt()
@@ -94,7 +94,7 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
       textSize = 13f
       setTextColor(Color.parseColor("#64748B"))
       setPadding(0, 0, 0, toPx(8))
-      if (marketPulse || componentPreview) visibility = View.GONE
+      if (marketPulse || componentPreview || federationDemo) visibility = View.GONE
     }
     val card = FrameLayout(context).apply {
       layoutParams = LinearLayout.LayoutParams(
@@ -118,7 +118,7 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
     addView(scrollView)
 
     var factory: NativeViewFactory? = null
-    factory = NativeViewFactory(context, card, layoutFromHost = marketPulse || componentPreview) { nodeId ->
+    factory = NativeViewFactory(context, card, layoutFromHost = marketPulse || componentPreview || federationDemo) { nodeId ->
       dispatchClickWithAncestors(nodeId, factory)
     }
     factory.onFormEvent = { id, event, target ->
@@ -148,7 +148,11 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
       val bootQuote = initialQuote ?: if (marketPulse) MarketPulseFeed.initialPayload() else null
       bootQuote?.let { latestQuote = it }
       hostCapabilities = HostCapabilities(jniBridge, capabilityManager)
-      val bundle = if (componentPreview) "0;" else readAngularBundle(bundleAsset)
+      val bundle = when {
+        federationDemo -> readAngularBundle("federation.js")
+        componentPreview -> "0;"
+        else -> readAngularBundle(bundleAsset)
+      }
       val rc = jniBridge.loadScript(bundle)
       if (rc != 0) {
         throw IllegalStateException("QuickJS rejected the Angular bundle (rc=$rc)")

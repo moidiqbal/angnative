@@ -6,6 +6,8 @@ plugins {
 if (file("google-services.json").isFile) apply(plugin = "com.google.gms.google-services")
 
 android {
+  // Optional, build-time packaged demo. Release builds never consume dev bundles.
+  sourceSets.getByName("debug").assets.srcDir("../../../dist/federation/native")
   namespace = "com.angnative.app"
   // Latest stable toolchain: AGP 9.5 / Gradle 9.9 / JDK 25.
   compileSdk = 36

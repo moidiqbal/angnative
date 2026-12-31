@@ -43,7 +43,7 @@ comparison. They are **not** native AngNative performance demos; each README say
 | Testing | Playwright + Vitest | ✅ | ✅ (Rust tests + conformance) | ✅ |
 | Rich text | Tiptap | ✅ Tiptap | ❌ DOM-only | ✅ |
 | Calendar | FullCalendar | ✅ FullCalendar | ❌ needs native calendar | ✅ |
-| Microfrontends | Native Federation | architecture-dependent | ❌ not applicable to native path | ✅ |
+| Microfrontends | Native Federation / Webpack Module Federation / signed ESM | architecture-dependent | ⚠️ Packaged remotes only: verified on Android (QuickJS, x86_64 + arm64 translation); iOS source-only/unverified; no native OTA download yet | ✅ Verified: signed ESM registry, real Native Federation runtime and real Webpack 5 container |
 
 ## 2b. Verified third-party spot-check (2026-11-22)
 
@@ -60,6 +60,36 @@ It is a **spot-check, not a compatibility guarantee**: no DOM-heavy UI library
 Tiptap or FullCalendar was installed or executed, and no unmodified third-party
 *app* was ingested end-to-end. The web-adapter claims in the tables above remain
 design/reasoning claims except where a test is named.
+
+## 2c. Microfrontend / federation verification (2026-12-31)
+
+The old "not applicable to native path / no federation setup exists" row is
+superseded. `@angnative/federation` (`packages/federation/`) now provides a
+federation lifecycle, an Angular mount and three loaders. Current evidence:
+
+- **Signed browser ESM:** `scripts/verify-federation.py` passes — real ESM
+  remotes, lazy navigation, module-cache reuse and offline Cache recovery;
+  `scripts/verify-federation-update.py` passes — independent `--remotes-only`
+  upgrade, rollback, and rejection of a tampered manifest with the previous
+  view retained.
+- **Native Federation interop:** `scripts/verify-federation-native.py` passes
+  against the real `@softarc/native-federation-runtime` 3.5.6 with a separate
+  ESM remote, an import-map-shared `@angular/core` singleton and remote DI.
+- **Webpack interop:** `scripts/verify-federation-webpack.mjs` passes against a
+  real Webpack 5.114.5 `ModuleFederationPlugin` container and shared Angular
+  singleton.
+- **Native packaged path:** the remotes/manifest are compiled into
+  `dist/federation/native/federation.js` and run in the embedded QuickJS
+  bridge. `FederationTest` performs nine Finance ⇄ Inventory switches with
+  no stale/overlapping views and passes on `emulator-5562` for both x86_64 and
+  an arm64-v8a build (the latter under the emulator's ARM translation, not a
+  physical phone). The debug APK is wired through a debug-only assets source
+  set and the `federationDemo` activity extra.
+
+Scope limits: native shells run **packaged** remotes only — there is no signed
+OTA remote download into QuickJS yet; the Native Federation/Webpack adapters
+trust their own ecosystems rather than the AngNative signature/hash chain. Build, commands and the full trust model are documented
+in [`packages/federation/README.md`](../packages/federation/README.md).
 
 ## 3. What we recommend to the community
 

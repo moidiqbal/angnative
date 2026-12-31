@@ -45,7 +45,9 @@ class MainActivity : AppCompatActivity() {
     // only from the Coinbase Exchange WebSocket started by AngNativeView after
     // the bundle boots; there is no host-side REST fetch or seeded history.
     val skipMarketPulse = intent.getBooleanExtra("skipMarketPulse", false)
-    if (preview) {
+    if (debug && !hmr && intent.getBooleanExtra("federationDemo", false)) {
+      angNativeView.loadAngularApp(marketPulse = false, federationDemo = true)
+    } else if (preview) {
       angNativeView.loadAngularApp(marketPulse = false, componentPreview = true)
     } else if (!skipMarketPulse && angNativeView.hasMarketPulseBundle()) {
       window.statusBarColor = Color.parseColor("#163B32")

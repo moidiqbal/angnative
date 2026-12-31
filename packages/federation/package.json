@@ -1,0 +1,14 @@
+{
+  "name": "@angnative/federation",
+  "version": "0.23.0",
+  "type": "module",
+  "license": "MIT",
+  "files": ["dist/**"],
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./web": { "types": "./dist/web.d.ts", "default": "./dist/web.js" }
+  },
+  "scripts": { "build": "node ../../scripts/tsc7.mjs -b" },
+  "peerDependencies": { "@angular/core": "22.3.0" },
+  "devDependencies": { "@angular/core": "22.3.0" }
+}

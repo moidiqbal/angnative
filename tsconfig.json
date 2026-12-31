@@ -6,6 +6,7 @@
     { "path": "./packages/common" },
     { "path": "./packages/platform" },
     { "path": "./packages/testing" },
+    { "path": "./packages/federation" },
     { "path": "./packages/cli" }
   ]
 }

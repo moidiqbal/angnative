@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.aot.hmr.json",
+  "compilerOptions": {
+    "rootDir": "packages/testing/fixtures/federation",
+    "outDir": "dist/federation-aot"
+  },
+  "files": [],
+  "include": ["packages/testing/fixtures/federation/*.ts"]
+}
