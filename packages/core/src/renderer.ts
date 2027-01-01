@@ -267,6 +267,7 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
       },
       focus: (el, state) => { this.setProperty(el, 'nativeFocus', state); this.flushBatch(); },
       query: (selector, parent) => tree.query(selector, parent),
+      children: el => el.children.map(id => this.registry.get(id)).filter((node): node is NativeElement => !!node),
       rect: el => tree.rect(el),
     };
     if (typeof (globalThis as any).na_dispatchBatch === 'function' && !globalThis.document?.defaultView) {
@@ -853,12 +854,20 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
       const tag = this.names.get(el);
       if (!tag) continue;
       let parent = this.parentNode(el);
-      while (parent && !this.scopes.has(parent)) parent = this.parentNode(parent);
+      const ancestors = [];
+      while (parent && !this.scopes.has(parent)) {
+        const parentTag = this.names.get(parent);
+        if (parentTag) ancestors.push({
+          tag: parentTag,
+          classes: String(parent.properties.get('class') ?? parent.properties.get('attr:class') ?? '').split(/\s+/),
+        });
+        parent = this.parentNode(parent);
+      }
       const rules = parent && this.scopes.get(parent);
       const previous = this.applied.get(el);
       if (!rules?.length && !previous) continue;
       const classes = String(el.properties.get('class') ?? el.properties.get('attr:class') ?? '').split(/\s+/);
-      const next = resolveStyles(rules ?? [], tag, classes, this.viewport);
+      const next = resolveStyles(rules ?? [], tag, classes, this.viewport, ancestors);
       for (const key of new Set([...(previous?.keys() ?? []), ...next.keys()])) {
         if (this.inline.get(el)?.has(key) || previous?.get(key) === next.get(key)) continue;
         if (isDirectional(key)) {

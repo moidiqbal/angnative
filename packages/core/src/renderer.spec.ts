@@ -138,6 +138,42 @@ describe('Angular template compatibility', () => {
     expect(root.querySelector('#amount')).toBeNull();
   });
 
+  it('exposes ordered DOM child snapshots and tracks containment after removal', () => {
+    const renderer = new AngNativeRenderer();
+    const root = renderer.createElement('div');
+    const item = renderer.createElement(root, 'span');
+    const text = renderer.createText('Title');
+    const marker = renderer.createComment('anchor');
+    renderer.appendChild(item, text);
+    renderer.appendChild(root, marker);
+    expect(root.childNodes).toEqual([item, marker]);
+    expect(marker.nodeType).toBe(root.COMMENT_NODE);
+    expect(root.contains(root)).toBe(true);
+    expect(root.contains(text)).toBe(true);
+    expect(root.contains(null)).toBe(false);
+    renderer.removeChild(root, item);
+    expect(root.childNodes).toEqual([marker]);
+    expect(root.contains(text)).toBe(false);
+    renderer.destroy();
+  });
+
+  it('distinguishes direct children from descendants and reacts to ancestor class changes', () => {
+    const renderer = new AngNativeRenderer();
+    const host = renderer.createElement('demo-root');
+    const panel = renderer.createElement(host, 'section');
+    const direct = renderer.createElement(panel, 'span');
+    const nested = renderer.createElement(renderer.createElement(panel, 'div'), 'span');
+    renderer.scope(host, ['.panel > span { padding: 4px } .panel span { gap: 8px }']);
+    renderer.addClass(panel, 'panel');
+    renderer.flushBatch();
+    expect(direct.styles.get('padding')).toBe('4px');
+    expect(nested.styles.has('padding')).toBe(false);
+    expect(nested.styles.get('gap')).toBe('8px');
+    renderer.removeClass(panel, 'panel');
+    renderer.flushBatch();
+    expect(nested.styles.get('gap')).toBe('0px');
+  });
+
   it('scopes responsive component styles and preserves inline bindings', () => {
     const renderer = new AngNativeRenderer();
     const host = renderer.createElement('demo-root');

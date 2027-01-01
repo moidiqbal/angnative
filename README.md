@@ -18,7 +18,7 @@
   <a href="https://github.com/moidiqbal/angnative/blob/master/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="License"/></a>
 </p>
 
-> [Delivery plan through v0.30.0](docs/ROADMAP-0.25-0.30.md)
+> Next planned public release **v0.30.0** · [Internal milestones](docs/ROADMAP-0.25-0.30.md) · [Feature validation](docs/FEATURE-VALIDATION.md)
 >
 > **[v0.24.0 compatibility preview](RELEASE-v0.24.0.md)** brings Angular forms, a DOM API subset, RTL layout and migration analysis. The 20 renderer probes run in Node. Device parity remains under test.
 >

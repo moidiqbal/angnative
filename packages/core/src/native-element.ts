@@ -47,6 +47,23 @@ export function unsubscribeElement(el: NativeElement) {
 }
 
 export class NativeElement {
+  readonly COMMENT_NODE = 8;
+  /** Snapshot of direct children, including text and comments, in native order. */
+  get childNodes(): NativeElement[] { return access.get(this)?.children(this) ?? []; }
+  contains(node: unknown): boolean {
+    if (node === this) return true;
+    if (!(node instanceof NativeElement)) return false;
+    const pending = this.childNodes;
+    const seen = new Set<NativeElement>([this]);
+    while (pending.length) {
+      const child = pending.pop()!;
+      if (child === node) return true;
+      if (seen.has(child)) continue;
+      seen.add(child);
+      pending.push(...child.childNodes);
+    }
+    return false;
+  }
   // Target-only native events. Capture and bubbling require host propagation.
   addEventListener(type: string, handler: Handler | null, options?: boolean | { once?: boolean }) {
     const bridge = access.get(this);

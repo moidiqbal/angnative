@@ -1,6 +1,9 @@
 # AngNative delivery plan through v0.30.0
 
-The v0.24.0 baseline is a compatibility preview. These are planned milestones.
+The next public release after v0.24.0 is planned for **v0.30.0**.
+Versions v0.25.0 through v0.29.0 identify internal milestones only.
+Integrate and test features separately on the shared branch, then verify the
+combined release candidate. See the [feature validation report](FEATURE-VALIDATION.md).
 Each unchecked item is open. Link the implementation, command, platform and
 result before checking it off. A draft or review alone does not close an item.
 Work on independent items can continue when a device, provider or build is unavailable.
@@ -70,6 +73,6 @@ Work on independent items can continue when a device, provider or build is unava
 
 ## Carryover from v0.24.0
 
-- [ ] Review the remaining 19 candidate tests and record failures separately. Include nested and cross-field forms, Material, PrimeNG, NG-ZORRO, CSS, DOM and RTL.
+- [ ] Resolve the remaining compatibility drafts from the original 19. Six passed and joined the shared runner. Eight renderer probe failures and five isolated CSS, DOM and RTL drafts are tracked in the [feature report](FEATURE-VALIDATION.md).
 - [ ] Add Angular AOT and Android evidence for renderer-only probes. Keep synthetic events and actual device interactions distinct.
 - [ ] Run package builds, the full regression suite and the compatibility runner for each release. Document any skipped platform checks.
