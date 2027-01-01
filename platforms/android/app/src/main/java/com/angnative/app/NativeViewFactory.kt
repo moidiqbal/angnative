@@ -124,6 +124,8 @@ class NativeViewFactory(
     val view = views[nodeId] ?: return
     val existing = view.layoutParams as? FrameLayout.LayoutParams
     val lp = existing ?: frameParams()
+    // Taffy already resolved logical direction to absolute physical coordinates.
+    lp.gravity = Gravity.TOP or Gravity.LEFT
     val left = (x * density).toInt()
     val top = (y * density).toInt()
     val resolvedWidth = if (width > 0f) (width * density).toInt() else lp.width
@@ -317,6 +319,11 @@ class NativeViewFactory(
   /** Route element-specific properties before the generic style mapping. */
   private fun applyProp(nodeId: Long, view: View, key: String, value: String) {
     when {
+      key == "nativeFocus" -> view.post {
+        if (view.isAttachedToWindow) {
+          if (value == "true") view.requestFocus() else view.clearFocus()
+        }
+      }
       key in setOf("value", "attr:value") && view is EditText ->
         if (view.text.toString() != value) {
           writingValue.add(nodeId)
@@ -364,6 +371,17 @@ class NativeViewFactory(
           if (key == "paddingRight") p else view.paddingRight,
           if (key == "paddingBottom") p else view.paddingBottom
         )
+      }
+      "direction" -> {
+        val rtl = value == "rtl"
+        view.layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        view.textDirection = if (rtl) View.TEXT_DIRECTION_FIRST_STRONG_RTL else View.TEXT_DIRECTION_FIRST_STRONG_LTR
+      }
+      "textAlign" -> view.textAlignment = when (value) {
+        "center" -> View.TEXT_ALIGNMENT_CENTER
+        "end" -> View.TEXT_ALIGNMENT_VIEW_END
+        "start" -> View.TEXT_ALIGNMENT_VIEW_START
+        else -> View.TEXT_ALIGNMENT_GRAVITY
       }
       "color" -> if (view is TextView) view.setTextColor(parseColor(value))
       "backgroundColor" -> {

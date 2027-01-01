@@ -1,3 +1,4 @@
+import { NativeTree } from './native-dom';
 import { beforeEach, describe, it, expect } from 'vitest';
 import {
   AngNativeRenderer,
@@ -9,6 +10,134 @@ import {
 import { NativeElement, ElementRegistry } from './native-element';
 
 describe('Angular template compatibility', () => {
+  it('keeps sibling events and DOM access alive after component teardown', () => {
+    const factory = new AngNativeRendererFactory2();
+    const r = factory.getRenderer();
+    const row = r.createElement('section');
+    const sibling = r.createElement('input');
+    const child = factory.createRenderer(row, { id: 'row', styles: [], data: {}, encapsulation: 2 });
+    let count = 0;
+    sibling.addEventListener('input', () => count++);
+    child.destroy();
+    sibling.value = 'live';
+    expect(sibling.value).toBe('live');
+    r.dispatchNativeEvent(sibling.id, 'input', {});
+    expect(count).toBe(1);
+    factory.ngOnDestroy();
+    expect(r.dispatchNativeEvent(sibling.id, 'input', {})).toBe(false);
+  });
+
+  it('moves projected children from the synthetic root without duplicating them', () => {
+    const renderer = new AngNativeRenderer();
+    const host = renderer.createElement('section');
+    const anchor = renderer.createComment('slot');
+    const field = renderer.createElement('input');
+    renderer.appendChild(host, anchor);
+    renderer.appendChild(null, field);
+    expect(renderer.parentNode(field).id).toBe(0);
+    renderer.insertBefore(host, field, anchor);
+    renderer.insertBefore(host, field, anchor);
+    expect(host.children).toEqual([field.id, anchor.id]);
+    expect(renderer.nextSibling(field)).toBe(anchor);
+    renderer.destroy();
+  });
+
+  it('preserves template names for DOM consumers across native tag mapping', () => {
+    const renderer = new AngNativeRenderer();
+    expect(renderer.createElement('input').nodeName).toBe('INPUT');
+    expect(renderer.createElement('textarea').tagName).toBe('TEXTAREA');
+    expect(renderer.createElement('section').nodeName).toBe('SECTION');
+    expect(renderer.createText('hello').nodeName).toBe('#text');
+    expect(renderer.createComment('anchor').nodeName).toBe('#comment');
+    renderer.destroy();
+  });
+
+  it('shares form properties across native edits, Angular and ElementRef', () => {
+    const renderer = new AngNativeRenderer();
+    const input = renderer.createElement('input');
+    input.value = 'initial';
+    expect(input.properties.get('value')).toBe('initial');
+    renderer.setProperty(input, 'disabled', true);
+    expect(input.disabled).toBe(true);
+    input.disabled = false;
+    const stop = renderer.listen(input, 'input', () => {
+      expect(input.value).toBe('مرحبا');
+      expect(input.checked).toBe(false);
+    });
+    input.checked = true;
+    renderer.dispatchNativeEvent(input.id, 'input', { target: { value: 'مرحبا', checked: false } });
+    expect(input.value).toBe('مرحبا');
+    stop();
+    renderer.destroy();
+  });
+
+  it('restores document lookups after out-of-order native teardown', () => {
+    const original = () => null;
+    const runtime: any = { document: { querySelector: original } };
+    const attach = () => {
+      const registry = new ElementRegistry();
+      const field = new NativeElement(1, 'input', 'TextInput');
+      registry.registerWithId(field);
+      const tree = new NativeTree(registry, new WeakMap([[field, 'input']]));
+      return { field, dispose: tree.install(runtime) };
+    };
+    const first = attach();
+    const second = attach();
+    first.dispose();
+    expect(runtime.document.querySelector('input')).toBe(second.field);
+    second.dispose();
+    expect(runtime.document.querySelector).toBe(original);
+    expect(runtime.document).not.toHaveProperty('getElementById');
+    expect(runtime).not.toHaveProperty('__angnativeFrames');
+  });
+
+  it('deduplicates direct listeners and releases them on node destruction', () => {
+    const renderer = new AngNativeRenderer();
+    const field = renderer.createElement('input');
+    let calls = 0;
+    const handler = () => { calls++; };
+    field.addEventListener('input', handler, { once: true });
+    field.addEventListener('input', handler);
+    renderer.dispatchNativeEvent(field.id, 'input', {});
+    expect(renderer.dispatchNativeEvent(field.id, 'input', {})).toBe(false);
+    expect(calls).toBe(1);
+    field.addEventListener('input', handler);
+    renderer.destroyNode?.(field);
+    expect(renderer.dispatchNativeEvent(field.id, 'input', {})).toBe(false);
+  });
+
+  it('keeps classList live across Angular and direct DOM mutations', () => {
+    const renderer = new AngNativeRenderer();
+    const root = renderer.createElement('section');
+    const input = renderer.createElement(root, 'input');
+    const classes = input.classList;
+    renderer.setAttribute(input, 'class', 'field');
+    classes.add('cdk-text-field-autofill-monitored', 'field');
+    expect(classes.length).toBe(2);
+    renderer.addClass(input, 'active');
+    expect(classes.contains('active')).toBe(true);
+    expect(root.querySelector('.active')).toBe(input);
+    classes.remove('cdk-text-field-autofill-monitored');
+    expect(classes.toggle('active', false)).toBe(false);
+    expect(input.className).toBe('field');
+    input.removeAttribute('class');
+    expect(classes.length).toBe(0);
+  });
+
+  it('supports native attribute lookups and focus requests', () => {
+    const renderer = new AngNativeRenderer();
+    const root = renderer.createElement('section');
+    const field = renderer.createElement(root, 'input');
+    field.setAttribute('id', 'amount');
+    expect(root.querySelector('#amount')).toBe(field);
+    field.focus();
+    expect(field.properties.get('nativeFocus')).toBe(true);
+    field.blur();
+    expect(field.properties.get('nativeFocus')).toBe(false);
+    field.removeAttribute('id');
+    expect(root.querySelector('#amount')).toBeNull();
+  });
+
   it('scopes responsive component styles and preserves inline bindings', () => {
     const renderer = new AngNativeRenderer();
     const host = renderer.createElement('demo-root');

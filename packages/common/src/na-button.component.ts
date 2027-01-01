@@ -32,14 +32,12 @@ export class NaButtonComponent implements OnInit {
   private readonly element = inject(ElementRef).nativeElement as NativeElement;
 
   @Input() disabled = false;
-  @Input() text?: string;
+  @Input() set text(value: string | undefined) {
+    this.renderer.setValue(this.element, String(value ?? ''));
+  }
   @Output() readonly click = new EventEmitter<void>();
 
   ngOnInit(): void {
-    if (this.text !== undefined && this.text !== null) {
-      this.renderer.setValue(this.element, String(this.text));
-    }
-
     this.renderer.setProperty(this.element, 'disabled', this.disabled);
 
     const unlisten = this.renderer.listen(this.element, 'press', (_event) => {

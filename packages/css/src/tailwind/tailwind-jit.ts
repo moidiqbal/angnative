@@ -112,6 +112,10 @@ export class TailwindJIT {
       const parsed = this.parseClass(cls);
       if (parsed) {
         result.classes.push(parsed);
+        if (parsed.variant) {
+          result.warnings.push(`Skipped unsupported variant in ${cls}`);
+          continue;
+        }
         const styles = this.classToStyles(parsed);
         Object.assign(result.styles, styles);
       }

@@ -34,9 +34,108 @@ export interface NativeElementProps {
 /**
  * Represents an active native node in the shadow tree.
  */
+import { access } from './native-dom';
+
+type Handler = ((event: any) => void) | { handleEvent(event: any): void };
+const handlers = new WeakMap<NativeElement, Map<string, Map<Handler, () => void>>>();
+
+export function unsubscribeElement(el: NativeElement) {
+  const types = handlers.get(el);
+  types?.forEach(entries => entries.forEach(stop => stop()));
+  handlers.delete(el);
+  access.delete(el);
+}
+
 export class NativeElement {
+  // Target-only native events. Capture and bubbling require host propagation.
+  addEventListener(type: string, handler: Handler | null, options?: boolean | { once?: boolean }) {
+    const bridge = access.get(this);
+    if (!handler || !bridge) return;
+    const types = handlers.get(this) ?? new Map<string, Map<Handler, () => void>>();
+    const entries = types.get(type) ?? new Map<Handler, () => void>();
+    if (entries.has(handler)) return;
+    const once = typeof options === 'object' && options?.once;
+    const stop = bridge.listen(this, type, event => {
+      if (once) this.removeEventListener(type, handler);
+      if (typeof handler === 'function') handler.call(this, event);
+      else handler.handleEvent(event);
+    });
+    entries.set(handler, stop);
+    types.set(type, entries);
+    handlers.set(this, types);
+  }
+
+  removeEventListener(type: string, handler: Handler | null) {
+    if (!handler) return;
+    const entries = handlers.get(this)?.get(type);
+    entries?.get(handler)?.();
+    entries?.delete(handler);
+  }
+
+  get type(): string {
+    return String(this.properties.get('type') ?? this.getAttribute('type') ?? (this.nodeName === 'INPUT' ? 'text' : ''));
+  }
+  set type(value: string) { access.get(this)?.property(this, 'type', value); }
+
+  get value(): string { return String(this.properties.get('value') ?? ''); }
+  set value(value: string) { access.get(this)?.property(this, 'value', String(value ?? '')); }
+  get checked(): boolean { return this.properties.get('checked') === true; }
+  set checked(value: boolean) { access.get(this)?.property(this, 'checked', !!value); }
+  get disabled(): boolean { return this.properties.get('disabled') === true; }
+  set disabled(value: boolean) { access.get(this)?.property(this, 'disabled', !!value); }
+
+  get className(): string { return this.getAttribute('class') ?? ''; }
+  set className(value: string) { this.setAttribute('class', value); }
+
+  get classList() {
+    const element = this;
+    const tokens = () => new Set(element.className.split(/[\t\n\f\r ]+/).filter(Boolean));
+    const change = (items: string[], add: boolean) => {
+      const current = tokens();
+      for (const item of items) {
+        if (!item || /[\t\n\f\r ]/.test(item)) throw new Error('Invalid class token');
+        if (add) current.add(item);
+        else current.delete(item);
+      }
+      const result = [...current].join(' ');
+      if (result !== element.className) element.className = result;
+    };
+    return {
+      get length() { return tokens().size; },
+      contains: (name: string) => tokens().has(name),
+      add: (...items: string[]) => change(items, true),
+      remove: (...items: string[]) => change(items, false),
+      toggle(name: string, force?: boolean) {
+        const add = force ?? !tokens().has(name);
+        change([name], add);
+        return add;
+      },
+      [Symbol.iterator]: () => tokens().values(),
+    };
+  }
+
+  getAttribute(name: string): string | null {
+    const value = (name === 'class' ? this.properties.get('class') : undefined) ?? this.properties.get('attr:' + name);
+    return value == null ? null : String(value);
+  }
+  hasAttribute(name: string) { return this.getAttribute(name) !== null; }
+  setAttribute(name: string, value: string) { access.get(this)?.attribute(this, name, String(value)); }
+  removeAttribute(name: string) { access.get(this)?.attribute(this, name, null); }
+  focus() { access.get(this)?.focus(this, true); }
+  blur() { access.get(this)?.focus(this, false); }
+  querySelectorAll(selector: string): NativeElement[] { return access.get(this)?.query(selector, this) ?? []; }
+  querySelector(selector: string) { return this.querySelectorAll(selector)[0] ?? null; }
+  getBoundingClientRect() {
+    const { x, y, width, height } = access.get(this)?.rect(this) ?? { x: 0, y: 0, width: 0, height: 0 };
+    return { x, y, width, height, left: x, top: y, right: x + width, bottom: y + height };
+  }
+  get offsetWidth() { return this.getBoundingClientRect().width; }
+  get offsetHeight() { return this.getBoundingClientRect().height; }
+
   readonly id: NodeId;
   readonly tag: string;
+  readonly nodeName: string;
+  get tagName(): string | undefined { return this.nodeType === 1 ? this.nodeName : undefined; }
   /**
    * DOM-compatible numeric node kind used by Angular internals that test
    * `node.nodeType === 1` (notably the animation engine). Native view types
@@ -60,7 +159,9 @@ export class NativeElement {
   /** Native CSS engine node id (for layout integration). */
   _naNodeId?: number;
 
-  constructor(id: NodeId, tag: string, nodeType: NativeNodeType) {
+  constructor(id: NodeId, tag: string, nodeType: NativeNodeType, sourceName = tag) {
+    // Preserve the template name even when input and textarea share a native widget.
+    this.nodeName = tag === '#text' || tag === '#comment' ? tag : sourceName.toUpperCase();
     this.id = id;
     this.tag = tag;
     this.nativeNodeType = nodeType;

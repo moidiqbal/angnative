@@ -46,6 +46,7 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
   private var latestQuote: String? = null
   private var marketPulseStreaming = false
   private var marketPulseLayout = false
+  private var componentMetricsEnabled = false
 
   companion object {
     /** Angular's root component node id, emitted by the AOT renderer. */
@@ -71,6 +72,7 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
   fun loadAngularApp(initialQuote: String? = null, marketPulse: Boolean = initialQuote != null || hasMarketPulseBundle(), componentPreview: Boolean = false, federationDemo: Boolean = false) {
     removeAllViews()
     marketPulseLayout = marketPulse || federationDemo || componentPreview
+    componentMetricsEnabled = !marketPulse
 
     val density = resources.displayMetrics.density
     fun toPx(dp: Int): Int = (dp * density).toInt()
@@ -228,7 +230,7 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
       if (isRefresh) refreshFromCache()
       // na-pressable listens for `press`; keep `click` for existing (click) bindings.
       val clicked = jniBridge.dispatchNativeEvent(current, "click")
-      val pressed = jniBridge.dispatchNativeEvent(current, "press")
+      val pressed = if (clicked == 0) jniBridge.dispatchNativeEvent(current, "press") else 0
       // The JS event handler may have queued an async fetch or a real timer.
       hostCapabilities?.drain()
       if (marketPulseLayout && (clicked > 0 || pressed > 0)) applyAngularLayout()
@@ -246,7 +248,11 @@ class AngNativeView(context: Context, attrs: AttributeSet? = null) :
     val factory = viewFactory ?: return
     if (layoutWidthDp <= 0f) return
     val layoutJson = jniBridge.runLayout(layoutWidthDp, layoutHeightDp)
-    if (!factory.applyLayoutResult(layoutJson)) {
+    if (factory.applyLayoutResult(layoutJson)) {
+      if (componentMetricsEnabled) {
+        jniBridge.loadScript("globalThis.__angnativeFrames?.(($layoutJson).nodes); 0;")
+      }
+    } else {
       Log.w(tag, "Angular layout was not applied: $layoutJson; ${jniBridge.lastError()}")
     }
   }

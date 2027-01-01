@@ -98,7 +98,7 @@ const EMPTY_QUOTE_JSON =
     ]),
   ],
   template: `
-    <na-view [style.width]="viewport().width + 'px'" [style.flexDirection]="'column'" [style.gap]="'14px'">
+    <na-view [attr.dir]="arabic() ? 'rtl' : 'ltr'" [attr.lang]="arabic() ? 'ar' : 'en'" [style.width]="viewport().width + 'px'" [style.flexDirection]="'column'" [style.gap]="'14px'">
       <na-view
         [style.flexDirection]="'column'"
         [style.padding]="'18px'"
@@ -106,12 +106,22 @@ const EMPTY_QUOTE_JSON =
         [style.borderRadius]="'18px'"
         [style.backgroundColor]="'#163B32'"
       >
-        <na-text fontSize="12px" fontWeight="bold" color="#A9D7C4" [style.minHeight]="textHeight(12)"
-          [text]="'MARKETPULSE  ·  SPOT MARKETS'"></na-text>
+        <na-view [style.flexDirection]="largeText() ? 'column' : 'row'"
+          [style.alignItems]="'center'" [style.justifyContent]="'space-between'" [style.gap]="'8px'">
+          <na-text fontSize="12px" fontWeight="bold" color="#A9D7C4"
+            [style.width]="(viewport().width - (largeText() ? 36 : 136)) + 'px'"
+            [style.minHeight]="textHeight(12)"
+            [text]="local('MARKETPULSE  ·  SPOT MARKETS', 'ماركت بالس · السوق الفوري')"></na-text>
+          <na-button data-action="language" (click)="toggleLanguage()"
+            [text]="local('العربية', 'English')" [attr.dir]="arabic() ? 'ltr' : 'rtl'"
+            [style.width]="'92px'" [style.minHeight]="buttonHeight()"
+            [style.fontSize]="'14px'" [style.color]="'#163B32'"
+            [style.backgroundColor]="'#D9F1E5'" [style.borderRadius]="'12px'"></na-button>
+        </na-view>
         <na-text fontSize="17px" fontWeight="bold" color="#FFFFFF" [style.minHeight]="textHeight(17)"
-          [text]="'Bitcoin · BTC/USD'"></na-text>
+          [text]="local('Bitcoin · BTC/USD', 'بيتكوين · \\u2066BTC/USD\\u2069')"></na-text>
         <na-view [@flash]="flashState()" (@flash.done)="onFlashDone()">
-          <na-text [style.fontSize]="priceSize() + 'px'" fontWeight="bold" color="#FFFFFF"
+          <na-text dir="ltr" [style.fontSize]="priceSize() + 'px'" fontWeight="bold" color="#FFFFFF"
             [style.width]="(viewport().width - 36) + 'px'"
             [style.minHeight]="textHeight(priceSize())" [text]="lastPrice()"></na-text>
         </na-view>
@@ -126,7 +136,7 @@ const EMPTY_QUOTE_JSON =
           [style.padding]="'14px'" [style.gap]="'6px'"
           [style.borderRadius]="'16px'" [style.backgroundColor]="'#FFFFFF'">
           <na-text fontSize="17px" fontWeight="bold" color="#172E27"
-            [style.minHeight]="textHeight(17)" [text]="'Price chart'"></na-text>
+            [style.minHeight]="textHeight(17)" [text]="local('Price chart', 'الرسم البياني للسعر')"></na-text>
           <na-text fontSize="13px" color="#4E655D" [style.minHeight]="textHeight(13)"
             [text]="chartLabel()"></na-text>
           <na-view [style.flexDirection]="'column'" [style.gap]="'8px'">
@@ -134,7 +144,7 @@ const EMPTY_QUOTE_JSON =
               <na-view [style.flexDirection]="'row'" [style.gap]="'8px'">
                 @for (timeframe of row; track timeframe.key) {
                   <na-button [attr.data-action]="'timeframe:' + timeframe.key"
-                    (click)="onTimeframeClick(timeframe.key)" [text]="timeframe.label"
+                    (click)="onTimeframeClick(timeframe.key)" [text]="intervalLabel(timeframe.key, timeframe.label)"
                     [style.width]="timeframeButtonWidth()"
                     [style.minHeight]="buttonHeight()" [style.fontSize]="'12px'"
                     [style.color]="selectedTimeframe() === timeframe.key ? '#FFFFFF' : '#21453A'"
@@ -144,23 +154,23 @@ const EMPTY_QUOTE_JSON =
               </na-view>
             }
           </na-view>
-          <na-candlestick [attr.bars]="quoteJson()" [style.width]="(chartWidth() - 28) + 'px'"
+          <na-candlestick dir="ltr" [attr.bars]="quoteJson()" [style.width]="(chartWidth() - 28) + 'px'"
             [style.height]="chartHeight()" [style.flexShrink]="'0'"></na-candlestick>
           <na-view [style.flexDirection]="'row'" [style.justifyContent]="'space-between'">
             <na-text fontSize="12px" color="#4E655D" [style.width]="(chartWidth() - 28) + 'px'"
               [style.minHeight]="textHeight(12)"
-              [text]="sampleActive() ? 'Sample data' : 'Coinbase · ' + timeframeLabel()"></na-text>
+              [text]="sampleActive() ? local('Sample data', 'بيانات تجريبية') : 'Coinbase · ' + timeframeLabel()"></na-text>
           </na-view>
         </na-view>
 
         <na-view [style.width]="detailWidth() + 'px'" [style.minWidth]="'0px'"
           [style.flexShrink]="'1'" [style.flexDirection]="'column'" [style.gap]="'10px'">
           <na-view [style.flexDirection]="largeText() ? 'column' : 'row'" [style.gap]="'8px'">
-            <na-button data-action="refresh" (click)="onRefreshClick()" text="Refresh live"
+            <na-button data-action="refresh" (click)="onRefreshClick()" [text]="local('Refresh live', 'تحديث مباشر')"
               [style.width]="actionWidth() + 'px'"
               [style.minHeight]="buttonHeight()" [style.fontSize]="'14px'"
               [style.backgroundColor]="'#17604D'" [style.borderRadius]="'12px'"></na-button>
-            <na-button data-action="demo-bars" (click)="onDemoBarsClick()" text="Sample data"
+            <na-button data-action="demo-bars" (click)="onDemoBarsClick()" [text]="local('Sample data', 'بيانات تجريبية')"
               [style.width]="actionWidth() + 'px'"
               [style.minHeight]="buttonHeight()" [style.fontSize]="'14px'" [style.color]="'#21453A'"
               [style.backgroundColor]="'#DCECE4'" [style.borderRadius]="'12px'"></na-button>
@@ -169,12 +179,12 @@ const EMPTY_QUOTE_JSON =
             [style.borderRadius]="'16px'" [style.backgroundColor]="'#FFFFFF'">
             <na-view [style.flexDirection]="'column'" [style.gap]="'2px'">
               <na-text fontSize="17px" fontWeight="bold" color="#172E27"
-                [style.minHeight]="textHeight(17)" [text]="'Selected range'"></na-text>
+                [style.minHeight]="textHeight(17)" [text]="local('Selected range', 'الفترة المحددة')"></na-text>
               <na-text fontSize="12px" color="#60766D" [style.width]="(detailWidth() - 28) + 'px'"
                 [style.minHeight]="textHeight(12)"
-                [text]="!sampleActive() && historyLoading() ? 'Loading candles…' : 'Last ' + barCount() + ' bars · ' + timeframeLabel()"></na-text>
+                [text]="!sampleActive() && historyLoading() ? local('Loading candles…', 'جارٍ تحميل الشموع…') : local('Last ' + barCount() + ' bars · ', 'عدد الشموع: ' + barCount() + ' · ') + timeframeLabel()"></na-text>
               <na-text fontSize="12px" color="#60766D" [style.width]="(detailWidth() - 28) + 'px'"
-                [style.minHeight]="textHeight(12)" [text]="sampleActive() ? 'Simulated chart data' : historyError() ? 'History unavailable' : 'Coinbase Exchange history'"></na-text>
+                [style.minHeight]="textHeight(12)" [text]="sampleActive() ? local('Simulated chart data', 'بيانات محاكاة') : historyError() ? local('History unavailable', 'السجل غير متاح') : local('Coinbase Exchange history', 'سجل أسعار Coinbase')"></na-text>
             </na-view>
             @for (row of overviewRows(); track $index) {
               <na-view [style.flexDirection]="largeText() ? 'column' : 'row'" [style.gap]="'8px'">
@@ -184,7 +194,7 @@ const EMPTY_QUOTE_JSON =
                     [style.borderRadius]="'10px'" [style.backgroundColor]="'#F1F6F3'">
                     <na-text fontSize="12px" color="#4E655D" [style.minHeight]="textHeight(12)"
                       [text]="metric.label"></na-text>
-                    <na-text fontSize="15px" fontWeight="bold" [style.color]="metric.color"
+                    <na-text dir="ltr" fontSize="15px" fontWeight="bold" [style.color]="metric.color"
                       [style.minHeight]="textHeight(15)" [text]="metric.value"></na-text>
                   </na-view>
                 }
@@ -197,6 +207,20 @@ const EMPTY_QUOTE_JSON =
   `,
 })
 export class MarketPulseAppComponent implements OnInit, OnDestroy {
+  readonly arabic = signal(false);
+  local(en: string, ar: string): string { return this.arabic() ? ar : en; }
+  toggleLanguage(): void {
+    this.arabic.update(value => !value);
+    this.flush();
+  }
+  intervalLabel(key: string, english: string): string {
+    if (!this.arabic()) return english;
+    const labels: Record<string, string> = {
+      '1m': 'دقيقة', '5m': '٥ دقائق', '15m': '١٥ دقيقة', '30m': '٣٠ دقيقة',
+      '1h': 'ساعة', '6h': '٦ ساعات', '12h': '١٢ ساعة', '1d': 'يوم', '1w': 'أسبوع',
+    };
+    return labels[key] ?? english;
+  }
   readonly timeframeRows = [TIMEFRAMES.slice(0, 3), TIMEFRAMES.slice(3, 6), TIMEFRAMES.slice(6, 9)];
   readonly selectedTimeframe = signal('30m');
   readonly viewport = signal({ width: 360, height: 720, fontScale: 1 });
@@ -240,8 +264,13 @@ export class MarketPulseAppComponent implements OnInit, OnDestroy {
   readonly barCount = computed(() => this.quote()?.bars.length ?? 0);
   readonly lastPrice = computed(() => priceLabel(this.liveQuote()?.bars.at(-1)?.c ?? this.latestBar()?.c));
   readonly sampleActive = computed(() => this.sampleQuote() !== null);
-  readonly timeframeLabel = computed(() => TIMEFRAMES.find((item) => item.key === this.selectedTimeframe())?.label ?? '30 min');
+  readonly timeframeLabel = computed(() => this.intervalLabel(this.selectedTimeframe(), TIMEFRAMES.find(item => item.key === this.selectedTimeframe())?.label ?? '30 min'));
   readonly chartLabel = computed(() => {
+    if (this.arabic()) {
+      if (!this.sampleActive() && this.historyLoading()) return 'جارٍ تحميل بيانات الأسعار…';
+      if (this.historyError() && !this.barCount()) return 'سجل الأسعار غير متاح';
+      return this.timeframeLabel() + ' · عدد الشموع: ' + this.barCount();
+    }
     if (!this.sampleActive() && this.historyLoading()) return `Loading ${this.timeframeLabel()} history…`;
     if (this.historyError() && this.barCount() === 0) return `${this.timeframeLabel()} history unavailable`;
     const count = this.barCount();
@@ -250,13 +279,13 @@ export class MarketPulseAppComponent implements OnInit, OnDestroy {
       : `${this.timeframeLabel()} · last ${count} ${count === 1 ? 'bar' : 'bars'}`;
   });
   readonly connectionLabel = computed(() => {
-    if (this.sampleActive()) return 'Sample data · simulated prices';
+    if (this.sampleActive()) return this.local('Sample data · simulated prices', 'بيانات تجريبية · أسعار محاكاة');
     const quote = this.liveQuote();
     const liveBars = quote?.bars.length ?? 0;
-    if (quote?.error || this.refreshFailed()) return liveBars ? 'Feed unavailable · last quote' : 'Feed unavailable';
-    if (quote?.streamState === 'polling' && liveBars) return 'Coinbase ticker · refreshes every 30s';
-    if (quote?.fresh === true && liveBars) return 'Live feed';
-    return liveBars ? 'Reconnecting · last quote' : 'Waiting for market data';
+    if (quote?.error || this.refreshFailed()) return liveBars ? this.local('Feed unavailable · last quote', 'الاتصال غير متاح · آخر سعر') : this.local('Feed unavailable', 'البيانات غير متاحة');
+    if (quote?.streamState === 'polling' && liveBars) return this.local('Coinbase ticker · refreshes every 30s', 'أسعار Coinbase · تحديث كل ٣٠ ثانية');
+    if (quote?.fresh === true && liveBars) return this.local('Live feed', 'أسعار مباشرة');
+    return liveBars ? this.local('Reconnecting · last quote', 'جارٍ الاتصال · آخر سعر') : this.local('Waiting for market data', 'بانتظار بيانات السوق');
   });
   readonly overviewRows = computed(() => {
     const bars = this.quote()?.bars ?? [];
@@ -270,18 +299,20 @@ export class MarketPulseAppComponent implements OnInit, OnDestroy {
     const moveValue = move === undefined
       ? '—'
       : `${move >= 0 ? '+' : '−'}${priceLabel(Math.abs(move))}`;
-    const moveLabel = movePercent === undefined
+    const moveLabel = this.arabic()
+      ? 'تغير السعر' + (movePercent === undefined ? '' : ' · \u2066' + (movePercent >= 0 ? '+' : '') + movePercent.toFixed(2) + '%\u2069')
+      : movePercent === undefined
       ? 'Range move'
       : `Range move · ${movePercent >= 0 ? '+' : ''}${movePercent.toFixed(2)}%`;
     const moveColor = move === undefined ? '#172E27' : move >= 0 ? '#17604D' : '#B53A35';
     return [
       [
         { key: 'move', label: moveLabel, value: moveValue, color: moveColor },
-        { key: 'high', label: 'Range high', value: priceLabel(high), color: '#172E27' },
+        { key: 'high', label: this.local('Range high', 'أعلى سعر'), value: priceLabel(high), color: '#172E27' },
       ],
       [
-        { key: 'low', label: 'Range low', value: priceLabel(low), color: '#172E27' },
-        { key: 'volume', label: 'Volume', value: volumeMilliBtc > 0 ? `${(volumeMilliBtc / 1000).toFixed(3)} BTC` : '—', color: '#172E27' },
+        { key: 'low', label: this.local('Range low', 'أدنى سعر'), value: priceLabel(low), color: '#172E27' },
+        { key: 'volume', label: this.local('Volume', 'حجم التداول'), value: volumeMilliBtc > 0 ? `${(volumeMilliBtc / 1000).toFixed(3)} BTC` : '—', color: '#172E27' },
       ],
     ];
   });
@@ -296,7 +327,7 @@ export class MarketPulseAppComponent implements OnInit, OnDestroy {
   }
 
   textHeight(fontSize: number): string {
-    return Math.ceil(fontSize * this.viewport().fontScale * 1.35 + 4) + 'px';
+    return Math.ceil(fontSize * this.viewport().fontScale * (this.arabic() ? 1.65 : 1.35) + 4) + 'px';
   }
 
   buttonHeight(): string {

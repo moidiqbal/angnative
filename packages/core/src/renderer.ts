@@ -27,6 +27,7 @@ import {
 
 /** Angular no longer exports RenderDebugInfo in v22; keep the slot untyped. */
 type RenderDebugInfo = unknown;
+import { DirectionResolver, isDirectional } from './direction';
 import { componentRules, resolveStyles } from './component-styles';
 import type { ElementContract } from '@angnative/contract/elements';
 import { ELEMENT_TAGS, getContract, isKnownElement } from '@angnative/contract/elements';
@@ -224,7 +225,12 @@ export function canonicalElementTag(tag: string): string {
  * (including AOT-compiled `ɵɵ*` instructions) into native view mutations
  * and batches them for flush.
  */
+import { unsubscribeElement } from './native-element';
+import { access, NativeTree, type NativeAccess } from './native-dom';
+
 export class AngNativeRenderer implements Renderer2, AnimationHost {
+  private readonly nativeAccess: NativeAccess;
+  private readonly restoreDom?: () => void;
   readonly animationHostId: number;
   private readonly registry: ElementRegistry;
   private readonly flush: FlushHandler | null;
@@ -244,11 +250,28 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
   private viewport = (globalThis as any).__angnativeWidth ?? globalThis.innerWidth ?? 0;
   private styled = false;
   private styleDirty = false;
+  private readonly direction = new DirectionResolver();
   private frameId = 0;
   private flushed = false;
 
   constructor(private readonly options: AngNativeRendererOptions = {}) {
     this.registry = new ElementRegistry();
+    const tree = new NativeTree(this.registry, this.names);
+    this.nativeAccess = {
+      property: (el, key, value) => { this.setProperty(el, key, value); this.flushBatch(); },
+      listen: (el, type, callback) => this.listen(el, type, callback),
+      attribute: (el, key, value) => {
+        if (value === null) this.removeAttribute(el, key);
+        else this.setAttribute(el, key, value);
+        this.flushBatch();
+      },
+      focus: (el, state) => { this.setProperty(el, 'nativeFocus', state); this.flushBatch(); },
+      query: (selector, parent) => tree.query(selector, parent),
+      rect: el => tree.rect(el),
+    };
+    if (typeof (globalThis as any).na_dispatchBatch === 'function' && !globalThis.document?.defaultView) {
+      this.restoreDom = tree.install(globalThis);
+    }
     if (typeof (globalThis as any).na_dispatchBatch === 'function') {
       (globalThis as any).__angnativeResize = (width: number) => this.resize(width);
     }
@@ -294,6 +317,8 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
   /* ---------- lifecycle ---------- */
 
   destroy(): void {
+    for (const element of this.registry.all) unsubscribeElement(element);
+    this.restoreDom?.();
     unregisterAnimationHost(this);
     this.mutations.length = 0;
     this.listeners.clear();
@@ -336,9 +361,10 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
     const nodeType = tagToNodeType(canonicalTag);
     const id = this.registry.allocateId();
 
-    const element = new NativeElement(id, canonicalTag, nodeType);
+    const element = new NativeElement(id, canonicalTag, nodeType, name);
     element.animationHostId = this.animationHostId;
     this.names.set(element, name);
+    access.set(element, this.nativeAccess);
     element.applyDefaults(contract.defaultStyles);
     this.registry.register(element);
     this.recordMutation({ kind: 'CreateNode', id, nodeType });
@@ -402,7 +428,7 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
 
     // Detach from previous parent if re-parenting.
     if (childEl.parentId !== null && childEl.parentId !== parentEl.id) {
-      const oldParent = this.registry.get(childEl.parentId);
+      const oldParent = this.parentById(childEl.parentId);
       oldParent.removeChildId(childEl.id);
       this.recordMutation({
         kind: 'RemoveChild',
@@ -430,7 +456,7 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
     const refEl = this.asElement(refChild);
 
     if (childEl.parentId !== null && childEl.parentId !== parentEl.id) {
-      const oldParent = this.registry.get(childEl.parentId);
+      const oldParent = this.parentById(childEl.parentId);
       oldParent.removeChildId(childEl.id);
       this.recordMutation({
         kind: 'RemoveChild',
@@ -440,6 +466,8 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
     }
 
     childEl.parentId = parentEl.id;
+    if (childEl === refEl) return;
+    parentEl.removeChildId(childEl.id);
     const idx = parentEl.children.indexOf(refEl.id);
     if (idx < 0) {
       parentEl.addChild(childEl.id);
@@ -470,7 +498,7 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
     if (!parentEl || parentEl.id === 0 || parentEl.id !== childEl.parentId) {
       // Angular Router / ViewContainerRef often passes null or an outlet anchor
       // as the parent when deactivating component views. Resolve the real parent.
-      parentEl = this.registry.get(childEl.parentId);
+      parentEl = this.parentById(childEl.parentId);
     }
 
     if (!parentEl) return;
@@ -511,13 +539,13 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
   parentNode(node: any): any {
     const el = this.asElement(node);
     if (el.parentId === null) return null;
-    return this.registry.get(el.parentId);
+    return this.parentById(el.parentId);
   }
 
   nextSibling(node: any): any {
     const el = this.asElement(node);
     if (el.parentId === null) return null;
-    const parent = this.registry.get(el.parentId);
+    const parent = this.parentById(el.parentId);
     const idx = parent.children.indexOf(el.id);
     if (idx < 0 || idx === parent.children.length - 1) return null;
     const nextId = parent.children[idx + 1];
@@ -537,6 +565,7 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
       const declarations = componentRules(['inline{' + value + '}'])[0]?.values;
       declarations?.forEach((v, key) => this.setStyle(element, key, v));
     }
+    if (name === 'class') element.setProperty('class', value);
     element.setProperty(`attr:${name}`, value);
     this.recordMutation({
       kind: 'SetProperty',
@@ -549,6 +578,7 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
 
   removeAttribute(el: any, name: string, namespace?: string): void {
     const element = this.asElement(el);
+    if (name === 'class') element.removeProperty('class');
     element.removeProperty(`attr:${name}`);
     this.recordMutation({
       kind: 'SetProperty',
@@ -607,6 +637,7 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
     inline.add(key);
     this.inline.set(element, inline);
     element.setStyle(key, canonical);
+    if (isDirectional(key)) { this.direction.enabled = this.direction.dirty = true; return; }
     this.recordMutation({
       kind: 'SetStyle',
       id: element.id,
@@ -622,6 +653,7 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
     this.inline.get(element)?.delete(key);
     this.applied.get(element)?.delete(key);
     element.removeStyle(key);
+    if (isDirectional(key)) { this.direction.enabled = this.direction.dirty = true; return; }
     this.recordMutation({
       kind: 'SetStyle',
       id: element.id,
@@ -673,7 +705,15 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
     }
 
     const listenerId = this.nextListenerId++;
-    this.listeners.set(listenerId, callback);
+    const formEvent = element && ['input', 'change', 'blur', 'focus'].includes(eventName);
+    this.listeners.set(listenerId, formEvent && element ? event => {
+      // Android has already applied the edit. Update the shadow value without
+      // sending a SetProperty back to EditText and disturbing the cursor.
+      const target = event?.target;
+      if (typeof target?.value === 'string') element.setProperty('value', target.value);
+      if (typeof target?.checked === 'boolean') element.setProperty('checked', target.checked);
+      return callback(event);
+    } : callback);
     const nodeKey = `${element ? element.id : 0}:${eventName}`;
     let indexed = this.listenerIndex.get(nodeKey);
     if (!indexed) {
@@ -732,7 +772,7 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
   dispatchNativeEvent(nodeId: number, eventName: string, event: any): boolean {
     const ids = this.listenerIndex.get(`${nodeId}:${eventName}`);
     if (!ids || ids.size === 0) return false;
-    for (const id of ids) {
+    for (const id of [...ids]) {
       this.dispatchEvent(id, event);
     }
     return true;
@@ -746,12 +786,24 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
       this.recordMutation({ kind: 'RemoveChild', parentId: parent.id, childId: node.id });
       this.maybeFlush();
     }
+    // Angular can destroy a projected parent before its child views.
+    if (node.parentId === 0) this.rootElement.removeChildId(node.id);
+    for (const id of node.children) {
+      if (!this.registry.has(id)) continue;
+      const child = this.registry.get(id);
+      if (child.parentId === node.id) child.parentId = null;
+    }
+    unsubscribeElement(node);
     this.registry.remove(node.id);
     this.recordMutation({ kind: 'RemoveNode', id: node.id });
     this.maybeFlush();
   }
 
   /* ---------- internals ---------- */
+
+  private parentById(id: number): NativeElement {
+    return id === 0 ? this.rootElement : this.registry.get(id);
+  }
 
   private asElement(node: any): NativeElement {
     if (node === null || node === undefined) return this.rootElement;
@@ -763,6 +815,11 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
   }
 
   private recordMutation(mutation: Command): void {
+    if (mutation.kind === 'SetProperty' && ['dir', 'attr:dir'].includes(mutation.key)) {
+      this.direction.enabled = this.direction.dirty = true;
+    }
+    if (this.direction.enabled && (mutation.kind === 'InsertChild' || mutation.kind === 'RemoveChild' ||
+        (mutation.kind === 'SetStyle' && /^(margin|padding)/.test(mutation.key)))) this.direction.dirty = true;
     this.mutations.push(mutation);
   }
 
@@ -804,6 +861,12 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
       const next = resolveStyles(rules ?? [], tag, classes, this.viewport);
       for (const key of new Set([...(previous?.keys() ?? []), ...next.keys()])) {
         if (this.inline.get(el)?.has(key) || previous?.get(key) === next.get(key)) continue;
+        if (isDirectional(key)) {
+          this.direction.enabled = this.direction.dirty = true;
+          if (next.has(key)) el.setStyle(key, next.get(key)!);
+          else el.removeStyle(key);
+          continue;
+        }
         const value = next.get(key) ?? getStyleProperty(key)!.initial;
         el.setStyle(key, value);
         this.recordMutation({ kind: 'SetStyle', id: el.id, key, value });
@@ -821,6 +884,8 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
       this.applyComponentStyles();
       this.styleDirty = false;
     }
+    this.direction.apply(this.registry, (id, key, value) =>
+      this.mutations.push({ kind: 'SetStyle', id, key, value }));
     if (this.mutations.length === 0 || !this.flush) return;
     const batch = createBatch(this.frameId++, Date.now(), this.mutations);
     const json = encodeBatch(batch);
@@ -849,17 +914,36 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
 export class AngNativeRendererFactory2 implements RendererFactory2 {
   private readonly renderer: AngNativeRenderer;
 
+  private readonly componentRenderer: Renderer2;
+
   constructor(options: AngNativeRendererOptions = {}) {
     this.renderer = new AngNativeRenderer(options);
+    // Angular destroys the component renderer when a row disappears. The
+    // shared native tree belongs to the factory and must outlive each row.
+    const bound = new Map<PropertyKey, Function>();
+    this.componentRenderer = new Proxy(this.renderer, {
+      get(target, key) {
+        if (key === 'destroy') return () => {};
+        const value = Reflect.get(target, key, target);
+        if (typeof value !== 'function') return value;
+        if (!bound.has(key)) bound.set(key, value.bind(target));
+        return bound.get(key);
+      },
+    });
   }
 
   createRenderer(
     hostElement: any,
     type: RendererType2 | null,
   ): Renderer2 {
-    if (type) this.renderer.scope(hostElement, type.styles ?? []);
+    if (type) {
+      this.renderer.scope(hostElement, type.styles ?? []);
+      return this.componentRenderer;
+    }
     return this.renderer;
   }
+
+  ngOnDestroy(): void { this.renderer.destroy(); }
 
   begin(): void {
     // No-op: native rendering batches per tick, not per element.

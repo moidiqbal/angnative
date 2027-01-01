@@ -1,3 +1,48 @@
+Active milestone v0.25.0 | Styling and layout
+See docs/ROADMAP-0.25-0.30.md for the release backlog and verification criteria.
+v0.24.0 compatibility preview | 621 tests and 20 Node probes passed.
+
+ANGNATIVE v0.24.0 | Angular application compatibility | Started 2026-12-31
+Released v0.23.0 Microfrontends (871a63d). Earlier task snapshots follow below.
+Goal: run the same Angular feature components on web and Android without
+rewriting templates or component logic. Track every host adapter and exception.
+
+[x] 24-01 CDK AutofillMonitor renderer probe. CDK 22.3.6 receives ElementRef,
+    updates classes, suppresses duplicate events and tears down the subscription.
+    Run after pnpm build:packages with the following commands
+    npm install --prefix dist/compat-tools --ignore-scripts --legacy-peer-deps @angular/cdk@22.3.6
+    node scripts/verify-compat-cdk.mjs
+    Scope: Node, synthetic animation events, simulated platform and style loader.
+    Device autofill remains unverified.
+[~] 24-02 DOM facade. Cover document and ElementRef selectors, creation, hierarchy,
+    classList, inline styles, event removal, focus and layout measurements.
+    Verify cleanup after route destruction and isolate federation roots.
+    Direct target event cleanup and document teardown covered by renderer.spec.ts.
+[~] 24-03 Forms. Run unchanged reactive and ngModel fixtures with validation,
+    touched/dirty state, disabled controls, reset, submit and native keyboard.
+    node scripts/verify-compat-forms.mjs exercises manually connected FormControl
+    and DefaultValueAccessor. JIT templates verified via node scripts/verify-compat-compiled.mjs
+    and node scripts/verify-compat-ng-model.mjs. Node uses a stub DOCUMENT and
+    simulated input events. Device keyboard, submit and AOT verification remain open.
+[ ] 24-04 CSS. Compare Flexbox, responsive breakpoints and RTL in both renderers.
+    Verify resize and mutation observers fire once and stop on disconnect.
+[~] 24-05 Router and CDK overlays. Test navigation, scoped DI, dialog placement,
+    back dismissal, focus restoration and no orphan views after ten cycles.
+[~] 24-06 Material, PrimeNG and NG-ZORRO. Mount real inputs, dropdowns, dialogs
+    and tables per library. Record dependency versions and failures separately.
+    Node probes include Signal Forms, Material checkbox and dialog service.
+    Run node scripts/check-native-compat.mjs after building core and installing the
+    isolated UI dependencies. Physical rendering, keyboard and focus still pending.
+[~] 24-07 Migration scanner. Report unsupported APIs with file and line, adapter
+    requirements and remediation. Test known supported and unsupported examples.
+    node scripts/compat/scan.mjs --json apps/demo-app/src
+    pnpm exec vitest run scripts/compat/scan.test.mjs
+    Syntax-only heuristic. Alias tracking is file-wide. Review findings manually.
+[ ] 24-08 Release gate. Run login, dashboard, editable table and dialog flows on
+    browser, Android emulator and physical device. Verify identical component
+    sources, no WebView, no unexplained errors and a passing regression suite.
+    Publish compatibility matrix, reproduction steps and remaining limitations.
+
 ================================================================================
 ANGNATIVE — TASKLIST (2026-11-30)
 Current release: v0.11.0 tag + GitHub Release (pushed); master @ f76c91f; Phase 0.11 complete, device a11y/foldable probe still deferred

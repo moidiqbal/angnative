@@ -5,6 +5,7 @@ import {
 } from './scripts/angular-linker-plugin.mjs';
 
 export default defineConfig({
+  resolve: { extensions: ['.ts', '.tsx', '.mjs', '.js', '.jsx', '.json'] },
   plugins: [angularLinkerVitePlugin()],
   test: {
     // tsc -b emits compiled copies of *.spec.ts into package dist folders.
