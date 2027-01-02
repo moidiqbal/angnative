@@ -3,6 +3,7 @@
   "version": "0.30.0",
   "private": false,
   "type": "module",
+  "sideEffects": false,
   "license": "MIT",
   "description": "AngNative built-in native components (<na-view>, <na-text>, <na-button>, <na-pressable>, <na-text-input>)",
   "main": "dist/index.js",

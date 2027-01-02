@@ -3,6 +3,7 @@
   "version": "0.30.0",
   "private": false,
   "type": "module",
+  "sideEffects": false,
   "license": "MIT",
   "description": "AngNative custom Angular RendererFactory2 / Renderer2 for native (non-DOM) rendering",
   "main": "dist/index.js",

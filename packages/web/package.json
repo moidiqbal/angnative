@@ -3,6 +3,7 @@
   "version": "0.30.0",
   "private": false,
   "type": "module",
+  "sideEffects": false,
   "license": "MIT",
   "description": "AngNative web adapter — DOM PlatformOp backend, Renderer2 factory and browser bootstrap",
   "main": "dist/index.js",

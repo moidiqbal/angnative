@@ -3,6 +3,7 @@
   "version": "0.30.0",
   "private": false,
   "type": "module",
+  "sideEffects": false,
   "license": "MIT",
   "description": "AngNative element contracts, CSS-subset style table, and the versioned TS↔Rust command protocol",
   "main": "dist/index.js",

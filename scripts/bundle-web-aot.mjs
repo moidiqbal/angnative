@@ -37,6 +37,77 @@ for (const name of ['app.component.js', 'counter.component.js']) {
 
 mkdirSync(outDir, { recursive: true });
 
+/**
+ * The renderer only reads `ELEMENT_TAGS`, `isKnownElement`, and each
+ * contract's `defaultStyles`. The full element contract module carries
+ * metadata for all 304 components (capabilities, accessibility, allowed
+ * children), which otherwise stays in the web demo bundle because the
+ * contract map is a runtime value. Project the compiled, single-source
+ * contract data down to the fields the renderer actually consumes.
+ */
+async function loadContractTables() {
+  const elementsPath = join(root, 'packages', 'contract', 'dist', 'elements.js');
+  const bundled = await build({
+    entryPoints: [elementsPath],
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    write: false,
+    logLevel: 'silent',
+  });
+  const source = bundled.outputFiles[0].text;
+  const moduleUrl = `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
+  const contractsModule = await import(moduleUrl);
+  const tables = {};
+  const presets = [];
+  const presetIndexes = new Map();
+  const defaults = {};
+  for (const [tag, contract] of contractsModule.ELEMENT_CONTRACTS) {
+    let index = presetIndexes.get(contract.defaultStyles);
+    if (index === undefined) {
+      index = presets.length;
+      presets.push(contract.defaultStyles);
+      presetIndexes.set(contract.defaultStyles, index);
+    }
+    defaults[tag] = index;
+  }
+  for (const [key, tag] of Object.entries(contractsModule.ELEMENT_TAGS)) {
+    tables[key] = tag;
+  }
+  return [
+    `export const ELEMENT_TAGS = ${JSON.stringify(tables)};`,
+    `const presets = ${JSON.stringify(presets)};`,
+    `const defaults = ${JSON.stringify(defaults)};`,
+    'export function getContract(tag) {',
+    '  if (!Object.prototype.hasOwnProperty.call(defaults, tag)) return undefined;',
+    '  return { tag, defaultStyles: presets[defaults[tag]] };',
+    '}',
+    'export function isKnownElement(tag) {',
+    '  return Object.prototype.hasOwnProperty.call(defaults, tag);',
+    '}',
+  ].join('\n');
+}
+
+function webElementsRuntimePlugin(runtimeSource) {
+  const namespace = 'angnative-elements-runtime';
+  const rendererImport = /(?:^|[\\/])packages[\\/](?:core|web)[\\/]dist[\\/].*\.js$/i;
+
+  return {
+    name: 'angnative-web-elements-runtime',
+    setup(buildApi) {
+      buildApi.onResolve({ filter: /^@angnative\/contract\/elements$/ }, (args) => {
+        if (!rendererImport.test(args.importer)) return null;
+        return { path: 'angnative-elements-runtime', namespace };
+      });
+      buildApi.onLoad({ filter: /.*/, namespace }, () => ({
+        contents: runtimeSource,
+        loader: 'js',
+      }));
+    },
+  };
+}
+
+const elementsRuntimeSource = await loadContractTables();
 const result = await build({
   entryPoints: [entry],
   outfile,
@@ -49,7 +120,7 @@ const result = await build({
   metafile: true,
   logLevel: 'info',
   // Angular packages ship partial declarations; link them instead of loading JIT.
-  plugins: [angularLinkerEsbuildPlugin()],
+  plugins: [angularLinkerEsbuildPlugin(), webElementsRuntimePlugin(elementsRuntimeSource)],
   // The workspace link for @angnative/web lives under apps/demo-app, while the
   // compiled entry lives under dist/aot/web. Alias explicitly so the AOT
   // bundle resolves the same package the source entry used.
