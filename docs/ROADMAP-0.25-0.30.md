@@ -1,6 +1,12 @@
 # AngNative delivery plan through v0.30.0
 
-The v0.24.0 baseline is a compatibility preview. These are planned milestones.
+The public release after v0.24.0 is **v0.30.0** (Angular compatibility and
+native runtime preview). Versions v0.25.0 through v0.29.0 identify internal
+milestones only. Features were integrated and tested separately on the shared
+branch, then verified together for v0.30.0. See the
+[feature validation report](FEATURE-VALIDATION.md) and
+[release notes](../RELEASE-v0.30.0.md). Unchecked items below remain open
+preview limits and unfinished work.
 Each unchecked item is open. Link the implementation, command, platform and
 result before checking it off. A draft or review alone does not close an item.
 Work on independent items can continue when a device, provider or build is unavailable.
@@ -8,8 +14,8 @@ Work on independent items can continue when a device, provider or build is unava
 ## v0.25.0 — Styling and layout
 
 - [ ] 25-01 Parse compound selectors and child/descendant relationships. Reject unsupported selectors with file and line diagnostics.
-- [ ] 25-02 Resolve specificity, source order, important declarations and inline overrides. Restore the previous winner when a class disappears.
-- [ ] 25-03 Inherit custom properties and resolve var fallbacks. Detect cycles without hanging.
+- [x] [25-02](FEATURE-VALIDATION.md#feature-evidence) Resolve specificity, source order, important declarations and inline overrides. Restore the previous winner when a class disappears.
+- [x] [25-03](FEATURE-VALIDATION.md#feature-evidence) Inherit custom properties and resolve var fallbacks. Detect cycles without hanging.
 - [ ] 25-04 Recompute min/max media rules on width, orientation and font-scale changes. Check exact boundaries.
 - [ ] 25-05 Compile a Tailwind v4 fixture at build time. Compare spacing, sizing, colours and typography with expected native values.
 - [ ] 25-06 Gate android, ios, dark, focus and hover variants by host state. Unsupported variants must warn without leaking styles.
@@ -53,7 +59,7 @@ Work on independent items can continue when a device, provider or build is unava
 - [ ] 29-02 Provide Testing Library helpers for role, label, events and async queries on the fake backend. Include a starter test.
 - [ ] 29-03 Add Maestro flows for login, validation, navigation, dropdowns, RTL and back. Capture failure screenshots.
 - [ ] 29-04 Ship AGENTS.md in generated apps and publish llms.txt with tested examples and supported APIs.
-- [ ] 29-05 Expose the migration scanner through the CLI with JSON output, locations and a configurable CI failure threshold.
+- [x] [29-05](FEATURE-VALIDATION.md#feature-evidence) Expose the migration scanner through the CLI with JSON output, locations and a configurable CI failure threshold.
 - [ ] 29-06 Add inspector views for the native tree, layout bounds, event lifecycle and warnings. Redact input values by default.
 - [ ] 29-07 Smoke-test project creation, development, reload and packaging from a clean directory.
 
@@ -70,6 +76,6 @@ Work on independent items can continue when a device, provider or build is unava
 
 ## Carryover from v0.24.0
 
-- [ ] Review the remaining 19 candidate tests and record failures separately. Include nested and cross-field forms, Material, PrimeNG, NG-ZORRO, CSS, DOM and RTL.
+- [ ] Resolve the remaining compatibility drafts from the original 19. All 14 renderer probes now pass. Five isolated CSS, DOM and RTL drafts remain under review in the [feature report](FEATURE-VALIDATION.md).
 - [ ] Add Angular AOT and Android evidence for renderer-only probes. Keep synthetic events and actual device interactions distinct.
 - [ ] Run package builds, the full regression suite and the compatibility runner for each release. Document any skipped platform checks.

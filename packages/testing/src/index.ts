@@ -57,3 +57,13 @@ export {
   MutantSetPropertyNullKeeps,
   ALL_MUTANTS,
 } from './mutant-backend';
+export {
+  MAESTRO_AREAS,
+  renderMaestroFlow,
+  validateMaestroFlows,
+  type MaestroArea,
+  type MaestroFlow,
+  type MaestroFlowIssue,
+  type MaestroSelector,
+  type MaestroStep,
+} from './maestro-flows';

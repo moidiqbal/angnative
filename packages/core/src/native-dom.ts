@@ -4,6 +4,7 @@ type Frame = { node_id: number; x: number; y: number; width: number; height: num
 type Rect = Omit<Frame, 'node_id'>;
 
 export interface NativeAccess {
+  children(el: NativeElement): NativeElement[];
   property(el: NativeElement, key: string, value: string | boolean): void;
   listen(el: NativeElement, type: string, callback: (event: any) => void): () => void;
   attribute(el: NativeElement, key: string, value: string | null): void;

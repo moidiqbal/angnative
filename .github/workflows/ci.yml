@@ -384,6 +384,14 @@ jobs:
       - name: Verify FFI declarations (JNI / Swift / C header)
         run: python3 scripts/check-ffi-declarations.py
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android NDK
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install "ndk;27.2.12479018"
+
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@master
         with:

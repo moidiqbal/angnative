@@ -1,8 +1,9 @@
 {
   "name": "@angnative/contract",
-  "version": "0.24.0",
+  "version": "0.30.0",
   "private": false,
   "type": "module",
+  "sideEffects": false,
   "license": "MIT",
   "description": "AngNative element contracts, CSS-subset style table, and the versioned TS↔Rust command protocol",
   "main": "dist/index.js",
@@ -37,8 +38,9 @@
       "default": "./dist/tokens.js"
     }
   },
-  "files": ["dist/**"],
+  "files": ["dist/**", "!dist/**/*.spec.*", "!dist/**/*.test.*"],
   "scripts": {
+    "prepack": "node ../../scripts/prepare-package-esm.mjs",
     "build": "node ../../scripts/tsc7.mjs -b",
     "test": "vitest run"
   },

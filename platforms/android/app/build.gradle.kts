@@ -18,8 +18,8 @@ android {
     applicationId = "com.angnative.app"
     minSdk = 24
     targetSdk = 34
-    versionCode = 1
-    versionName = "0.1.0"
+    versionCode = 3000
+    versionName = "0.30.0"
 
     // Device-side runtime-bridge tests (thread affinity, main-looper callbacks,
     // real AOT bundle boot). The Rust release profile uses panic="abort", so
@@ -46,7 +46,7 @@ android {
       isMinifyEnabled = false
       isShrinkResources = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      signingConfig = signingConfigs.getByName("debug")
+      // Release artifacts stay unsigned unless the distributor supplies signing credentials.
     }
     debug {
       isDebuggable = true

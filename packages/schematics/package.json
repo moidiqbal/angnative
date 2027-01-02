@@ -1,6 +1,6 @@
 {
   "name": "@angnative/schematics",
-  "version": "0.24.0",
+  "version": "0.30.0",
   "private": false,
   "type": "module",
   "license": "MIT",

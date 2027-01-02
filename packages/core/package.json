@@ -1,8 +1,9 @@
 {
   "name": "@angnative/core",
-  "version": "0.24.0",
+  "version": "0.30.0",
   "private": false,
   "type": "module",
+  "sideEffects": false,
   "license": "MIT",
   "description": "AngNative custom Angular RendererFactory2 / Renderer2 for native (non-DOM) rendering",
   "main": "dist/index.js",
@@ -21,8 +22,9 @@
       "default": "./dist/renderer.js"
     }
   },
-  "files": ["dist/**"],
+  "files": ["dist/**", "!dist/**/*.spec.*", "!dist/**/*.test.*"],
   "scripts": {
+    "prepack": "node ../../scripts/prepare-package-esm.mjs",
     "build": "node ../../scripts/tsc7.mjs -b",
     "test": "vitest run"
   },

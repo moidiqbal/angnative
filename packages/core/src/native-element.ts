@@ -47,6 +47,23 @@ export function unsubscribeElement(el: NativeElement) {
 }
 
 export class NativeElement {
+  readonly COMMENT_NODE = 8;
+  /** Snapshot of direct children, including text and comments, in native order. */
+  get childNodes(): NativeElement[] { return access.get(this)?.children(this) ?? []; }
+  contains(node: unknown): boolean {
+    if (node === this) return true;
+    if (!(node instanceof NativeElement)) return false;
+    const pending = this.childNodes;
+    const seen = new Set<NativeElement>([this]);
+    while (pending.length) {
+      const child = pending.pop()!;
+      if (child === node) return true;
+      if (seen.has(child)) continue;
+      seen.add(child);
+      pending.push(...child.childNodes);
+    }
+    return false;
+  }
   // Target-only native events. Capture and bubbling require host propagation.
   addEventListener(type: string, handler: Handler | null, options?: boolean | { once?: boolean }) {
     const bridge = access.get(this);
@@ -153,7 +170,24 @@ export class NativeElement {
    * authoritative for the native tree; this object has no closures or cycles.
    */
   readonly style: Record<string, string>;
-  textContent: string | null;
+  private ownText: string | null = null;
+  get textContent(): string | null {
+    if (this.ownText !== null || this.children.length === 0 || !access.has(this)) return this.ownText;
+    // Angular Material reads projected text through an enclosing span.
+    // Walk the current tree so updates, moves and removals are visible immediately.
+    const pending = this.childNodes.reverse();
+    const seen = new Set<NativeElement>([this]);
+    let text = '';
+    while (pending.length) {
+      const child = pending.pop()!;
+      if (child.nodeType === this.COMMENT_NODE || seen.has(child)) continue;
+      seen.add(child);
+      if (child.ownText !== null) text += child.ownText;
+      else pending.push(...child.childNodes.reverse());
+    }
+    return text;
+  }
+  set textContent(value: string | null) { this.ownText = value; }
   /** Numeric animation host id set by the renderer that created this node. */
   animationHostId: number;
   /** Native CSS engine node id (for layout integration). */
@@ -172,7 +206,6 @@ export class NativeElement {
     this.properties = new Map();
     this.styles = new Map();
     this.style = {};
-    this.textContent = null;
     this._naNodeId = undefined;
   }
 
@@ -212,10 +245,15 @@ export class NativeElement {
 
   setProperty(key: string, value: unknown): void {
     this.properties.set(key, value);
+    // Reflect [id] and [attr.id] without changing the numeric native node handle.
+    if (key === 'id') this.properties.set('attr:id', value);
+    if (key === 'attr:id') this.properties.set('id', value);
   }
 
   removeProperty(key: string): void {
     this.properties.delete(key);
+    if (key === 'id') this.properties.delete('attr:id');
+    if (key === 'attr:id') this.properties.delete('id');
   }
 
   addChild(childId: NodeId): void {

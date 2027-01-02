@@ -44,9 +44,10 @@ const GROUPS = [
     entries: [
       ['architecture', 'Architecture blueprint', 'docs/ARCHITECTURE.md', 'current', 'Host engine, renderer, platform shells.'],
       ['adr-0001', 'ADR 0001 — Taffy layout adapter', 'docs/adr/0001-taffy-0151-layout-adapter.md', 'decision record', 'Historical adapter decision; version numbers reflect their date.'],
-      ['adr-0002', 'ADR 0002 — zero WebView showcases', 'docs/adr/0002-zero-webview-showcases.md', 'decision record', 'DOM/CSS libraries are design references, never bundled.'],
-      ['adr-0003', 'ADR 0003 — native reimplementation labelling', 'docs/adr/0003-native-reimplementation-labelling.md', 'decision record', 'ecosystem-core is the only Angular-driven shell; 9 stay imperative.'],
-      ['adr-0004', 'ADR 0004 — shared native UI core', 'docs/adr/0004-shared-native-ui-core.md', 'decision record', 'One factory, eight callbacks, pluggable viewCreator.'],
+      ['adr-0002', 'ADR 0002 — Taffy 0.16 upgrade', 'docs/adr/0002-taffy-016-upgrade.md', 'decision record', 'Layout engine upgrade and verification.'],
+      ['adr-0003', 'ADR 0003 — zero WebView showcases', 'docs/adr/0003-zero-webview-showcases.md', 'decision record', 'DOM/CSS libraries are design references, never bundled.'],
+      ['adr-0004', 'ADR 0004 — native reimplementation labelling', 'docs/adr/0004-native-reimplementation-labelling.md', 'decision record', 'ecosystem-core is the only Angular-driven shell; 9 stay imperative.'],
+      ['adr-0005', 'ADR 0005 — shared native UI core', 'docs/adr/0005-shared-native-ui-core.md', 'decision record', 'One factory, eight callbacks, pluggable viewCreator.'],
     ],
   },
   {

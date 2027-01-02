@@ -117,7 +117,8 @@ export class EChartsComponent implements OnInit, OnDestroy {
       };
 
       // Create native chart instance
-      this.nativeInstance = await createNativeEChartsChart(container, this.options, config);
+      // In AngNative the template host is a NativeElement; in a browser it is an HTMLDivElement.
+      this.nativeInstance = await createNativeEChartsChart(container as unknown as NativeElement, this.options, config);
       
       // Create wrapper instance that conforms to EChartsInstance interface
       const wrapperInstance = this.createWrapperInstance();

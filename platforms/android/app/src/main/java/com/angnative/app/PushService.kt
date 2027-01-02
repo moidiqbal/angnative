@@ -17,7 +17,7 @@ class PushService : FirebaseMessagingService() {
   override fun onMessageReceived(message: RemoteMessage) {
     emit(JSONObject().put("type", "notificationReceived").put("id", message.messageId)
       .put("title", message.notification?.title).put("body", message.notification?.body)
-      .put("data", JSONObject(message.data)))
+      .put("data", JSONObject(message.data as Map<*, *>)))
   }
 
   companion object {

@@ -6,7 +6,8 @@
 
 import { main } from './commands.js';
 
-main(process.argv).then((code) => process.exit(code)).catch((err) => {
+// Let stdout drain before exiting, especially for large JSON scan reports.
+main(process.argv).then((code) => { process.exitCode = code; }).catch((err) => {
   console.error('fatal:', err instanceof Error ? err.message : String(err));
-  process.exit(1);
+  process.exitCode = 1;
 });
