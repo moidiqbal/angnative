@@ -87,22 +87,29 @@
     },
     {
       "id": "adr-0002",
-      "title": "ADR 0002 — zero WebView showcases",
-      "path": "docs/adr/0002-zero-webview-showcases.md",
+      "title": "ADR 0002 — Taffy 0.16 upgrade",
+      "path": "docs/adr/0002-taffy-016-upgrade.md",
+      "label": "decision record",
+      "note": "Layout engine upgrade and verification."
+    },
+    {
+      "id": "adr-0003",
+      "title": "ADR 0003 — zero WebView showcases",
+      "path": "docs/adr/0003-zero-webview-showcases.md",
       "label": "decision record",
       "note": "DOM/CSS libraries are design references, never bundled."
     },
     {
-      "id": "adr-0003",
-      "title": "ADR 0003 — native reimplementation labelling",
-      "path": "docs/adr/0003-native-reimplementation-labelling.md",
+      "id": "adr-0004",
+      "title": "ADR 0004 — native reimplementation labelling",
+      "path": "docs/adr/0004-native-reimplementation-labelling.md",
       "label": "decision record",
       "note": "ecosystem-core is the only Angular-driven shell; 9 stay imperative."
     },
     {
-      "id": "adr-0004",
-      "title": "ADR 0004 — shared native UI core",
-      "path": "docs/adr/0004-shared-native-ui-core.md",
+      "id": "adr-0005",
+      "title": "ADR 0005 — shared native UI core",
+      "path": "docs/adr/0005-shared-native-ui-core.md",
       "label": "decision record",
       "note": "One factory, eight callbacks, pluggable viewCreator."
     },

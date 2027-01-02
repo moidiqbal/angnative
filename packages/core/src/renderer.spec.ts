@@ -1,4 +1,5 @@
 import { NativeTree } from './native-dom';
+import { RendererStyleFlags2 } from '@angular/core';
 import { beforeEach, describe, it, expect } from 'vitest';
 import {
   AngNativeRenderer,
@@ -174,6 +175,92 @@ describe('Angular template compatibility', () => {
     expect(nested.styles.get('gap')).toBe('0px');
   });
 
+  it('recomputes custom properties after moving a child, resizing and removing inline declarations', () => {
+    const renderer = new AngNativeRenderer();
+    const host = renderer.createElement('demo-root');
+    const child = renderer.createElement('span');
+    const panel = renderer.createElement(host, 'section');
+    const other = renderer.createElement(host, 'article');
+    renderer.scope(host, [
+      'section { --space: 4px } @media (max-width: 600px) { section { --space: 8px } }',
+      'span { gap: var(--space, 2px) }',
+    ]);
+    renderer.appendChild(panel, child);
+    renderer.resize(800);
+    expect(child.styles.get('gap')).toBe('4px');
+    renderer.resize(500);
+    expect(child.styles.get('gap')).toBe('8px');
+    renderer.setStyle(panel, '--space', '6px');
+    renderer.flushBatch();
+    expect(child.styles.get('gap')).toBe('6px');
+    renderer.removeStyle(panel, '--space');
+    renderer.flushBatch();
+    expect(child.styles.get('gap')).toBe('8px');
+    renderer.appendChild(other, child);
+    renderer.flushBatch();
+    expect(child.styles.get('gap')).toBe('2px');
+  });
+
+  it('propagates inline variables through unstyled ancestors and nested component scopes', () => {
+    const renderer = new AngNativeRenderer();
+    const host = renderer.selectRootElement('demo-root');
+    const nested = renderer.createElement(host, 'nested-root');
+    const child = renderer.createElement(nested, 'span');
+    renderer.scope(nested, ['span { gap: var(--spacing, 3px) }']);
+    renderer.setAttribute(host, 'style', '--spacing: 5px');
+    renderer.setStyle(child, 'padding', 'var(--spacing, 1px)');
+    renderer.flushBatch();
+    expect(child.styles.get('gap')).toBe('5px');
+    expect(child.styles.get('padding')).toBe('5px');
+    expect(host.styles.has('--spacing')).toBe(false);
+    renderer.removeAttribute(host, 'style');
+    renderer.flushBatch();
+    expect(child.styles.get('gap')).toBe('3px');
+    expect(child.styles.get('padding')).toBe('1px');
+  });
+
+  it('restores inline and stylesheet winners as importance and classes change', () => {
+    const renderer = new AngNativeRenderer();
+    const host = renderer.createElement('demo-root');
+    const row = renderer.createElement(host, 'section');
+    renderer.scope(host, ['section { gap: 1px } .active { gap: 2px !important }']);
+    renderer.addClass(row, 'active');
+    renderer.setStyle(row, 'gap', '3px');
+    renderer.flushBatch();
+    expect(row.styles.get('gap')).toBe('2px');
+    renderer.setStyle(row, 'gap', '4px', RendererStyleFlags2.Important);
+    renderer.flushBatch();
+    expect(row.styles.get('gap')).toBe('4px');
+    renderer.setStyle(row, 'gap', '5px');
+    renderer.flushBatch();
+    expect(row.styles.get('gap')).toBe('2px');
+    renderer.removeClass(row, 'active');
+    renderer.flushBatch();
+    expect(row.styles.get('gap')).toBe('5px');
+    renderer.removeStyle(row, 'gap');
+    renderer.flushBatch();
+    expect(row.styles.get('gap')).toBe('1px');
+  });
+
+  it('replaces style attributes and recomputes priorities on resize and removal', () => {
+    const renderer = new AngNativeRenderer();
+    const host = renderer.createElement('demo-root');
+    const row = renderer.createElement(host, 'section');
+    renderer.scope(host, ['section { gap: 1px } @media (max-width: 600px) { section { gap: 2px !important } }']);
+    renderer.setAttribute(row, 'style', 'gap: 3px !important; gap: 4px; padding: 8px');
+    renderer.resize(400);
+    expect(row.styles.get('gap')).toBe('3px');
+    renderer.setAttribute(row, 'style', 'gap: 5px;');
+    renderer.flushBatch();
+    expect(row.styles.get('gap')).toBe('2px');
+    expect(row.styles.get('padding')).toBe('0px');
+    renderer.resize(800);
+    expect(row.styles.get('gap')).toBe('5px');
+    renderer.removeAttribute(row, 'style');
+    renderer.flushBatch();
+    expect(row.styles.get('gap')).toBe('1px');
+  });
+
   it('scopes responsive component styles and preserves inline bindings', () => {
     const renderer = new AngNativeRenderer();
     const host = renderer.createElement('demo-root');
@@ -272,6 +359,29 @@ describe('AngNativeRenderer mutation batching', () => {
     renderer.flushBatch();
     return JSON.parse(flushes[flushes.length - 1]!);
   }
+
+  it('sends explicit column layout to the host even when the shadow default is column', () => {
+    const host = renderer.createElement('finance-root');
+    const section = renderer.createElement(host, 'section');
+    renderer.scope(host, ['section { flex-direction: column; gap: 8px }']);
+    const commands = lastBatch().commands;
+    expect(commands).toContainEqual({ kind: 'SetStyle', id: section.id, key: 'flexDirection', value: 'column' });
+    expect(commands).toContainEqual({ kind: 'SetStyle', id: section.id, key: 'gap', value: '8px' });
+  });
+
+  it('keeps a masked inline update off the host until the important class is removed', () => {
+    const host = renderer.createElement('demo-root');
+    const row = renderer.createElement(host, 'section');
+    renderer.scope(host, ['.compact { gap: 2px !important }']);
+    renderer.addClass(row, 'compact');
+    renderer.flushBatch();
+    renderer.setStyle(row, 'gap', '9px');
+    renderer.flushBatch();
+    expect(flushes).toHaveLength(1);
+    renderer.removeClass(row, 'compact');
+    const styles = lastBatch().commands.filter((cmd: any) => cmd.kind === 'SetStyle');
+    expect(styles).toEqual([{ kind: 'SetStyle', id: row.id, key: 'gap', value: '9px' }]);
+  });
 
   it('emits CreateNode + InsertChild on createElement with parent', () => {
     const root = renderer.createElement(null, 'na-view');

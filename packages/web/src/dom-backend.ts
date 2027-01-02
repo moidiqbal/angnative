@@ -66,6 +66,7 @@ interface ListenerRecord {
   readonly target: EventTarget;
   readonly type: string;
   readonly fn: EventListener;
+  readonly callback: (event: any) => boolean | void;
   readonly options?: boolean | AddEventListenerOptions;
 }
 
@@ -121,7 +122,7 @@ export class DomBackend {
     };
     target.addEventListener(type, listener, options);
     const existing = this.listeners.get(id) ?? [];
-    existing.push({ target, type, fn: listener, options });
+    existing.push({ target, type, fn: listener, callback: fn, options });
     this.listeners.set(id, existing);
   }
 
@@ -131,7 +132,7 @@ export class DomBackend {
     if (!records) return;
     const kept: ListenerRecord[] = [];
     for (const record of records) {
-      if (record.type === type) {
+      if (record.type === type && record.callback === fn) {
         record.target.removeEventListener(type, record.fn, record.options);
       } else {
         kept.push(record);
@@ -139,9 +140,6 @@ export class DomBackend {
     }
     if (kept.length === 0) this.listeners.delete(id);
     else this.listeners.set(id, kept);
-    // The `fn` parameter is intentionally accepted for Renderer2 symmetry;
-    // listeners are tracked per (node, event type) by the renderer callback id.
-    void fn;
   }
 
   /** Remove every listener registered for a node (called on Destroy). */

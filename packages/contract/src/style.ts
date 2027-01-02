@@ -370,6 +370,21 @@ export const PROPERTY_TABLE: ReadonlyMap<string, StyleProperty> = new Map([
 
   // --- effect ---
   [
+    'transform',
+    {
+      name: 'transform', category: 'effect', appliesTo: 'all', inherits: false, initial: 'none',
+      parse(value) {
+        const input = value.trim();
+        if (input === 'none') return input;
+        const match = /^scaleX\(\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)\s*\)$/i.exec(input);
+        if (!match || !Number.isFinite(Math.fround(Number(match[1])))) {
+          throw new Error('Expected none or a finite scaleX factor');
+        }
+        return 'scaleX(' + match[1] + ')';
+      },
+    },
+  ],
+  [
     'opacity',
     { name: 'opacity', category: 'effect', appliesTo: 'all', inherits: false, initial: '1', parse: parsePercentage01 },
   ],

@@ -1,45 +1,113 @@
 # Feature validation on 2 January 2027
 
-Target release **v0.30.0**. The last public release is v0.24.0.
+Target release **v0.30.0** (compatibility and native runtime preview). The
+previous public release is v0.24.0.
 The intermediate milestone numbers below group work for feature-level testing.
-
-The integration branch includes CSS selector and width handling, child-node snapshots and containment. Six new renderer probes exercise nested forms, cross-field validation, Material errors, lists and radio buttons, and PrimeNG multiline Arabic input. The run used Windows and Node with a native renderer and test hosts. No device results are implied.
 
 ## Shared build
 
-The core TypeScript build succeeded. Vitest passed 630 tests in 43 files. The separate Angular compatibility run passed 26 of 26 probes, including the six new probes. The HMR development fixture emitted a missing bootstrap export warning.
+Windows with Node 26.13.1 passed 689 Vitest tests across 47 files and all
+34 renderer probes. Rust passed 260 tests in two runs. The workspace run
+passed 241 and skipped 19 fixture-dependent tests. All 19 passed separately
+after generating the [QuickJS fixtures](evidence/QUICKJS-BYTECODE-LOADER.md).
+The renderer probes use synthetic events and test providers. A passing test
+covers its assertions only.
 
-After installing the compatibility dependencies listed in the v0.24.0 release, use these commands from the repository root.
+From a checkout with the [compatibility dependencies](../RELEASE-v0.30.0.md#upgrade-and-verify)
+installed, run these commands at the repository root.
 
 ~~~sh
-pnpm exec tsc -b packages/core
+pnpm run build:packages
 pnpm test
+cargo test --workspace
+# Generate the AOT bundles and bytecode fixtures linked above first.
+cargo test -p angnative-runtime-bridge -- --ignored
 node scripts/check-native-compat.mjs
 node scripts/check-native-compat.mjs form-nested forms-cross
-node scripts/check-native-compat.mjs mat-errors mat-list mat-radio
-node scripts/check-native-compat.mjs prime-area
+node scripts/check-native-compat.mjs mat-errors mat-list mat-radio mat-select mat-progress
+node scripts/check-native-compat.mjs prime-area prime-btn prime-check prime-toggle zorro-check zorro-radio zorro-switch
 ~~~
 
-The runner uses up to three isolated Node processes concurrently. A failed probe returns a nonzero exit code after the other probes finish.
+The runner uses up to three isolated Node processes concurrently. A failed
+probe returns a nonzero exit code after the other probes finish.
 
-## Draft inventory
+Package validation built packages, packed seven archives (`cli`, `common`,
+`contract`, `core`, `platform`, `testing`, `web`) with `pnpm pack`, extracted
+and verified every archive, then passed 23 public Node ESM import checks and a
+linked Angular consumer check without a compiler dependency. The remaining
+workspace packages have no equivalent archive-level result in this report.
 
-The snapshot covers 63 drafts. Five probes were already integrated and six were added here. Eight more failed against the renderer. The isolated run covers 44 draft IDs in 45 test files. Two packaging files share v28-06. The multi-window draft used the installed happy-dom environment in place of jsdom.
+## Feature evidence
 
-## Eight renderer probes held back
+| Milestone | Implementation and test command | Result on Windows and Node |
+| --- | --- | --- |
+| 25-02 and 25-03 | [Component styles](../packages/core/src/component-styles.ts) and [renderer](../packages/core/src/renderer.ts). Run `pnpm exec vitest run packages/core/src/component-styles.spec.ts packages/core/src/renderer.spec.ts` | Priority, source order, class removal, inline flags, inherited variables, nested fallback and cycles passed |
+| 29-05 | [Scanner](../packages/cli/src/scan.mjs). Run `pnpm exec vitest run packages/cli/src/scan.spec.ts scripts/compat/scan.test.mjs scripts/compat/scan-extra.test.mjs` | 83 passed. The built CLI scanned `apps/demo-app/src` (10 files, 0 findings) and exited 0; a fixture with direct `document.querySelector` and `.nativeElement` access returned two medium-risk findings and exited 1 with `--fail-on medium` |
+| Renderer probes | [Compatibility runner](../scripts/check-native-compat.mjs) | 34 passed, including 14 newly integrated probes across forms, Material, PrimeNG and NG-ZORRO |
 
-| Draft | First unresolved observation |
-| --- | --- |
-| mat-progress | Renderer rejected transform |
-| mat-select | Floating label association did not match the fixture |
-| prime-btn | Button text stayed at the initial value after the update |
-| prime-check | Checked class assertion failed |
-| prime-toggle | Input checked state did not follow the model |
-| zorro-check | Blur did not mark the control touched |
-| zorro-radio | Radio blur did not mark the control touched |
-| zorro-switch | Click did not toggle the model |
+## Android, runtime and release artifact verification
 
-These observations may involve test hosts, component versions or the renderer. Review each before changing runtime behavior.
+- **Federation:** Three browser checks passed: lazy loading, navigation, module
+  cache and offline remote recovery; independent upgrade, rollback and rejected
+  signature with the previous view retained; and Native Federation ESM remote
+  with a shared Angular singleton and remote DI.
+- **Android toolchain profiles:** The active `latest` profile (AGP 9.5.2,
+  Gradle 9.9.2, Kotlin built into AGP, JDK 25, compile SDK 36, build tools
+  37.0.0) and the `legacy` profile (AGP 8.2.0, Gradle 8.2, Kotlin 1.9.20,
+  JDK 17, compile SDK 34, build tools 34.0.0) both built the v0.30.0 shell.
+  The build script accepts `-Jdk` or `ANGNATIVE_JAVA_HOME` for JDK selection.
+- **Instrumentation:** On the Android 14 x86_64 emulator (`AngNative34`,
+  `emulator-5554`), the final debug and test APKs ran 25 instrumentation tests:
+  18 passed and 7 skipped. `FederationTest.switchesPackagedRemotesWithoutLeavingStaleContent`
+  passed. Skips were `LiveHmrTest.drawsEachReplacement` without an explicit HMR
+  endpoint and six `DeviceApiTest` cases: `biometricPrompt`,
+  `deniedCameraDoesNotInventACapture`, `localNotification`, `locationFix`,
+  `locationWatch` and `takePhoto`.
+- **Market Pulse:** UI dumps from the final debug APK show the English screen
+  (`MARKETPULSE · SPOT MARKETS`, `العربية` toggle) and the Arabic screen
+  (`ماركت بالس · السوق الفوري`, `English` toggle) with mirrored RTL bounds:
+  [English XML](evidence/marketpulse-v0.30.0-en.xml) and
+  [Arabic XML](evidence/marketpulse-v0.30.0-ar.xml).
+- **Live HMR:** A fresh Chrome run passed 10 of 10 measured saves at
+  790.9–988.3 ms save-to-DOM with local state preserved
+  ([browser result](evidence/hmr-browser-save-sse-dom-20270102-190000.json)).
+  On the final Android APKs, `LiveHmrTest` passed and ten saves reached the
+  Android draw log in one process, with version 12 replayed after reconnect
+  (`Last-Event-ID: 11`) in 1108 ms. The Android 1 s latency budget was missed on
+  the rerun: 979–1103 ms, median 1011 ms, 3 of 10 below one second, so
+  `verify-hmr-android.mjs` exited 1 with `passed: false`
+  ([Android result](evidence/hmr-android14-emulator-20270102.json)). The
+  threshold was not weakened; the historical 30 December run met the budget.
+  See [Android HMR evidence](evidence/HMR-ANDROID-20261230.md).
+- **Unsigned release APK:** The final `assembleRelease` artifact is 28,713,885
+  bytes, SHA-256
+  `B3B559B229755BDFF4F4215491FC382BE893445566F123410E5CC861FE3A10F6`,
+  `com.angnative.app` versionCode 3000, versionName 0.30.0, minSdk 24,
+  targetSdk 34, compileSdk 36. It contains `assets/angnative-bundle.js` and
+  `assets/market-pulse-bundle.js` and excludes `assets/federation.js`, which is
+  present only in debug builds. `apksigner verify` exited 1 with
+  `DOES NOT VERIFY` / `Missing META-INF/MANIFEST.MF`, as expected for an
+  unsigned APK. Signing with a distribution key remains required before store
+  distribution; a debug-signed APK is not a production artifact.
+- **Docs and CLI checks:** `pnpm run docs:portal`, `pnpm run check:links`
+  (4 sources) and `pnpm run check:toolchain` passed.
+
+## CSS regression checks
+
+The independent Qoder review identified three parser bugs. Tests in
+[component-styles.spec.ts](../packages/core/src/component-styles.spec.ts)
+now cover semicolons inside strings and URLs, literal quoted `var()` text
+and nested media rules that must retain both the outer and inner width
+limits. A separate renderer regression verifies that an explicit column
+layout reaches the host even when it equals the shadow tree's default.
+
+## Historical draft inventory
+
+The initial 63-draft snapshot included five previously integrated probes,
+14 new renderer probes and 44 isolated draft IDs. Eight of the 14 initially
+failed. All 14 now pass in the shared runner. The historical results below
+come from a different run with 45 files because v28-06 used two files.
+The multi-window draft used happy-dom in place of jsdom.
 
 ## Isolated draft results
 

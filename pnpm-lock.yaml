@@ -431,6 +431,9 @@ importers:
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
     devDependencies:
       '@angular/compiler-cli':
         specifier: 22.3.0

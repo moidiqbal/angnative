@@ -296,6 +296,12 @@ class NativeViewFactory(
       "fontWeight" -> if (view is TextView) {
         view.typeface = Typeface.defaultFromStyle(StyleCodec.parseFontWeight(value))
       }
+      "transform" -> {
+        if (value == "none") view.scaleX = 1f
+        else if (value.startsWith("scaleX(") && value.endsWith(")")) {
+          value.substring(7, value.length - 1).trim().toFloatOrNull()?.takeIf { it.isFinite() }?.let { view.scaleX = it }
+        }
+      }
       "opacity" -> view.alpha = StyleCodec.parseOpacity(value)
       "visibility" -> view.visibility = StyleCodec.parseVisibility(value)
       else -> AccessibilityCodec.decode(key, value)?.let { a11y ->

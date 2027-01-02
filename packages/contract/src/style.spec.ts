@@ -85,3 +85,11 @@ describe('style table (§5.6)', () => {
     expect(() => parseStyleValue('position', 'sticky')).toThrow();
   });
 });
+
+it('accepts finite horizontal scales and rejects unsupported transforms', () => {
+  expect(parseStyleValue('transform', 'scaleX( 0.25 )')).toBe('scaleX(0.25)');
+  expect(parseStyleValue('transform', 'none')).toBe('none');
+  for (const value of ['scaleX(NaN)', 'scaleX(1e400)', 'scaleX(1e60)', 'scaleX(1) rotate(2deg)']) {
+    expect(() => parseStyleValue('transform', value)).toThrow();
+  }
+});

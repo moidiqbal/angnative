@@ -365,7 +365,7 @@ pub fn to_taffy_style(styles: &StyleInput) -> Result<Style, String> {
             "fontSize" | "fontWeight" | "fontFamily" | "lineHeight" | "text" | "src" | "color"
             | "fontStyle" | "textAlign" | "textDecoration" | "letterSpacing" | "borderWidth"
             | "borderColor" | "borderRadius" | "borderStyle" | "backgroundColor" | "opacity"
-            | "visibility" => {}
+            | "visibility" | "transform" => {}
             unknown => return Err(format!("Unknown style property: {unknown}")),
         }
     }

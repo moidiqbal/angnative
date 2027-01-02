@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/moidiqbal/angnative/releases/tag/v0.24.0"><img src="https://img.shields.io/badge/release-v0.24.0-brightgreen?style=for-the-badge" alt="Release"/></a>
+  <a href="https://github.com/moidiqbal/angnative/releases/tag/v0.30.0"><img src="https://img.shields.io/badge/release-v0.30.0-brightgreen?style=for-the-badge" alt="Release"/></a>
   <a href="https://github.com/moidiqbal/angnative/actions/workflows/ci.yml"><img src="https://github.com/moidiqbal/angnative/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"/></a>
   <a href="https://angular.dev"><img src="https://img.shields.io/badge/Angular-22%2B-DD0031?style=for-the-badge&logo=angular&logoColor=white" alt="Angular"/></a>
   <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/Rust-nightly-orange?style=for-the-badge&logo=rust&logoColor=white" alt="Rust"/></a>
@@ -18,9 +18,9 @@
   <a href="https://github.com/moidiqbal/angnative/blob/master/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="License"/></a>
 </p>
 
-> Next planned public release **v0.30.0** · [Internal milestones](docs/ROADMAP-0.25-0.30.md) · [Feature validation](docs/FEATURE-VALIDATION.md)
+> [**v0.30.0 release notes**](RELEASE-v0.30.0.md) · [Milestones and open work](docs/ROADMAP-0.25-0.30.md) · [Feature validation](docs/FEATURE-VALIDATION.md)
 >
-> **[v0.24.0 compatibility preview](RELEASE-v0.24.0.md)** brings Angular forms, a DOM API subset, RTL layout and migration analysis. The 20 renderer probes run in Node. Device parity remains under test.
+> **[v0.24.0 release notes](RELEASE-v0.24.0.md)** — Angular forms, a DOM API subset, RTL layout and migration analysis. The 20 renderer probes run in Node. Device parity remains under test.
 >
 > **[v0.23.0 release notes](RELEASE-v0.23.0.md)** — [Microfrontends](packages/federation/README.md) with signed browser modules and packaged Android screens.
 >
@@ -28,7 +28,25 @@
 
 ---
 
-## Try Angular component preview in v0.21.0
+## Evaluate an existing Angular app
+
+The v0.30.0 preview adds selector relationships, CSS priority and inherited
+custom properties, a migration scanner, and 34 Node renderer probes. Run the
+scanner against your own sources to locate direct browser API access before
+testing components on a device.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run build:packages
+node packages/cli/dist/cli.js scan --json --fail-on medium apps/demo-app/src
+```
+
+A finding at or above the threshold returns exit code 1; the fresh scan of the
+demo app returned zero findings across 10 files and exited 0. Omit
+`--fail-on medium` to generate an informational report. [Release notes and
+rollback](RELEASE-v0.30.0.md) cover the tested scope and remaining device checks.
+
+## Try Angular component preview
 
 [Open the profile example](packages/testing/fixtures/hmr/profile.component.ts) to
 see a reactive first-name field, a two-way `ngModel` binding and a reset button
@@ -48,16 +66,22 @@ Open the local URL printed by the CLI. Increment the counter, then change
 and save. The preview keeps the writable signal value. For Android, install
 the [debug shell](platforms/android/README.md) and run the printed ADB commands.
 
-| Feature | Coverage in v0.21.0 |
+| Feature | Coverage in v0.30.0 preview |
 | --- | --- |
 | Angular templates | Common HTML elements, text input, validation and selected [Material and PrimeNG adapters](packages/common/src/template-adapters.ts) |
-| Layout | Component CSS with simple tag and class selectors, flex properties and width queries |
+| Layout | Component CSS with compound, child and descendant selectors, specificity and inherited custom properties, flex properties and width queries |
 | Routing and DI | Angular Router providers and injected guards tested in a simulated browser. The Android profile uses injected configuration. |
 | Android APIs | Camera, strong biometrics, foreground location and notifications. [Firebase setup](docs/ANDROID-COMPONENT-PREVIEW.md#remote-push) is required for remote push. |
 
-Local verification covered 530 JavaScript/TypeScript tests and 241 Rust tests
-with 19 ignored. Android checks used an Android 14 emulator. Physical phone
-validation and live Firebase delivery remain open for this version.
+Local verification covered 689 JavaScript/TypeScript tests across 47 files,
+241 Rust tests plus 19 ignored tests run separately, and 34 Node renderer
+probes. Android checks used an Android 14 emulator: 25 instrumentation tests
+ran (18 passed, 7 skipped), Market Pulse was captured in English and Arabic
+RTL, and the unsigned release APK was verified. Live HMR passed the browser
+budget; the Android reload succeeded but missed the 1 s latency budget on the
+2 January rerun. Physical phone validation, video capture and live Firebase
+delivery remain open for this version. See the [validation report](docs/FEATURE-VALIDATION.md)
+for the exact scope and skips.
 
 ## ⚡ Why AngNative?
 

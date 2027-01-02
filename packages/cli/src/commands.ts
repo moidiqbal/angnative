@@ -6,6 +6,7 @@
  *   doctor   Check the toolchain (Node, Angular, TS, Rust, Android SDK, Xcode, NDK)
  *   create   Scaffold a new app (see create.ts)
  *   test     Run the repository test suite
+ *   scan     Report browser DOM migration risks
  *   build    Bundle the app for production + size report (AOT compile + esbuild)
  *   dev      Start the dev server with incremental AOT + fast refresh
  *
@@ -40,6 +41,7 @@ Commands:
   doctor        Check the toolchain and the pinned package versions
   create <app-name>  Scaffold a new AngNative app
   test          Run the repository test suite
+  scan <paths>  Report DOM migration risks [--json] [--fail-on high|medium|low]
   inspect       Render the native element tree of the AOT fixture as a self-contained page
   build         Bundle the app for production (AOT + esbuild) and report size
   dev           Start the dev server with incremental AOT and fast refresh
@@ -187,6 +189,8 @@ async function main(argv: string[]): Promise<number> {
       return runInspect();
     case 'test':
       return runTest();
+    case 'scan':
+      return (await import('./scan.mjs')).main(rest);
     case 'build':
       return runBuild();
     case 'dev':

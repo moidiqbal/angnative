@@ -30,3 +30,4 @@ export type {
 export { HmrRuntime } from '@angnative/contract/hmr';
 export type { HmrUpdate } from '@angnative/contract/hmr';
 export * from './primitives';
+export * from './input';

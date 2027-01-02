@@ -407,6 +407,12 @@ class NativeViewFactory(
         }
         view.typeface = Typeface.defaultFromStyle(style)
       }
+      "transform" -> {
+        if (value == "none") view.scaleX = 1f
+        else if (value.startsWith("scaleX(") && value.endsWith(")")) {
+          value.substring(7, value.length - 1).trim().toFloatOrNull()?.takeIf { it.isFinite() }?.let { view.scaleX = it }
+        }
+      }
       "opacity" -> view.alpha = value.toFloatOrNull() ?: 1f
       "visibility" -> view.visibility = if (value == "hidden") View.GONE else View.VISIBLE
       // flexDirection/margin/etc. are layout-engine concerns; ignored here.

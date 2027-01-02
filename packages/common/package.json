@@ -1,6 +1,6 @@
 {
   "name": "@angnative/common",
-  "version": "0.24.0",
+  "version": "0.30.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -17,8 +17,9 @@
       "default": "./dist/index.js"
     }
   },
-  "files": ["dist/**"],
+  "files": ["dist/**", "!dist/**/*.spec.*", "!dist/**/*.test.*"],
   "scripts": {
+    "prepack": "node ../../scripts/prepare-package-esm.mjs",
     "build": "node ../../scripts/compile-library-ngc.mjs tsconfig.ngc.json",
     "test": "vitest run"
   },

@@ -1,6 +1,6 @@
 {
   "name": "@angnative/testing",
-  "version": "0.24.0",
+  "version": "0.30.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -13,8 +13,18 @@
       "default": "./dist/index.js"
     }
   },
-  "files": ["dist/**", "fixtures/**"],
+  "files": [
+    "dist/**",
+    "!dist/**/*.spec.*",
+    "!dist/**/*.test.*",
+    "fixtures/*.json",
+    "fixtures/*.hex",
+    "fixtures/federation/*",
+    "fixtures/hmr/*.ts",
+    "fixtures/web-aot/**"
+  ],
   "scripts": {
+    "prepack": "node ../../scripts/prepare-package-esm.mjs",
     "build": "node ../../scripts/tsc7.mjs -b",
     "test": "vitest run"
   },

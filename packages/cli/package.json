@@ -1,17 +1,18 @@
 {
   "name": "@angnative/cli",
-  "version": "0.24.0",
+  "version": "0.30.0",
   "private": false,
   "type": "module",
   "license": "MIT",
-  "description": "AngNative CLI — doctor, create, test, build, dev",
+  "description": "AngNative CLI — doctor, create, scan, test, build, dev",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "bin": {
     "angnative": "dist/cli.js"
   },
-  "files": ["dist/**"],
+  "files": ["dist/**", "!dist/**/*.spec.*", "!dist/**/*.test.*"],
   "scripts": {
+    "prepack": "node ../../scripts/prepare-package-esm.mjs",
     "build": "node ../../scripts/tsc7.mjs -b",
     "test": "vitest run"
   },
@@ -30,6 +31,7 @@
     "@angnative/platform": "workspace:*",
     "@angnative/web": "workspace:*",
     "@angnative/contract": "workspace:*",
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3"
   }
 }

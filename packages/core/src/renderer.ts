@@ -28,7 +28,7 @@ import {
 /** Angular no longer exports RenderDebugInfo in v22; keep the slot untyped. */
 type RenderDebugInfo = unknown;
 import { DirectionResolver, isDirectional } from './direction';
-import { componentRules, resolveStyles } from './component-styles';
+import { componentRules, computeStyles, hasVariable, isCustomProperty, parseDeclarations, type StyleDeclarations } from './component-styles';
 import type { ElementContract } from '@angnative/contract/elements';
 import { ELEMENT_TAGS, getContract, isKnownElement } from '@angnative/contract/elements';
 
@@ -246,7 +246,7 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
   private readonly scopes = new WeakMap<NativeElement, ReturnType<typeof componentRules>>();
   private readonly names = new WeakMap<NativeElement, string>();
   private readonly applied = new WeakMap<NativeElement, Map<string, string>>();
-  private readonly inline = new WeakMap<NativeElement, Set<string>>();
+  private readonly inline = new WeakMap<NativeElement, StyleDeclarations>();
   private viewport = (globalThis as any).__angnativeWidth ?? globalThis.innerWidth ?? 0;
   private styled = false;
   private styleDirty = false;
@@ -529,6 +529,7 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
     if (typeof selectorOrNode === 'string') {
       const id = this.registry.allocateId();
       const element = new NativeElement(id, selectorOrNode, 'Custom');
+      this.names.set(element, selectorOrNode);
       this.registry.register(element);
       this.recordMutation({ kind: 'CreateNode', id, nodeType: 'Custom' });
       this.maybeFlush();
@@ -563,8 +564,11 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
   ): void {
     const element = this.asElement(el);
     if (name === 'style') {
-      const declarations = componentRules(['inline{' + value + '}'])[0]?.values;
-      declarations?.forEach((v, key) => this.setStyle(element, key, v));
+      const declarations = parseDeclarations(value.replace(/\/\*[\s\S]*?\*\//g, ''));
+      for (const key of this.inline.get(element)?.values.keys() ?? []) {
+        if (!declarations.values.has(key)) this.removeStyle(element, key);
+      }
+      declarations.values.forEach((v, key) => this.writeInline(element, key, v, declarations.important.has(key)));
     }
     if (name === 'class') element.setProperty('class', value);
     element.setProperty(`attr:${name}`, value);
@@ -579,6 +583,9 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
 
   removeAttribute(el: any, name: string, namespace?: string): void {
     const element = this.asElement(el);
+    if (name === 'style') {
+      for (const key of this.inline.get(element)?.values.keys() ?? []) this.removeStyle(element, key);
+    }
     if (name === 'class') element.removeProperty('class');
     element.removeProperty(`attr:${name}`);
     this.recordMutation({
@@ -630,13 +637,27 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
   ): void {
     const element = this.asElement(el);
     // Validate + canonicalize against the style table (§5.3: unknown → throw).
-    const canonical = parseStyleValue(style, String(value ?? ''));
+    const raw = String(value ?? '');
+    const canonical = isCustomProperty(style) || (getStyleProperty(style) && hasVariable(raw))
+      ? raw : parseStyleValue(style, raw);
     // Angular AOT emits kebab keys (`flex-direction`); the native style table
     // and Rust layout host use camelCase. Emit the canonical key everywhere.
     const key = getStyleProperty(style)?.name ?? style;
-    const inline = this.inline.get(element) ?? new Set<string>();
-    inline.add(key);
+    this.writeInline(element, key, canonical, !!((flags ?? 0) & RendererStyleFlags2.Important));
+  }
+
+  private writeInline(element: NativeElement, key: string, canonical: string, important: boolean): void {
+    const inline = this.inline.get(element) ?? { values: new Map<string, string>(), important: new Set<string>() };
+    inline.values.set(key, canonical);
+    if (important) inline.important.add(key);
+    else inline.important.delete(key);
     this.inline.set(element, inline);
+    if (isCustomProperty(key) || hasVariable(canonical)) {
+      this.styled = this.styleDirty = true;
+      return;
+    }
+    // Re-evaluate scoped properties before emitting any lower-priority value.
+    if (this.applied.get(element)?.has(key)) { this.styleDirty = true; return; }
     element.setStyle(key, canonical);
     if (isDirectional(key)) { this.direction.enabled = this.direction.dirty = true; return; }
     this.recordMutation({
@@ -651,8 +672,11 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
   removeStyle(el: any, style: string, flags?: RendererStyleFlags2): void {
     const element = this.asElement(el);
     const key = getStyleProperty(style)?.name ?? style;
-    this.inline.get(element)?.delete(key);
-    this.applied.get(element)?.delete(key);
+    const inline = this.inline.get(element);
+    inline?.values.delete(key);
+    inline?.important.delete(key);
+    if (isCustomProperty(key)) { this.styleDirty = true; return; }
+    if (this.applied.get(element)?.has(key)) { this.styleDirty = true; return; }
     element.removeStyle(key);
     if (isDirectional(key)) { this.direction.enabled = this.direction.dirty = true; return; }
     this.recordMutation({
@@ -850,10 +874,26 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
   }
 
   private applyComponentStyles(): void {
-    for (const el of this.registry.all) {
+    // Nodes may be constructed before their parent or reparented on reuse.
+    // Compute a parent's variables once, before any of its descendants.
+    const ordered: NativeElement[] = [];
+    const seen = new Set<NativeElement>();
+    for (const node of this.registry.all) {
+      const chain: NativeElement[] = [];
+      let current: NativeElement | null = node;
+      while (current && !seen.has(current)) {
+        seen.add(current);
+        chain.push(current);
+        current = this.parentNode(current);
+      }
+      while (chain.length) ordered.push(chain.pop()!);
+    }
+    const variables = new Map<NativeElement, ReadonlyMap<string, string>>();
+    for (const el of ordered) {
       const tag = this.names.get(el);
       if (!tag) continue;
       let parent = this.parentNode(el);
+      const inherited = variables.get(parent);
       const ancestors = [];
       while (parent && !this.scopes.has(parent)) {
         const parentTag = this.names.get(parent);
@@ -865,11 +905,19 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
       }
       const rules = parent && this.scopes.get(parent);
       const previous = this.applied.get(el);
-      if (!rules?.length && !previous) continue;
+      const inline = this.inline.get(el);
+      if (!rules?.length && !previous && !inline) {
+        if (inherited) variables.set(el, inherited);
+        continue;
+      }
       const classes = String(el.properties.get('class') ?? el.properties.get('attr:class') ?? '').split(/\s+/);
-      const next = resolveStyles(rules ?? [], tag, classes, this.viewport, ancestors);
+      const computed = computeStyles(rules ?? [], tag, classes, this.viewport, ancestors, inline, inherited);
+      variables.set(el, computed.variables);
+      const next = computed.styles;
       for (const key of new Set([...(previous?.keys() ?? []), ...next.keys()])) {
-        if (this.inline.get(el)?.has(key) || previous?.get(key) === next.get(key)) continue;
+        // Shadow defaults may differ from host defaults. Emit the first matched
+        // declaration even if it already appears in the local style map.
+        if (previous?.get(key) === next.get(key) && el.styles.get(key) === next.get(key)) continue;
         if (isDirectional(key)) {
           this.direction.enabled = this.direction.dirty = true;
           if (next.has(key)) el.setStyle(key, next.get(key)!);
@@ -887,7 +935,7 @@ export class AngNativeRenderer implements Renderer2, AnimationHost {
   /** Manually flush the current batch (call at end of change detection tick). */
   flushBatch(): void {
     if (this.styled && (this.styleDirty || this.mutations.some(cmd =>
-      cmd.kind === 'InsertChild' || cmd.kind === 'SetStyle' ||
+      cmd.kind === 'InsertChild' || cmd.kind === 'RemoveChild' || cmd.kind === 'SetStyle' ||
       (cmd.kind === 'SetProperty' && (cmd.key === 'class' || cmd.key === 'attr:class'))
     ))) {
       this.applyComponentStyles();

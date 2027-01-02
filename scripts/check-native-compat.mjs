@@ -7,7 +7,8 @@ const standalone = [
   'material', 'mat-field', 'mat-checkbox', 'mat-table', 'overlay',
   'dialog-service', 'prime-input', 'prime-select', 'zorro-input',
 ];
-const shared = ['form-nested', 'forms-cross', 'mat-errors', 'mat-list', 'mat-radio', 'prime-area'];
+const shared = ['form-nested', 'forms-cross', 'mat-errors', 'mat-list', 'mat-radio', 'mat-select', 'mat-progress',
+  'prime-area', 'prime-btn', 'prime-check', 'prime-toggle', 'zorro-check', 'zorro-radio', 'zorro-switch'];
 const all = [...standalone, ...shared];
 const selected = [...new Set(process.argv.slice(2))];
 for (const name of selected) {

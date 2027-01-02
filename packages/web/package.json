@@ -1,6 +1,6 @@
 {
   "name": "@angnative/web",
-  "version": "0.24.0",
+  "version": "0.30.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -15,6 +15,10 @@
     "./dom-backend": {
       "types": "./dist/dom-backend.d.ts",
       "default": "./dist/dom-backend.js"
+    },
+    "./input": {
+      "types": "./dist/input.d.ts",
+      "default": "./dist/input.js"
     },
     "./renderer": {
       "types": "./dist/renderer.d.ts",
@@ -33,8 +37,9 @@
       "default": "./dist/primitives.js"
     }
   },
-  "files": ["dist/**"],
+  "files": ["dist/**", "!dist/**/*.spec.*", "!dist/**/*.test.*"],
   "scripts": {
+    "prepack": "node ../../scripts/prepare-package-esm.mjs",
     "build": "node ../../scripts/tsc7.mjs -b",
     "test": "vitest run"
   },

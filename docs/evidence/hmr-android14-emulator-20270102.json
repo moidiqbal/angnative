@@ -1,0 +1,26 @@
+{
+  "capturedAt": "2027-01-02T14:14:53.696Z",
+  "model": "sdk_gphone64_x86_64",
+  "android": "14",
+  "metric": "Host save to receipt of Android OnDraw log, milliseconds",
+  "timings": [
+    1019,
+    1038,
+    992,
+    1014,
+    1103,
+    1000,
+    1070,
+    1008,
+    984,
+    979
+  ],
+  "replayMs": 1108,
+  "cursors": [
+    "0",
+    "11"
+  ],
+  "appPid": "10853",
+  "output": "\r\ncom.angnative.app.LiveHmrTest:.\r\n\r\nTime: 14.625\r\n\r\nOK (1 test)\r\n\r\n\r\n",
+  "passed": false
+}
